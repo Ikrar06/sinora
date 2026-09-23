@@ -1,0 +1,53 @@
+# Rahasia
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Claude Code pribadi
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Data dan model (tidak pernah di-commit)
+.data/
+/data/
+eval/data/
+models/
+*.wav
+*.mp3
+*.m4a
+*.webm
+*.mp4
+*.ogg
+*.flac
+!contracts/fixtures/sample_meeting_30s.wav
+
+# PHP / Laravel
+apps/web/vendor/
+apps/web/node_modules/
+apps/web/public/build/
+apps/web/public/hot
+apps/web/storage/*.key
+apps/web/storage/logs/*
+apps/web/bootstrap/cache/*.php
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Node / E2E
+node_modules/
+e2e/test-results/
+e2e/playwright-report/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

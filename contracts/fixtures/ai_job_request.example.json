@@ -1,0 +1,38 @@
+{
+  "meeting_id": "01J8Z6Q4X1ABCDEF1234567890",
+  "audio_path": "/data/recordings/01J8Z6Q4X1ABCDEF1234567890/full.webm",
+  "language": "id",
+  "meeting": {
+    "title": "Rapat Koordinasi Verifikasi Berkas Inovasi",
+    "date": "2026-09-21",
+    "agenda": "1. Verifikasi berkas inovasi\n2. Pembagian tim verifikator per OPD",
+    "participants": [
+      "Kepala Bidang",
+      "Sekretaris",
+      "Staf Verifikasi"
+    ]
+  },
+  "glossary": [
+    {
+      "term": "Brida",
+      "note": "Badan Riset dan Inovasi Daerah"
+    },
+    {
+      "term": "SIGAP",
+      "note": "Sistem informasi inovasi Brida"
+    },
+    {
+      "term": "OPD",
+      "note": "Organisasi Perangkat Daerah"
+    },
+    {
+      "term": "IGA",
+      "note": "Innovative Government Award"
+    }
+  ],
+  "options": {
+    "min_speakers": null,
+    "max_speakers": null
+  },
+  "callback_url": "http://web/api/internal/ai/callback"
+}

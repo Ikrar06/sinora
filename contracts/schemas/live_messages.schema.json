@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sinora.local/schemas/live_messages.schema.json",
+  "title": "LiveServerMessage",
+  "description": "Pesan JSON dari server ke browser pada WebSocket /v1/live. Browser mengirim frame biner PCM16LE 16 kHz mono 250 ms dan pesan teks {\"type\":\"stop\"}.",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "ready"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "type",
+        "text",
+        "start_ms",
+        "end_ms"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "partial",
+            "final"
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "start_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "type",
+        "code",
+        "message"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "error"
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    }
+  ]
+}

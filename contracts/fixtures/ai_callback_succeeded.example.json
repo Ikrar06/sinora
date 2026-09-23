@@ -1,0 +1,11 @@
+{
+  "job_id": "job_demo_001",
+  "meeting_id": "01J8Z6Q4X1ABCDEF1234567890",
+  "status": "succeeded",
+  "stage": "done",
+  "progress": 1.0,
+  "error": null,
+  "started_at": "2026-09-21T08:01:02Z",
+  "finished_at": "2026-09-21T08:04:32Z",
+  "event": "job.succeeded"
+}

@@ -1,0 +1,29 @@
+name: Perubahan kontrak
+description: Usulan perubahan pada contracts/ (wajib disetujui A dan B)
+title: "[Kontrak] "
+labels: ["contract-change"]
+body:
+  - type: dropdown
+    id: berkas
+    attributes:
+      label: Berkas kontrak
+      multiple: true
+      options: ["openapi/ai-service.yaml", "ai_job_request", "ai_job_status", "ai_result", "live_messages", "notula_pdf_data", "enum atau kunci pengaturan"]
+    validations: { required: true }
+  - type: dropdown
+    id: jenis
+    attributes:
+      label: Jenis perubahan
+      options: ["Aditif (minor)", "Merusak (mayor)"]
+    validations: { required: true }
+  - type: textarea
+    id: usulan
+    attributes:
+      label: Usulan dan alasan
+    validations: { required: true }
+  - type: textarea
+    id: dampak
+    attributes:
+      label: Dampak ke tiap peran
+      placeholder: "A: ...\nB: ...\nC: ..."
+    validations: { required: true }

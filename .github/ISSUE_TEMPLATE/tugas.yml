@@ -1,0 +1,43 @@
+name: Tugas
+description: Satu pekerjaan dari checklist panduan peran
+title: "[Tugas] "
+labels: ["tugas"]
+body:
+  - type: dropdown
+    id: peran
+    attributes:
+      label: Peran
+      options: ["A · Web", "B · AI", "C · Platform, Data, QA"]
+    validations: { required: true }
+  - type: dropdown
+    id: milestone
+    attributes:
+      label: Milestone
+      options: ["M0 Fondasi", "M1 Jalur masing-masing", "M2 Integrasi", "M3 MVP", "M4 Fitur lengkap", "M5 Evaluasi dan UAT", "M6 Serah terima"]
+    validations: { required: true }
+  - type: input
+    id: kebutuhan
+    attributes:
+      label: Kebutuhan terkait
+      placeholder: "KF-04, KNF-16, UC-03"
+  - type: input
+    id: rujukan
+    attributes:
+      label: Rujukan panduan
+      placeholder: "ROLE_A_WEB.md A6.1 dan A7 Pekan 4"
+  - type: textarea
+    id: deskripsi
+    attributes:
+      label: Deskripsi
+    validations: { required: true }
+  - type: textarea
+    id: selesai
+    attributes:
+      label: Kriteria selesai
+      placeholder: "- [ ] ...\n- [ ] Tes lulus"
+    validations: { required: true }
+  - type: textarea
+    id: tunggu
+    attributes:
+      label: Bergantung pada
+      description: Tugas peran lain yang harus selesai dulu (lihat tabel T1 sampai T12). Kosongkan jika tidak ada.

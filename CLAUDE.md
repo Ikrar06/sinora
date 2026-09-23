@@ -1,0 +1,53 @@
+# SINORA · instruksi proyek untuk Claude Code
+
+SINORA (Sistem Notulensi Rapat Otomatis) mengubah rekaman rapat luring Brida Kota Makassar menjadi notula dinas bertanda tangan. Monorepo: web Laravel (`apps/web`), layanan AI Python (`services/ai`), kontrak (`contracts`), evaluasi (`eval`), infrastruktur (`infra`), dokumen (`docs`).
+
+## Peran
+
+Tim terdiri dari tiga peran. Peran pengguna sesi ini ada di `CLAUDE.local.md`. Jika berkas itu tidak ada, tanyakan dulu: "Kamu Orang A (Web), B (AI), atau C (Platform, Data, QA)?" dan sarankan menyalin `docs/roles/claude-local/CLAUDE.local.<peran>.md` ke `CLAUDE.local.md`.
+
+| Peran | Panduan | Path milik |
+|---|---|---|
+| A · Web | `docs/roles/ROLE_A_WEB.md` | `apps/web/**` kecuali milik C |
+| B · AI | `docs/roles/ROLE_B_AI.md` | `services/ai/**` |
+| C · Platform, Data, QA | `docs/roles/ROLE_C_PLATFORM.md` | root, `.github/**`, `.claude/**`, `infra/**`, `eval/**`, `e2e/**`, `docs/**`, dan di `apps/web`: `resources/views/pdf/**`, `resources/views/verify/**`, `VerificationController.php`, `app/Livewire/Admin/**`, `resources/views/livewire/admin/**`, `GlossaryTerm.php`, `AppSetting.php`, `Support/Settings.php`, migrasi `*glossary*` dan `*app_settings*`, `PurgeRecordings.php`, `routes/admin.php`, `routes/verify.php` |
+| A + B | | `contracts/**` (wajib disetujui keduanya) |
+
+Kepemilikan juga dipaksakan oleh `.github/CODEOWNERS`.
+
+## Aturan wajib
+
+1. Ubah hanya path milik peran di `CLAUDE.local.md`. Jika tugas butuh perubahan di path lain, berhenti dan jelaskan apa yang perlu diminta ke pemiliknya.
+2. Jangan ubah `contracts/` kecuali pengguna menyebut `contract-change` secara eksplisit. Bangun terhadap skema dan fixture di `contracts/`, bukan terhadap kode peran lain.
+3. Kerja di branch baru, bukan `main`. Awalan: `web/`, `ai/`, `plat/`, `eval/`, `contract/`.
+4. Commit memakai Conventional Commits dan menyebut ID kebutuhan bila relevan, contoh `feat(web): autosave editor (KNF-17)`.
+5. Setiap perubahan disertai tes. Jalankan linter dan tes untuk bagian yang diubah sebelum commit.
+6. Dilarang memakai layanan AI eksternal (OpenAI, Gemini, Web Speech API browser, dan sejenisnya) di kode aplikasi. Semua model berjalan lokal.
+7. Dilarang meng-commit `.env`, token, audio, model, atau data rapat. Data rapat asli Brida tidak boleh keluar dari perangkat tim.
+8. Teks antarmuka dan pesan galat untuk pengguna memakai bahasa Indonesia.
+9. Tanyakan dulu sebelum menambah dependensi besar atau mengubah arsitektur. Catat keputusan di `docs/adr/`.
+10. Untuk tugas bertahap, susun rencana singkat dan tunggu persetujuan sebelum menulis kode.
+
+## Dokumen rujukan (baca sesuai kebutuhan, jangan semuanya sekaligus)
+
+- Kebutuhan ringkas dengan pemilik: `docs/srs/kebutuhan.md`
+- SRS lengkap: `docs/srs/SRS_SINORA_v0.3.md` (resmi: `.docx` di folder yang sama)
+- Kontrak: `contracts/README.md`, lalu skema terkait di `contracts/schemas/`
+- Panduan peran: `docs/roles/ROLE_*.md` (bagian bersama B1 sampai B8 sama di ketiganya)
+- Keputusan arsitektur: `docs/adr/`
+
+## Perintah
+
+- Web: `cd apps/web && ./vendor/bin/pint --test && ./vendor/bin/phpstan analyse && php artisan test`
+- AI: `cd services/ai && uv run ruff check . && uv run mypy sinora_ai && uv run pytest -m "not gpu"`
+- Kontrak: `check-jsonschema --schemafile contracts/schemas/ai_result.schema.json contracts/fixtures/ai_result.example.json` (daftar lengkap di `contracts/README.md`)
+- Layanan pengembangan: `docker compose -f infra/docker-compose.yml --profile dev up` (MySQL, Redis, AI mock)
+- PR: `gh pr create --fill` lalu lengkapi template
+
+## Hal yang sering keliru
+
+- Butir notula tanpa bukti valid wajib `flagged: true`; jangan pernah mengisi `assignee` atau `due_date` yang tidak diucapkan.
+- `segments[].id` berurutan mulai 1; bukti merujuk id segmen, bukan indeks array.
+- Transkrip live hanya pratinjau; transkrip resmi berasal dari pekerjaan batch.
+- Notula berstatus `final` tidak boleh diubah; perubahan membuat versi baru.
+- Berkas audio, tanda tangan, dan PDF hanya diakses lewat signed URL 15 menit.

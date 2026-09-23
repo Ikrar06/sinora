@@ -1,0 +1,521 @@
+{
+  "schema_version": "1.0",
+  "job_id": "job_demo_001",
+  "meeting_id": "01J8Z6Q4X1ABCDEF1234567890",
+  "audio": {
+    "duration_ms": 1020000
+  },
+  "models": {
+    "stt": "faster-whisper/large-v3-turbo",
+    "diarization": "pyannote/speaker-diarization",
+    "llm": "ollama/qwen3.5:9b",
+    "embedding": "BAAI/bge-m3"
+  },
+  "speakers": [
+    {
+      "label": "SPK_1",
+      "talk_time_ms": 134000,
+      "sample": {
+        "start_ms": 160000,
+        "end_ms": 175000
+      },
+      "suggested_name": "Kepala Bidang"
+    },
+    {
+      "label": "SPK_2",
+      "talk_time_ms": 57000,
+      "sample": {
+        "start_ms": 880000,
+        "end_ms": 895000
+      },
+      "suggested_name": null
+    },
+    {
+      "label": "SPK_3",
+      "talk_time_ms": 59000,
+      "sample": {
+        "start_ms": 815000,
+        "end_ms": 832000
+      },
+      "suggested_name": null
+    }
+  ],
+  "segments": [
+    {
+      "id": 1,
+      "start_ms": 5000,
+      "end_ms": 12000,
+      "speaker": "SPK_1",
+      "text_raw": "Baik, ee, assalamualaikum. Kita mulai saja rapatnya.",
+      "text_clean": "Baik, assalamualaikum. Kita mulai saja rapatnya."
+    },
+    {
+      "id": 2,
+      "start_ms": 14000,
+      "end_ms": 26000,
+      "speaker": "SPK_1",
+      "text_raw": "Agenda hari ini ada dua, pertama verifikasi berkas inovasi, kedua pembagian tim verifikator per OPD.",
+      "text_clean": "Agenda hari ini ada dua, pertama verifikasi berkas inovasi, kedua pembagian tim verifikator per OPD."
+    },
+    {
+      "id": 3,
+      "start_ms": 28000,
+      "end_ms": 33000,
+      "speaker": "SPK_3",
+      "text_raw": "Baik, Pak Kabid, daftar hadir sudah saya edarkan.",
+      "text_clean": "Baik, Pak Kabid, daftar hadir sudah saya edarkan."
+    },
+    {
+      "id": 4,
+      "start_ms": 62000,
+      "end_ms": 75000,
+      "speaker": "SPK_1",
+      "text_raw": "Jadi seperti yang kita tahu, penilaian indeks inovasi daerah tahun ini dibuka lebih cepat.",
+      "text_clean": "Jadi seperti yang kita tahu, penilaian indeks inovasi daerah tahun ini dibuka lebih cepat."
+    },
+    {
+      "id": 5,
+      "start_ms": 78000,
+      "end_ms": 90000,
+      "speaker": "SPK_2",
+      "text_raw": "Iye, Pak. Sistem di Kemendagri juga kadang ditutup, jadi kita harus cepat input.",
+      "text_clean": "Iya, Pak. Sistem di Kemendagri juga kadang ditutup, jadi kita harus cepat input."
+    },
+    {
+      "id": 6,
+      "start_ms": 160000,
+      "end_ms": 175000,
+      "speaker": "SPK_1",
+      "text_raw": "Makanya semua berkas harus kita cek dulu di SIGAP sebelum dikirim.",
+      "text_clean": "Makanya semua berkas harus kita cek dulu di SIGAP sebelum dikirim."
+    },
+    {
+      "id": 7,
+      "start_ms": 190000,
+      "end_ms": 202000,
+      "speaker": "SPK_3",
+      "text_raw": "Untuk regulasi, masih ada beberapa OPD yang unggah SK padahal pilih peraturan daerah.",
+      "text_clean": "Untuk regulasi, masih ada beberapa OPD yang unggah SK padahal pilih peraturan daerah."
+    },
+    {
+      "id": 8,
+      "start_ms": 205000,
+      "end_ms": 211000,
+      "speaker": "SPK_1",
+      "text_raw": "Itu yang harus dicatat, nanti dikembalikan ke OPD-nya.",
+      "text_clean": "Itu yang harus dicatat, nanti dikembalikan ke OPD-nya."
+    },
+    {
+      "id": 9,
+      "start_ms": 300000,
+      "end_ms": 309000,
+      "speaker": "SPK_2",
+      "text_raw": "Ee, kemarin juga ada yang videonya belum memenuhi lima unsur substansi.",
+      "text_clean": "Kemarin juga ada yang videonya belum memenuhi lima unsur substansi."
+    },
+    {
+      "id": 10,
+      "start_ms": 311000,
+      "end_ms": 320000,
+      "speaker": "SPK_1",
+      "text_raw": "Oke, itu masuk catatan juga.",
+      "text_clean": "Oke, itu masuk catatan juga."
+    },
+    {
+      "id": 11,
+      "start_ms": 450000,
+      "end_ms": 464000,
+      "speaker": "SPK_3",
+      "text_raw": "Pak, kalau dari sisi jumlah, bagaimana? Sudah ada rekapnya?",
+      "text_clean": "Pak, kalau dari sisi jumlah, bagaimana? Sudah ada rekapnya?"
+    },
+    {
+      "id": 12,
+      "start_ms": 482000,
+      "end_ms": 490000,
+      "speaker": "SPK_2",
+      "text_raw": "Sudah ada, nanti saya kirim di grup.",
+      "text_clean": "Sudah ada, nanti saya kirim di grup."
+    },
+    {
+      "id": 13,
+      "start_ms": 708000,
+      "end_ms": 718000,
+      "speaker": "SPK_1",
+      "text_raw": "Jadi berkas yang masuk sudah seratus tujuh puluh empat, ee, harus kita verifikasi semua.",
+      "text_clean": "Jadi berkas yang masuk sudah seratus tujuh puluh empat, harus kita verifikasi semua."
+    },
+    {
+      "id": 14,
+      "start_ms": 725000,
+      "end_ms": 730000,
+      "speaker": "SPK_2",
+      "text_raw": "Bagaimana kalau tenggatnya diperpanjang seminggu, Pak?",
+      "text_clean": "Bagaimana kalau tenggatnya diperpanjang seminggu, Pak?"
+    },
+    {
+      "id": 15,
+      "start_ms": 738000,
+      "end_ms": 745000,
+      "speaker": "SPK_1",
+      "text_raw": "Tidak usah, kita tetap Jumat tanggal dua Oktober ji.",
+      "text_clean": "Tidak usah, kita tetap Jumat tanggal dua Oktober."
+    },
+    {
+      "id": 16,
+      "start_ms": 751000,
+      "end_ms": 754000,
+      "speaker": "SPK_3",
+      "text_raw": "Oke, sepakat Jumat.",
+      "text_clean": "Oke, sepakat Jumat."
+    },
+    {
+      "id": 17,
+      "start_ms": 756000,
+      "end_ms": 760000,
+      "speaker": "SPK_1",
+      "text_raw": "Sepakat, ya. Jumat dua Oktober.",
+      "text_clean": "Sepakat, ya. Jumat dua Oktober."
+    },
+    {
+      "id": 18,
+      "start_ms": 782000,
+      "end_ms": 786000,
+      "speaker": "SPK_2",
+      "text_raw": "Baik, nanti saya siapkan daftarnya.",
+      "text_clean": "Baik, nanti saya siapkan daftarnya."
+    },
+    {
+      "id": 19,
+      "start_ms": 800000,
+      "end_ms": 810000,
+      "speaker": "SPK_1",
+      "text_raw": "Masuk ke agenda kedua, pembagian tim verifikator.",
+      "text_clean": "Masuk ke agenda kedua, pembagian tim verifikator."
+    },
+    {
+      "id": 20,
+      "start_ms": 815000,
+      "end_ms": 832000,
+      "speaker": "SPK_3",
+      "text_raw": "Usul saya dibagi tiga tim, Pak, supaya masing-masing pegang sekitar lima puluh delapan berkas.",
+      "text_clean": "Usul saya dibagi tiga tim, Pak, supaya masing-masing pegang sekitar lima puluh delapan berkas."
+    },
+    {
+      "id": 21,
+      "start_ms": 835000,
+      "end_ms": 841000,
+      "speaker": "SPK_1",
+      "text_raw": "Setuju, tiga tim.",
+      "text_clean": "Setuju, tiga tim."
+    },
+    {
+      "id": 22,
+      "start_ms": 845000,
+      "end_ms": 855000,
+      "speaker": "SPK_1",
+      "text_raw": "Tim verifikator bagi berkasnya per OPD, tanggal dua lima sudah terbagi.",
+      "text_clean": "Tim verifikator bagi berkasnya per OPD, tanggal dua lima sudah terbagi."
+    },
+    {
+      "id": 23,
+      "start_ms": 858000,
+      "end_ms": 862000,
+      "speaker": "SPK_2",
+      "text_raw": "Siap, Pak.",
+      "text_clean": "Siap, Pak."
+    },
+    {
+      "id": 24,
+      "start_ms": 880000,
+      "end_ms": 895000,
+      "speaker": "SPK_2",
+      "text_raw": "Tapi Pak, kalau ada OPD yang belum lengkap, apakah kita hubungi langsung?",
+      "text_clean": "Tapi Pak, kalau ada OPD yang belum lengkap, apakah kita hubungi langsung?"
+    },
+    {
+      "id": 25,
+      "start_ms": 898000,
+      "end_ms": 908000,
+      "speaker": "SPK_1",
+      "text_raw": "Iya, hubungi langsung admin OPD-nya, jangan tunggu mereka.",
+      "text_clean": "Iya, hubungi langsung admin OPD-nya, jangan tunggu mereka."
+    },
+    {
+      "id": 26,
+      "start_ms": 920000,
+      "end_ms": 928000,
+      "speaker": "SPK_3",
+      "text_raw": "Untuk format laporan, nanti kita bahas di rapat berikutnya saja.",
+      "text_clean": "Untuk format laporan, nanti kita bahas di rapat berikutnya saja."
+    },
+    {
+      "id": 27,
+      "start_ms": 930000,
+      "end_ms": 933000,
+      "speaker": "SPK_1",
+      "text_raw": "Iya, rapat berikutnya.",
+      "text_clean": "Iya, rapat berikutnya."
+    },
+    {
+      "id": 28,
+      "start_ms": 1000000,
+      "end_ms": 1012000,
+      "speaker": "SPK_1",
+      "text_raw": "Baik, kalau tidak ada lagi, rapat kita tutup. Terima kasih semuanya.",
+      "text_clean": "Baik, kalau tidak ada lagi, rapat kita tutup. Terima kasih semuanya."
+    }
+  ],
+  "topics": [
+    {
+      "id": "T1",
+      "title": "Verifikasi berkas inovasi",
+      "start_ms": 14000,
+      "end_ms": 799000,
+      "source": "agenda"
+    },
+    {
+      "id": "T2",
+      "title": "Pembagian tim verifikator per OPD",
+      "start_ms": 800000,
+      "end_ms": 999000,
+      "source": "agenda"
+    }
+  ],
+  "items": [
+    {
+      "id": "I1",
+      "section": "pembukaan",
+      "topic_id": null,
+      "text": "Rapat dibuka oleh Kepala Bidang dengan dua agenda: verifikasi berkas inovasi dan pembagian tim verifikator per OPD.",
+      "speakers": [
+        "SPK_1"
+      ],
+      "evidence": [
+        {
+          "segment_id": 2,
+          "quote": "Agenda hari ini ada dua"
+        }
+      ],
+      "assignee": null,
+      "due_date": null,
+      "flagged": false,
+      "flag_reason": null
+    },
+    {
+      "id": "I2",
+      "section": "pokok_pembahasan",
+      "topic_id": "T1",
+      "text": "Jumlah berkas inovasi yang masuk dan harus diverifikasi sebanyak 174 berkas.",
+      "speakers": [
+        "SPK_1"
+      ],
+      "evidence": [
+        {
+          "segment_id": 13,
+          "quote": "seratus tujuh puluh empat"
+        }
+      ],
+      "assignee": null,
+      "due_date": null,
+      "flagged": false,
+      "flag_reason": null
+    },
+    {
+      "id": "I3",
+      "section": "pokok_pembahasan",
+      "topic_id": "T1",
+      "text": "Beberapa OPD mengunggah SK padahal memilih parameter peraturan daerah; berkas tersebut dicatat dan dikembalikan ke OPD.",
+      "speakers": [
+        "SPK_3",
+        "SPK_1"
+      ],
+      "evidence": [
+        {
+          "segment_id": 7,
+          "quote": "unggah SK padahal pilih peraturan daerah"
+        },
+        {
+          "segment_id": 8,
+          "quote": "dikembalikan ke OPD-nya"
+        }
+      ],
+      "assignee": null,
+      "due_date": null,
+      "flagged": false,
+      "flag_reason": null
+    },
+    {
+      "id": "I4",
+      "section": "pokok_pembahasan",
+      "topic_id": "T2",
+      "text": "Format laporan hasil verifikasi akan diseragamkan untuk semua OPD.",
+      "speakers": [
+        "SPK_3"
+      ],
+      "evidence": [
+        {
+          "segment_id": 26,
+          "quote": "format laporan akan diseragamkan"
+        }
+      ],
+      "assignee": null,
+      "due_date": null,
+      "flagged": true,
+      "flag_reason": "evidence_not_found"
+    },
+    {
+      "id": "I5",
+      "section": "keputusan",
+      "topic_id": "T1",
+      "text": "Verifikasi berkas inovasi diselesaikan paling lambat Jumat, 2 Oktober 2026.",
+      "speakers": [
+        "SPK_1",
+        "SPK_3"
+      ],
+      "evidence": [
+        {
+          "segment_id": 16,
+          "quote": "Oke, sepakat Jumat"
+        },
+        {
+          "segment_id": 15,
+          "quote": "kita tetap Jumat tanggal dua Oktober"
+        }
+      ],
+      "assignee": null,
+      "due_date": "2026-10-02",
+      "flagged": false,
+      "flag_reason": null
+    },
+    {
+      "id": "I6",
+      "section": "usulan",
+      "topic_id": "T1",
+      "text": "Perpanjangan tenggat verifikasi selama satu minggu.",
+      "speakers": [
+        "SPK_2"
+      ],
+      "evidence": [
+        {
+          "segment_id": 14,
+          "quote": "diperpanjang seminggu"
+        }
+      ],
+      "assignee": null,
+      "due_date": null,
+      "flagged": false,
+      "flag_reason": null
+    },
+    {
+      "id": "I7",
+      "section": "keputusan",
+      "topic_id": "T2",
+      "text": "Verifikasi dibagi menjadi tiga tim.",
+      "speakers": [
+        "SPK_3",
+        "SPK_1"
+      ],
+      "evidence": [
+        {
+          "segment_id": 21,
+          "quote": "Setuju, tiga tim"
+        },
+        {
+          "segment_id": 20,
+          "quote": "dibagi tiga tim"
+        }
+      ],
+      "assignee": null,
+      "due_date": null,
+      "flagged": false,
+      "flag_reason": null
+    },
+    {
+      "id": "I8",
+      "section": "tindak_lanjut",
+      "topic_id": "T2",
+      "text": "Tim verifikator membagi berkas inovasi per OPD.",
+      "speakers": [
+        "SPK_1"
+      ],
+      "evidence": [
+        {
+          "segment_id": 22,
+          "quote": "bagi berkasnya per OPD"
+        }
+      ],
+      "assignee": "Tim Verifikator",
+      "due_date": "2026-09-25",
+      "flagged": false,
+      "flag_reason": null
+    },
+    {
+      "id": "I9",
+      "section": "tindak_lanjut",
+      "topic_id": "T1",
+      "text": "Staf verifikasi menyiapkan daftar berkas yang akan diverifikasi.",
+      "speakers": [
+        "SPK_2"
+      ],
+      "evidence": [
+        {
+          "segment_id": 18,
+          "quote": "saya siapkan daftarnya"
+        }
+      ],
+      "assignee": "Staf Verifikasi",
+      "due_date": null,
+      "flagged": false,
+      "flag_reason": null
+    },
+    {
+      "id": "I10",
+      "section": "tindak_lanjut",
+      "topic_id": "T2",
+      "text": "Tim verifikator menghubungi langsung admin OPD yang berkasnya belum lengkap.",
+      "speakers": [
+        "SPK_1"
+      ],
+      "evidence": [
+        {
+          "segment_id": 25,
+          "quote": "hubungi langsung admin OPD-nya"
+        }
+      ],
+      "assignee": "Tim Verifikator",
+      "due_date": null,
+      "flagged": false,
+      "flag_reason": null
+    },
+    {
+      "id": "I11",
+      "section": "penutup",
+      "topic_id": null,
+      "text": "Rapat ditutup oleh Kepala Bidang.",
+      "speakers": [
+        "SPK_1"
+      ],
+      "evidence": [
+        {
+          "segment_id": 28,
+          "quote": "rapat kita tutup"
+        }
+      ],
+      "assignee": null,
+      "due_date": null,
+      "flagged": false,
+      "flag_reason": null
+    }
+  ],
+  "timings_ms": {
+    "normalize": 1300,
+    "transcribe": 82000,
+    "diarize": 38000,
+    "clean": 6000,
+    "segment": 5200,
+    "extract": 71000,
+    "validate": 300
+  },
+  "warnings": []
+}

@@ -1,0 +1,15 @@
+{
+  "job_id": "job_demo_001",
+  "meeting_id": "01J8Z6Q4X1ABCDEF1234567890",
+  "status": "failed",
+  "stage": "extract",
+  "progress": 0.7,
+  "error": {
+    "code": "LLM_UNAVAILABLE",
+    "message": "Ollama tidak dapat dihubungi",
+    "stage": "extract"
+  },
+  "started_at": "2026-09-21T08:01:02Z",
+  "finished_at": "2026-09-21T08:03:10Z",
+  "event": "job.failed"
+}

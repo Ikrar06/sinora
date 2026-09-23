@@ -1,0 +1,4 @@
+{"type": "ready"}
+{"type": "partial", "text": "Bagaimana kalau tenggatnya", "start_ms": 725000, "end_ms": 727000}
+{"type": "final", "text": "Bagaimana kalau tenggatnya diperpanjang seminggu, Pak?", "start_ms": 725000, "end_ms": 730000}
+{"type": "error", "code": "STT_BUSY", "message": "Server transkrip live sedang sibuk"}

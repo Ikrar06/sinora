@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sinora.local/schemas/ai_job_status.schema.json",
+  "title": "AiJobStatus",
+  "type": "object",
+  "required": [
+    "job_id",
+    "meeting_id",
+    "status",
+    "stage",
+    "progress",
+    "error",
+    "started_at",
+    "finished_at"
+  ],
+  "properties": {
+    "event": {
+      "enum": [
+        "job.progress",
+        "job.succeeded",
+        "job.failed"
+      ],
+      "description": "Hanya ada pada callback"
+    },
+    "job_id": {
+      "type": "string"
+    },
+    "meeting_id": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "queued",
+        "running",
+        "succeeded",
+        "failed"
+      ]
+    },
+    "stage": {
+      "enum": [
+        "normalize",
+        "transcribe",
+        "diarize",
+        "clean",
+        "segment",
+        "extract",
+        "validate",
+        "done"
+      ]
+    },
+    "progress": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "error": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "code",
+            "message",
+            "stage"
+          ],
+          "properties": {
+            "code": {
+              "enum": [
+                "AUDIO_NOT_FOUND",
+                "AUDIO_DECODE_FAILED",
+                "AUDIO_TOO_LONG",
+                "STT_FAILED",
+                "DIARIZATION_FAILED",
+                "LLM_UNAVAILABLE",
+                "LLM_INVALID_OUTPUT",
+                "OUT_OF_MEMORY",
+                "INTERNAL"
+              ]
+            },
+            "message": {
+              "type": "string"
+            },
+            "stage": {
+              "enum": [
+                "normalize",
+                "transcribe",
+                "diarize",
+                "clean",
+                "segment",
+                "extract",
+                "validate",
+                "done"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "started_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "finished_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    }
+  }
+}

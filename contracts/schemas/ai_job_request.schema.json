@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sinora.local/schemas/ai_job_request.schema.json",
+  "title": "AiJobRequest",
+  "type": "object",
+  "required": [
+    "meeting_id",
+    "audio_path",
+    "language",
+    "meeting",
+    "glossary",
+    "options",
+    "callback_url"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "meeting_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "audio_path": {
+      "type": "string",
+      "pattern": "^/data/recordings/"
+    },
+    "language": {
+      "const": "id"
+    },
+    "meeting": {
+      "type": "object",
+      "required": [
+        "title",
+        "date",
+        "agenda",
+        "participants"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "agenda": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "participants": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "glossary": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "term"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "term": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "options": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min_speakers": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "max_speakers": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        }
+      }
+    },
+    "callback_url": {
+      "type": "string",
+      "format": "uri"
+    }
+  }
+}

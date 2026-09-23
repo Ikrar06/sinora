@@ -1,0 +1,134 @@
+openapi: 3.1.0
+info:
+  title: SINORA AI Service
+  version: 1.0.0
+  description: |
+    Layanan AI lokal SINORA (pemilik: Orang B, konsumen: Orang A dan C).
+    Semua permintaan dari web memakai header `Authorization: Bearer <AI_SHARED_SECRET>`.
+    Callback ke web dikirim sebagai POST ke `callback_url` dengan header
+    `X-Sinora-Signature: sha256=<HMAC-SHA256(body, AI_SHARED_SECRET)>` dan isi AiJobStatus + field `event`.
+    WebSocket transkrip live: `GET /v1/live?token=<JWT HS256>` (lihat schemas/live_messages.schema.json).
+servers:
+  - url: http://localhost:8100
+    description: Pengembangan lokal
+  - url: http://ai-api:8100
+    description: Jaringan internal Docker Compose
+security:
+  - sharedSecret: []
+paths:
+  /v1/health:
+    get:
+      summary: Status layanan
+      security: []
+      responses:
+        "200":
+          description: Layanan hidup
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, mode, device, version]
+                properties:
+                  status: { const: ok }
+                  mode: { enum: [real, mock] }
+                  device: { enum: [cuda, cpu] }
+                  version: { type: string }
+  /v1/jobs:
+    post:
+      summary: Buat pekerjaan pemrosesan rekaman
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "../schemas/ai_job_request.schema.json" }
+            examples:
+              demo:
+                externalValue: ../fixtures/ai_job_request.example.json
+      responses:
+        "202":
+          description: Pekerjaan diterima dan masuk antrean
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [job_id, status]
+                properties:
+                  job_id: { type: string }
+                  status: { const: queued }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/jobs/{job_id}:
+    parameters:
+      - $ref: "#/components/parameters/JobId"
+    get:
+      summary: Status pekerjaan
+      responses:
+        "200":
+          description: Status saat ini
+          content:
+            application/json:
+              schema: { $ref: "../schemas/ai_job_status.schema.json" }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/jobs/{job_id}/result:
+    parameters:
+      - $ref: "#/components/parameters/JobId"
+    get:
+      summary: Hasil pemrosesan (hanya jika status succeeded)
+      responses:
+        "200":
+          description: AiResult v1.0
+          content:
+            application/json:
+              schema: { $ref: "../schemas/ai_result.schema.json" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409":
+          description: Pekerjaan belum selesai atau gagal
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/jobs/{job_id}/retry:
+    parameters:
+      - $ref: "#/components/parameters/JobId"
+    post:
+      summary: Lanjutkan pekerjaan gagal dari tahap terakhir yang berhasil (KF-21)
+      responses:
+        "202":
+          description: Pekerjaan dijadwalkan ulang
+          content:
+            application/json:
+              schema: { $ref: "../schemas/ai_job_status.schema.json" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409":
+          description: Pekerjaan tidak dalam status failed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+components:
+  securitySchemes:
+    sharedSecret:
+      type: http
+      scheme: bearer
+  parameters:
+    JobId:
+      name: job_id
+      in: path
+      required: true
+      schema: { type: string }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+  responses:
+    Error:
+      description: Galat
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }

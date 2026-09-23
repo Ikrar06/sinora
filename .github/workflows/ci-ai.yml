@@ -1,0 +1,22 @@
+name: ci-ai
+on:
+  pull_request:
+    paths: ["services/ai/**", "contracts/**", ".github/workflows/ci-ai.yml"]
+  push:
+    branches: [main]
+    paths: ["services/ai/**"]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    if: ${{ hashFiles('services/ai/pyproject.toml') != '' }}
+    defaults:
+      run: { working-directory: services/ai }
+    env:
+      SINORA_AI_MODE: mock
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen || uv sync
+      - run: uv run ruff check .
+      - run: uv run mypy sinora_ai
+      - run: uv run pytest -m "not gpu"

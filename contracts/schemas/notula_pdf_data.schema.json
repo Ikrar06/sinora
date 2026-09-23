@@ -1,0 +1,248 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sinora.local/schemas/notula_pdf_data.schema.json",
+  "title": "NotulaPdfData",
+  "description": "Representasi JSON dari DTO App\\Pdf\\NotulaPdfData (B6.5).",
+  "type": "object",
+  "required": [
+    "instansi",
+    "rapat",
+    "bagian",
+    "tanda_tangan",
+    "verifikasi",
+    "meta"
+  ],
+  "properties": {
+    "instansi": {
+      "type": "object",
+      "required": [
+        "nama",
+        "alamat",
+        "logo_path",
+        "kop_baris"
+      ],
+      "properties": {
+        "nama": {
+          "type": "string"
+        },
+        "alamat": {
+          "type": "string"
+        },
+        "logo_path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kop_baris": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "rapat": {
+      "type": "object",
+      "required": [
+        "judul",
+        "hari_tanggal",
+        "waktu",
+        "tempat",
+        "pimpinan",
+        "notulis",
+        "peserta",
+        "agenda"
+      ],
+      "properties": {
+        "judul": {
+          "type": "string"
+        },
+        "hari_tanggal": {
+          "type": "string"
+        },
+        "waktu": {
+          "type": "string"
+        },
+        "tempat": {
+          "type": "string"
+        },
+        "pimpinan": {
+          "type": "string"
+        },
+        "notulis": {
+          "type": "string"
+        },
+        "peserta": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "agenda": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "bagian": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "topik"
+        ],
+        "properties": {
+          "key": {
+            "enum": [
+              "pembukaan",
+              "pokok_pembahasan",
+              "keputusan",
+              "tindak_lanjut",
+              "usulan",
+              "penutup"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "topik": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "judul",
+                "butir"
+              ],
+              "properties": {
+                "judul": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "butir": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "teks",
+                      "penanggung_jawab",
+                      "tenggat"
+                    ],
+                    "properties": {
+                      "teks": {
+                        "type": "string"
+                      },
+                      "penanggung_jawab": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "tenggat": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "tanda_tangan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "peran",
+          "nama",
+          "jabatan",
+          "nip",
+          "gambar_data_uri",
+          "waktu"
+        ],
+        "properties": {
+          "peran": {
+            "enum": [
+              "Notulis",
+              "Pimpinan Rapat"
+            ]
+          },
+          "nama": {
+            "type": "string"
+          },
+          "jabatan": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nip": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "gambar_data_uri": {
+            "type": "string"
+          },
+          "waktu": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "verifikasi": {
+      "type": "object",
+      "required": [
+        "kode",
+        "url",
+        "qr_svg"
+      ],
+      "properties": {
+        "kode": {
+          "type": "string",
+          "pattern": "^[A-Z0-9]{10}$"
+        },
+        "url": {
+          "type": "string"
+        },
+        "qr_svg": {
+          "type": "string"
+        }
+      }
+    },
+    "meta": {
+      "type": "object",
+      "required": [
+        "versi",
+        "diterbitkan_pada"
+      ],
+      "properties": {
+        "versi": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "diterbitkan_pada": {
+          "type": "string"
+        },
+        "halaman_total": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

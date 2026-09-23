@@ -1,0 +1,33 @@
+name: Bug
+description: Laporan kesalahan
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: komponen
+    attributes:
+      label: Komponen
+      options: ["Web (A)", "AI (B)", "Platform/Evaluasi/Templat (C)", "Tidak tahu"]
+    validations: { required: true }
+  - type: textarea
+    id: langkah
+    attributes:
+      label: Langkah mereproduksi
+      placeholder: "1. ...\n2. ..."
+    validations: { required: true }
+  - type: textarea
+    id: harapan
+    attributes:
+      label: Yang diharapkan
+    validations: { required: true }
+  - type: textarea
+    id: kenyataan
+    attributes:
+      label: Yang terjadi
+    validations: { required: true }
+  - type: textarea
+    id: log
+    attributes:
+      label: Log atau tangkapan layar
+      description: Jangan menempelkan data rapat asli, token, atau isi .env.
+      render: text

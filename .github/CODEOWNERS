@@ -1,0 +1,28 @@
+# SEMENTARA: semua path dimiliki @Ikrar06 karena tim baru berisi satu orang.
+# Handle akan diganti dengan username GitHub Orang A, B, dan C saat anggota lain bergabung.
+# Aturan yang lebih bawah menimpa aturan di atasnya.
+
+*                                                   @Ikrar06
+/apps/web/                                          @Ikrar06
+/apps/web/resources/views/pdf/                      @Ikrar06
+/apps/web/resources/views/verify/                   @Ikrar06
+/apps/web/app/Http/Controllers/VerificationController.php @Ikrar06
+/apps/web/app/Livewire/Admin/                       @Ikrar06
+/apps/web/resources/views/livewire/admin/           @Ikrar06
+/apps/web/app/Models/GlossaryTerm.php               @Ikrar06
+/apps/web/app/Models/AppSetting.php                 @Ikrar06
+/apps/web/app/Support/Settings.php                  @Ikrar06
+/apps/web/app/Console/Commands/PurgeRecordings.php  @Ikrar06
+/apps/web/routes/admin.php                          @Ikrar06
+/apps/web/routes/verify.php                         @Ikrar06
+/apps/web/database/migrations/*glossary*            @Ikrar06
+/apps/web/database/migrations/*app_settings*        @Ikrar06
+/services/ai/                                       @Ikrar06
+# Semula: Orang A dan Orang B (keduanya wajib menyetujui).
+/contracts/                                         @Ikrar06
+/eval/                                              @Ikrar06
+/e2e/                                               @Ikrar06
+/infra/                                             @Ikrar06
+/docs/                                              @Ikrar06
+/.github/                                           @Ikrar06
+/.claude/                                           @Ikrar06

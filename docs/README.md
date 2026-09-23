@@ -1,0 +1,10 @@
+# Dokumen SINORA
+
+| Folder | Isi |
+|---|---|
+| `srs/` | `SRS_SINORA_v0.3_draf.docx` (resmi), `SRS_SINORA_v0.3.md` (untuk Claude Code), `kebutuhan.md` (indeks ringkas + pemilik), `gambar/` |
+| `roles/` | Panduan tiga peran, cara kerja tim, templat `CLAUDE.local.md` |
+| `adr/` | Catatan keputusan arsitektur |
+| `sdd/` | Dokumen perancangan (disusun Pekan 3 s.d. 4) |
+| `manual/` | Panduan pengguna, instalasi, pemulihan |
+| `api/` | Dokumentasi API publik (dari Scribe) |
