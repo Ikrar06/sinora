@@ -27,6 +27,8 @@ Kepemilikan juga dipaksakan oleh `.github/CODEOWNERS`.
 8. Teks antarmuka dan pesan galat untuk pengguna memakai bahasa Indonesia.
 9. Tanyakan dulu sebelum menambah dependensi besar atau mengubah arsitektur. Catat keputusan di `docs/adr/`.
 10. Untuk tugas bertahap, susun rencana singkat dan tunggu persetujuan sebelum menulis kode.
+11. Jangan menambahkan Claude sebagai co-author atau atribusi apa pun di commit, PR, atau issue. Penulis commit hanya manusia pemilik sesi. (Dipaksakan oleh `.claude/settings.json` dan hook `.githooks/commit-msg`.)
+12. Jangan mengubah collaborator, izin, pengaturan repo, proteksi branch, atau secrets GitHub (termasuk lewat `gh api`). Itu hanya dilakukan manual oleh pemilik repo.
 
 ## Dokumen rujukan (baca sesuai kebutuhan, jangan semuanya sekaligus)
 

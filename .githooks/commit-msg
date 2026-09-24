@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Menghapus atribusi Claude dari pesan commit. Aktifkan sekali per clone:
+#   git config core.hooksPath .githooks
+set -euo pipefail
+
+msg_file="$1"
+tmp_file="$(mktemp "${TMPDIR:-/tmp}/commit-msg.XXXXXX")"
+trap 'rm -f "$tmp_file"' EXIT
+
+# Buang baris atribusi, lalu buang baris kosong (atau spasi saja) di akhir pesan.
+pattern='Co-[Aa]uthored-[Bb]y: Claude|Generated with \[Claude Code\]|Generated with Claude Code|Claude-Session:'
+
+# grep keluar dengan kode 1 jika semua baris terbuang; itu bukan galat.
+{ grep -v -E "$pattern" "$msg_file" || [ $? -eq 1 ]; } \
+  | awk '
+      /^[[:space:]]*$/ { blank++; next }
+      { while (blank > 0) { print ""; blank-- } print }
+    ' > "$tmp_file"
+
+cat "$tmp_file" > "$msg_file"

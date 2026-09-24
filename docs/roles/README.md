@@ -18,15 +18,24 @@
 
 Cek yang termuat dengan `/context` (bagian Memory files).
 
+## Tim
+
+| Kode | Peran | GitHub |
+|---|---|---|
+| A | Web (Laravel) | @Deryl7 |
+| B | AI (Python) | @Ikrar06 |
+| C | Platform, Data, dan QA | @Yanxe01 |
+
 ## Setup sekali per orang
 
 ```bash
-git clone <url-repo> sinora && cd sinora
+git clone https://github.com/Ikrar06/sinora.git && cd sinora
+git config core.hooksPath .githooks                              # wajib: hook pembuang atribusi Claude
 cp docs/roles/claude-local/CLAUDE.local.A.md CLAUDE.local.md   # ganti A dengan B atau C
 claude
 ```
 
-Lalu di Claude Code: `/context`.
+Lalu di Claude Code: `/context`. Cek hook aktif dengan `git config core.hooksPath` (harus `.githooks`).
 
 ## Prompt pembuka
 

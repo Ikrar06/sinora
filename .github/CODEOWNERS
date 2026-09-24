@@ -1,28 +1,26 @@
-# SEMENTARA: semua path dimiliki @Ikrar06 karena tim baru berisi satu orang.
-# Handle akan diganti dengan username GitHub Orang A, B, dan C saat anggota lain bergabung.
-# Aturan yang lebih bawah menimpa aturan di atasnya.
+# Pemilik path SINORA. Aturan yang lebih bawah menimpa aturan di atasnya.
+# A (Web) = @Deryl7, B (AI) = @Ikrar06, C (Platform, Data, QA) = @Yanxe01.
 
-*                                                   @Ikrar06
-/apps/web/                                          @Ikrar06
-/apps/web/resources/views/pdf/                      @Ikrar06
-/apps/web/resources/views/verify/                   @Ikrar06
-/apps/web/app/Http/Controllers/VerificationController.php @Ikrar06
-/apps/web/app/Livewire/Admin/                       @Ikrar06
-/apps/web/resources/views/livewire/admin/           @Ikrar06
-/apps/web/app/Models/GlossaryTerm.php               @Ikrar06
-/apps/web/app/Models/AppSetting.php                 @Ikrar06
-/apps/web/app/Support/Settings.php                  @Ikrar06
-/apps/web/app/Console/Commands/PurgeRecordings.php  @Ikrar06
-/apps/web/routes/admin.php                          @Ikrar06
-/apps/web/routes/verify.php                         @Ikrar06
-/apps/web/database/migrations/*glossary*            @Ikrar06
-/apps/web/database/migrations/*app_settings*        @Ikrar06
+*                                                   @Yanxe01
+/apps/web/                                          @Deryl7
+/apps/web/resources/views/pdf/                      @Yanxe01
+/apps/web/resources/views/verify/                   @Yanxe01
+/apps/web/app/Http/Controllers/VerificationController.php @Yanxe01
+/apps/web/app/Livewire/Admin/                       @Yanxe01
+/apps/web/resources/views/livewire/admin/           @Yanxe01
+/apps/web/app/Models/GlossaryTerm.php               @Yanxe01
+/apps/web/app/Models/AppSetting.php                 @Yanxe01
+/apps/web/app/Support/Settings.php                  @Yanxe01
+/apps/web/app/Console/Commands/PurgeRecordings.php  @Yanxe01
+/apps/web/routes/admin.php                          @Yanxe01
+/apps/web/routes/verify.php                         @Yanxe01
+/apps/web/database/migrations/*glossary*            @Yanxe01
+/apps/web/database/migrations/*app_settings*        @Yanxe01
 /services/ai/                                       @Ikrar06
-# Semula: Orang A dan Orang B (keduanya wajib menyetujui).
-/contracts/                                         @Ikrar06
-/eval/                                              @Ikrar06
-/e2e/                                               @Ikrar06
-/infra/                                             @Ikrar06
-/docs/                                              @Ikrar06
-/.github/                                           @Ikrar06
-/.claude/                                           @Ikrar06
+/contracts/                                         @Deryl7 @Ikrar06
+/eval/                                              @Yanxe01
+/e2e/                                               @Yanxe01
+/infra/                                             @Yanxe01
+/docs/                                              @Yanxe01
+/.github/                                           @Yanxe01
+/.claude/                                           @Yanxe01

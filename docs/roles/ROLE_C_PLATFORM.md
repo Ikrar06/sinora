@@ -47,6 +47,8 @@ Yang kamu **sediakan untuk anggota lain**:
 
 ## C3. Hari 1 M0: membuat repo (lakukan paling awal, T1)
 
+> **Status (24 Sep 2026):** repo `Ikrar06/sinora`, CODEOWNERS (sudah berisi handle tim), template PR dan issue, label, dan milestone M0 s.d. M6 **sudah dibuat oleh @Ikrar06**. Orang C tidak perlu mengulang langkah di bagian ini dan mulai dari compose dan CI (C5.1, C5.4). Proteksi `main` dan board GitHub Projects diatur manual oleh pemilik repo.
+
 > **Starter kit sudah tersedia** (`sinora-starter.zip`): `CLAUDE.md`, `.claude/rules/`, `.claude/skills/`, `.github/` (CODEOWNERS, template PR, template issue, workflow CI), `.gitignore`, `.editorconfig`, `README.md`, `contracts/` lengkap, `docs/` (SRS .docx dan .md, indeks kebutuhan, ADR, panduan), dan `infra/scripts/setup-github.sh`. Tugasmu di hari 1: ekstrak ke repo baru, ganti handle GitHub di CODEOWNERS, push, lalu jalankan skrip setup. Contoh isi di bawah tetap dipertahankan sebagai rujukan.
 
 ```bash
@@ -108,6 +110,8 @@ Catatan: migrasi milikmu diberi nama mengandung `glossary` atau `app_settings`; 
 Template issue: `tugas.md` (deskripsi, KF, kriteria selesai, peran) dan `bug.md` (langkah, harapan, kenyataan, log).
 
 ## C4. `CLAUDE.md` di root (buat di M0)
+
+> **Catatan:** `CLAUDE.md` di root repo adalah versi yang berlaku. Contoh di bawah hanya rujukan awal; jika berbeda, ikuti file di root (termasuk aturan 11 dan 12 tentang atribusi Claude dan pengaturan GitHub).
 
 ```markdown
 # SINORA · aturan untuk Claude Code
@@ -311,8 +315,10 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 ## C12. Rencana kerja per pekan
 
 ### M0 · Pekan 2 (25 Sep s.d. 1 Okt)
-- [ ] **Hari 1 pagi:** repo, proteksi, CODEOWNERS, template, label, milestone, board (C3).
-- [ ] `CLAUDE.md`, `README.md`, `.gitignore`, `.editorconfig` (C4).
+> Repo, CODEOWNERS, template, label, dan milestone sudah dibuat oleh @Ikrar06, begitu juga `CLAUDE.md`, `README.md`, `.gitignore`, dan `.editorconfig` dari starter kit. Orang C mulai dari compose dan CI.
+- [x] **Hari 1 pagi:** repo, CODEOWNERS, template, label, milestone (C3), oleh @Ikrar06.
+- [ ] Proteksi `main` dan board GitHub Projects (C3), diatur manual oleh pemilik repo.
+- [x] `CLAUDE.md`, `README.md`, `.gitignore`, `.editorconfig` (C4), dari starter kit.
 - [ ] Pimpin rapat kontrak (T2) dan catat hasilnya di `docs/adr/ADR-001`.
 - [ ] Compose profil `dev` + `.env.example` + `ci-contracts.yml`, `ci-web.yml`, `ci-ai.yml` (awal).
 - [ ] Kirim daftar pertanyaan IS-01 s.d. IS-08 ke mitra; minta izin rekaman.
@@ -425,11 +431,11 @@ Prinsip yang tidak boleh dilanggar:
 
 ### B2. Tim dan kepemilikan
 
-| Kode | Peran | Fokus | Nama (isi) |
+| Kode | Peran | Fokus | GitHub |
 |---|---|---|---|
-| **A** | Web Engineer | Aplikasi Laravel: autentikasi, rapat, perekaman, editor, tanda tangan, PDF, API publik | ... |
-| **B** | AI Engineer | Layanan AI Python: transkripsi, diarisasi, segmentasi topik, ekstraksi, validasi sumber, transkrip live | ... (disarankan pemilik PC RTX 3060) |
-| **C** | Platform, Data, dan QA Engineer | Repo, Docker, CI, dataset dan evaluasi, templat PDF, halaman verifikasi, modul admin, dokumentasi, UAT | ... |
+| **A** | Web Engineer | Aplikasi Laravel: autentikasi, rapat, perekaman, editor, tanda tangan, PDF, API publik | @Deryl7 |
+| **B** | AI Engineer | Layanan AI Python: transkripsi, diarisasi, segmentasi topik, ekstraksi, validasi sumber, transkrip live | @Ikrar06 |
+| **C** | Platform, Data, dan QA Engineer | Repo, Docker, CI, dataset dan evaluasi, templat PDF, halaman verifikasi, modul admin, dokumentasi, UAT | @Yanxe01 |
 
 Kepemilikan path (dipaksakan lewat `.github/CODEOWNERS`):
 

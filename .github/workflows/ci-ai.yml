@@ -8,15 +8,28 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    if: ${{ hashFiles('services/ai/pyproject.toml') != '' }}
     defaults:
       run: { working-directory: services/ai }
     env:
       SINORA_AI_MODE: mock
     steps:
       - uses: actions/checkout@v4
+      - id: check
+        working-directory: .
+        run: |
+          if [ -f services/ai/pyproject.toml ]; then
+            echo "ada=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ada=false" >> "$GITHUB_OUTPUT"
+            echo "services/ai/pyproject.toml belum ada, langkah berikutnya dilewati."
+          fi
       - uses: astral-sh/setup-uv@v5
+        if: steps.check.outputs.ada == 'true'
       - run: uv sync --frozen || uv sync
+        if: steps.check.outputs.ada == 'true'
       - run: uv run ruff check .
+        if: steps.check.outputs.ada == 'true'
       - run: uv run mypy sinora_ai
+        if: steps.check.outputs.ada == 'true'
       - run: uv run pytest -m "not gpu"
+        if: steps.check.outputs.ada == 'true'

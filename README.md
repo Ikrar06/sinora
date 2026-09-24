@@ -15,13 +15,29 @@ SINORA merekam rapat luring, mentranskripsi dan mengenali pembicara secara lokal
 | `infra` | Docker Compose, skrip | C |
 | `docs` | SRS, SDD, ADR, panduan peran, manual | C (koordinator) |
 
+## Tim
+
+| Kode | Peran | GitHub |
+|---|---|---|
+| A | Web (Laravel) | @Deryl7 |
+| B | AI (Python) | @Ikrar06 |
+| C | Platform, Data, dan QA | @Yanxe01 |
+
+Kepemilikan path lengkap ada di `.github/CODEOWNERS`.
+
 ## Mulai
 
-1. Baca `docs/roles/README.md` (cara kerja tim) dan panduan peranmu di `docs/roles/`.
-2. Salin berkas peran: `cp docs/roles/claude-local/CLAUDE.local.<A|B|C>.md CLAUDE.local.md`.
-3. Siapkan lingkungan sesuai panduan peran (bagian setup lokal).
-4. Jalankan layanan pengembangan: `docker compose -f infra/docker-compose.yml --profile dev up` (tersedia setelah M0).
-5. Buka Claude Code di root repo, jalankan `/context` untuk memastikan `CLAUDE.md` dan `CLAUDE.local.md` termuat, lalu `/mulai-tugas`.
+1. Clone dan aktifkan hook Git (wajib, sekali per clone):
+   ```bash
+   git clone https://github.com/Ikrar06/sinora.git && cd sinora
+   git config core.hooksPath .githooks
+   ```
+   Hook `commit-msg` membuang atribusi Claude dari pesan commit.
+2. Baca `docs/roles/README.md` (cara kerja tim) dan panduan peranmu di `docs/roles/`.
+3. Salin berkas peran: `cp docs/roles/claude-local/CLAUDE.local.<A|B|C>.md CLAUDE.local.md`.
+4. Siapkan lingkungan sesuai panduan peran (bagian setup lokal).
+5. Jalankan layanan pengembangan: `docker compose -f infra/docker-compose.yml --profile dev up` (tersedia setelah M0).
+6. Buka Claude Code di root repo, jalankan `/context` untuk memastikan `CLAUDE.md` dan `CLAUDE.local.md` termuat, lalu `/mulai-tugas`.
 
 ## Dokumen
 
