@@ -1,0 +1,75 @@
+# SINORA · Docker Compose (KNF-26, panduan B6.1 dan C5.1)
+#
+# Persiapan sekali:   bash infra/scripts/gen-secrets.sh
+# Pengembangan:       docker compose -f infra/docker-compose.yml --profile dev up -d
+# Dengan mock AI:     docker compose -f infra/docker-compose.yml --profile dev --profile ai-mock up -d
+#
+# Variabel dibaca dari infra/.env (dibuat gen-secrets.sh dari infra/env/.env.example).
+# Profil full (web, worker, ollama, backup) ditambahkan di M1.
+
+name: ${COMPOSE_PROJECT_NAME:-sinora}
+
+services:
+  mysql:
+    image: mysql:8.4
+    profiles: [dev]
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-sinora}
+      MYSQL_USER: ${DB_USERNAME:-sinora}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD kosong, jalankan infra/scripts/gen-secrets.sh}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD kosong, jalankan infra/scripts/gen-secrets.sh}
+      TZ: Asia/Makassar
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    # Dev: web berjalan native di laptop, jadi port dibuka hanya ke localhost.
+    ports: ["127.0.0.1:${DB_FORWARD_PORT:-3306}:3306"]
+    volumes: [mysql_data:/var/lib/mysql]
+    networks: [sinora]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  redis:
+    image: redis:7-alpine
+    profiles: [dev]
+    restart: unless-stopped
+    ports: ["127.0.0.1:${REDIS_FORWARD_PORT:-6379}:6379"]
+    networks: [sinora]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # Mock layanan AI (R5.12). Sementara di profil terpisah karena
+  # services/ai/Dockerfile milik B belum ada; pindahkan ke profil dev setelah tersedia.
+  ai-mock:
+    build:
+      context: ../services/ai
+    profiles: [ai-mock]
+    restart: unless-stopped
+    environment:
+      SINORA_AI_MODE: mock
+      SINORA_DATA_DIR: /data
+      AI_SHARED_SECRET: ${AI_SHARED_SECRET:?AI_SHARED_SECRET kosong, jalankan infra/scripts/gen-secrets.sh}
+      REDIS_HOST: redis
+    ports: ["127.0.0.1:${AI_FORWARD_PORT:-8100}:8100"]
+    volumes:
+      - sinora_data:/data
+      # Fixture kontrak untuk hasil mock (baca saja).
+      - ../contracts:/contracts:ro
+    # Agar callback bisa mencapai web yang berjalan native di host (Linux perlu baris ini).
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    networks: [sinora]
+    depends_on:
+      redis: { condition: service_healthy }
+
+volumes:
+  mysql_data:
+  sinora_data:
+
+networks:
+  sinora:
