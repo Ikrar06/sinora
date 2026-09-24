@@ -8,7 +8,6 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    if: ${{ hashFiles('apps/web/composer.json') != '' }}
     defaults:
       run: { working-directory: apps/web }
     services:
@@ -25,13 +24,30 @@ jobs:
       DB_PASSWORD: root
     steps:
       - uses: actions/checkout@v4
+      - id: check
+        working-directory: .
+        run: |
+          if [ -f apps/web/composer.json ]; then
+            echo "ada=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ada=false" >> "$GITHUB_OUTPUT"
+            echo "apps/web/composer.json belum ada, langkah berikutnya dilewati."
+          fi
       - uses: shivammathur/setup-php@v2
+        if: steps.check.outputs.ada == 'true'
         with: { php-version: "8.3", extensions: "pdo_mysql, gd, intl, zip, bcmath" }
       - uses: actions/setup-node@v4
+        if: steps.check.outputs.ada == 'true'
         with: { node-version: "lts/*" }
       - run: composer install --no-interaction --prefer-dist
+        if: steps.check.outputs.ada == 'true'
       - run: npm ci && npm run build
+        if: steps.check.outputs.ada == 'true'
       - run: cp .env.example .env && php artisan key:generate
+        if: steps.check.outputs.ada == 'true'
       - run: ./vendor/bin/pint --test
+        if: steps.check.outputs.ada == 'true'
       - run: ./vendor/bin/phpstan analyse --no-progress
+        if: steps.check.outputs.ada == 'true'
       - run: php artisan test
+        if: steps.check.outputs.ada == 'true'
