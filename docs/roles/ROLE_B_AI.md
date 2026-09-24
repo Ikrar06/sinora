@@ -367,11 +367,11 @@ Prinsip yang tidak boleh dilanggar:
 
 ### B2. Tim dan kepemilikan
 
-| Kode | Peran | Fokus | Nama (isi) |
+| Kode | Peran | Fokus | GitHub |
 |---|---|---|---|
-| **A** | Web Engineer | Aplikasi Laravel: autentikasi, rapat, perekaman, editor, tanda tangan, PDF, API publik | ... |
-| **B** | AI Engineer | Layanan AI Python: transkripsi, diarisasi, segmentasi topik, ekstraksi, validasi sumber, transkrip live | ... (disarankan pemilik PC RTX 3060) |
-| **C** | Platform, Data, dan QA Engineer | Repo, Docker, CI, dataset dan evaluasi, templat PDF, halaman verifikasi, modul admin, dokumentasi, UAT | ... |
+| **A** | Web Engineer | Aplikasi Laravel: autentikasi, rapat, perekaman, editor, tanda tangan, PDF, API publik | @Deryl7 |
+| **B** | AI Engineer | Layanan AI Python: transkripsi, diarisasi, segmentasi topik, ekstraksi, validasi sumber, transkrip live | @Ikrar06 |
+| **C** | Platform, Data, dan QA Engineer | Repo, Docker, CI, dataset dan evaluasi, templat PDF, halaman verifikasi, modul admin, dokumentasi, UAT | @Yanxe01 |
 
 Kepemilikan path (dipaksakan lewat `.github/CODEOWNERS`):
 
