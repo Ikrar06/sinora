@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Membuat infra/.env dari infra/env/.env.example dan mengisi rahasia yang masih kosong
+# (APP_KEY, AI_SHARED_SECRET, DB_PASSWORD, DB_ROOT_PASSWORD). Nilai yang sudah terisi
+# tidak ditimpa, jadi aman dijalankan berulang kali.
+# Pemakaian: bash infra/scripts/gen-secrets.sh [path-berkas-env]
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+example="$root/infra/env/.env.example"
+target="${1:-$root/infra/.env}"
+
+command -v openssl >/dev/null || { echo "openssl tidak ditemukan. Pasang openssl terlebih dahulu." >&2; exit 1; }
+
+if [ ! -f "$target" ]; then
+  cp "$example" "$target"
+  echo "Membuat $target dari .env.example"
+fi
+
+# Isi KEY=nilai hanya jika baris KEY= di berkas masih kosong.
+set_if_empty() {
+  local key="$1" value="$2" tmp
+  tmp="$(mktemp)"
+  awk -v k="$key" -v v="$value" '
+    index($0, k "=") == 1 && length($0) == length(k) + 1 { print k "=" v; next }
+    { print }
+  ' "$target" > "$tmp"
+  if ! cmp -s "$tmp" "$target"; then
+    cat "$tmp" > "$target"
+    echo "Mengisi $key"
+  fi
+  rm -f "$tmp"
+}
+
+set_if_empty APP_KEY "base64:$(openssl rand -base64 32)"
+set_if_empty AI_SHARED_SECRET "$(openssl rand -hex 32)"
+set_if_empty DB_PASSWORD "$(openssl rand -hex 16)"
+set_if_empty DB_ROOT_PASSWORD "$(openssl rand -hex 16)"
+
+echo "Selesai. Rahasia ada di $target (jangan di-commit)."

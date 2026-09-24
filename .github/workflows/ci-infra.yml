@@ -1,0 +1,32 @@
+name: ci-infra
+on:
+  pull_request:
+    paths: ["infra/**", ".githooks/**", ".github/workflows/ci-infra.yml"]
+  push:
+    branches: [main]
+    paths: ["infra/**", ".githooks/**"]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shellcheck skrip
+        run: shellcheck infra/scripts/*.sh .githooks/commit-msg
+      - name: gen-secrets mengisi rahasia dan tidak menimpa saat diulang
+        run: |
+          bash infra/scripts/gen-secrets.sh
+          for k in APP_KEY AI_SHARED_SECRET DB_PASSWORD DB_ROOT_PASSWORD; do
+            grep -qE "^$k=.+" infra/.env || { echo "$k kosong"; exit 1; }
+          done
+          cp infra/.env /tmp/env-pertama
+          bash infra/scripts/gen-secrets.sh
+          cmp infra/.env /tmp/env-pertama
+      - name: Validasi compose
+        run: docker compose -f infra/docker-compose.yml --profile dev --profile ai-mock config -q
+      - name: Layanan dev sehat
+        run: |
+          docker compose -f infra/docker-compose.yml --profile dev up -d --wait --wait-timeout 180
+          docker compose -f infra/docker-compose.yml --profile dev ps
+      - name: Bersihkan
+        if: always()
+        run: docker compose -f infra/docker-compose.yml --profile dev down -v
