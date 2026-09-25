@@ -3,29 +3,32 @@
 **Proyek:** SINORA, Sistem Notulensi Rapat Otomatis · Project 2 RPL · Mitra Brida Kota Makassar
 **Peran:** Pemilik aplikasi web Laravel di `apps/web/` (kecuali bagian milik C di B2)
 **Cara pakai:** simpan file ini sebagai `docs/roles/ROLE_A_WEB.md`. Bagian A1 sampai A12 khusus untuk kamu; Bagian Bersama (B1 sampai B8) di akhir file sama untuk seluruh tim.
+**Revisi:** disesuaikan dengan rapat mitra 2 (25 September 2026), kontrak 2.0, ADR-002, dan ADR-003.
 
 ---
 
 ## A1. Ringkasan tanggung jawab
 
-Kamu membangun semua yang dilihat dan disentuh pengguna, kecuali modul admin, templat PDF, dan halaman verifikasi (milik C), serta semua hal AI (milik B).
+Kamu membangun semua yang dilihat dan disentuh pengguna, kecuali modul admin, templat PDF, dan halaman verifikasi (milik C), serta semua hal AI (milik B). Web harus berjalan di **shared hosting** (ADR-003): tanpa Node, Chromium, ffmpeg, Redis, Docker, atau GPU di host web. Audio tidak pernah melewati web; browser mengunggahnya langsung ke layanan AI.
 
 | Area | Kebutuhan SRS |
 |---|---|
 | Autentikasi, peran, sesi | KF-01, KF-02, KNF-02, KNF-05 |
-| Data rapat | KF-03 (UC-02) |
-| Perekaman bertahap + transkrip live (UI) | KF-04, KF-05, KNF-10, KNF-12 (sisi UI), KNF-16 |
-| Unggah rekaman | KF-06 (UC-04) |
+| Data rapat (termasuk keterangan ringkas peserta) | KF-03 (UC-02) |
+| Penerbit token AI (JWT) dan unggah langsung ke AI | KF-06 (UC-04), B6.2 |
+| Perekaman browser ke AI + transkrip live (UI) | KF-04, KF-05, KNF-10, KNF-12 (sisi UI), KNF-16 |
 | Integrasi AI: dispatch, callback, polling, impor hasil, retry | KF-07, KF-08, KF-10, KF-21 (sisi web), UC-05 |
-| Editor notula + grounding + versi + autosave | KF-11 (tampilan), KF-12, KF-23, KNF-17, KNF-21 |
+| Editor Jalannya Rapat + tab Rincian + grounding + versi + autosave | KF-10 (tampilan), KF-11 (tampilan), KF-12, KF-23, KNF-17, KNF-21 |
+| Salin Teks siap tempel ke SIGAP | KF-24 |
 | Pemetaan pembicara | KF-09 (UC-06) |
-| Tanda tangan + minta revisi | KF-14 (UC-08) |
-| Penerbitan PDF, hash, kode QR | KF-15 (render), KF-16, KNF-06 |
-| API publik + webhook SIGAP | KF-17, KF-18, KA-10, KNF-09 |
+| Tanda tangan notulis (pimpinan opsional) + minta revisi | KF-14 (UC-08) |
+| Penerbitan PDF DomPDF, hash, kode QR | KF-15 (render), KF-16, KNF-06 |
+| API baca-saja untuk integrasi | KF-17, KA-10, KNF-09 |
 | Keamanan akses berkas, audit log | KNF-03, KNF-04, KNF-08 |
 | Kinerja halaman | KNF-11, KNF-15 |
+| Kode siap pindah ke SIGAP | Rapat mitra 2 (keputusan g), `docs/integrasi-sigap.md` |
 
-Yang **bukan** tugasmu: modul admin (pengguna, pengaturan, glosarium, token API), templat PDF, halaman verifikasi publik, perintah retensi audio, Docker/CI, evaluasi. Semua itu milik C. Seluruh isi `services/ai/` milik B.
+Yang **bukan** tugasmu: modul admin (pengguna, pengaturan, glosarium, token API), templat PDF, halaman verifikasi publik, perintah retensi audio, lingkungan compose dan CI, evaluasi. Semua itu milik C. Seluruh isi `services/ai/` milik B. **Tidak dibangun di SINORA:** undangan, daftar hadir, dan dokumentasi foto (tetap di SIGAP).
 
 ## A2. Path milikmu
 
@@ -44,42 +47,42 @@ Yang kamu **sediakan untuk C** (dependensi C terhadapmu, jangan sampai terlambat
 |---|---|---|
 | Layout dasar Livewire + komponen UI dasar + model `User` dengan kolom peran | Hari 3 M1 (Pekan 3) | T4 |
 | Migrasi `published_documents` + model `PublishedDocument` | Akhir Pekan 3 | T5 |
-| Kelas DTO `App\Pdf\NotulaPdfData` (B6.5) | M0 | - |
+| Kelas DTO `App\Domain\Notulensi\Pdf\NotulaPdfData` 2.0 (B6.5) | M0 | - |
+| Klien AI untuk `DELETE /v1/uploads/{id}` yang dipakai perintah retensi C | Pekan 7 | - |
 | Dokumentasi API dari Scribe | Pekan 13 | T11 |
 
 ## A3. Setup lingkungan lokal
 
 Kamu **tidak butuh GPU**. Selama M0 sampai M1 kamu memakai AI mode mock.
 
-1. Pasang PHP 8.3+, Composer, Node.js LTS, Docker Desktop, ffmpeg, dan GitHub CLI (`gh`).
-2. Clone repo setelah C membuatnya (T1).
-3. Jalankan layanan pendukung dari compose milik C: `docker compose -f infra/docker-compose.yml --profile dev up mysql redis ai-mock`.
-   - Sebelum compose C siap, jalankan MySQL dan Redis sendiri, lalu mock AI dengan `uvicorn` dari `services/ai` (`SINORA_AI_MODE=mock`).
-4. Di `apps/web`: `cp .env.example .env`, isi variabel B6.1, `composer install`, `npm install`, `php artisan key:generate`, `php artisan migrate --seed`, `composer run dev`.
-5. Pastikan `/data` tersedia secara lokal (misalnya `SINORA_DATA_DIR=../../.data` untuk pengembangan tanpa Docker) dan dipakai semua path berkas lewat satu helper `App\Support\DataPath`.
+1. Pasang PHP 8.3+, Composer, Node.js LTS (hanya untuk membangun aset di mesin pengembang dan CI, **bukan** di server), dan GitHub CLI (`gh`). Tidak perlu ffmpeg, Redis, atau Chromium.
+2. Clone repo.
+3. Jalankan layanan pendukung dari compose milik C: `docker compose -f infra/docker-compose.yml --profile dev up` (MySQL + mock AI). Profil `shared-hosting-like` dipakai untuk uji sebelum rilis (T13).
+   - Sebelum compose C siap, jalankan MySQL sendiri, lalu mock AI dengan `uvicorn` dari `services/ai` (`SINORA_AI_MODE=mock`).
+4. Di `apps/web`: `cp .env.example .env`, isi variabel B6.1 (`APP_URL`, `AI_SERVICE_URL`, `AI_PUBLIC_URL`, `AI_SHARED_SECRET`, `AI_CALLBACK_URL`), set `QUEUE_CONNECTION=database`, `CACHE_STORE=database`, `SESSION_DRIVER=database`, lalu `composer install`, `npm install`, `php artisan key:generate`, `php artisan migrate --seed`, `composer run dev`.
+5. Berkas lokal web (tanda tangan, PDF) disimpan di disk `local` (`storage/app/private`). Tidak ada volume bersama dan tidak ada `SINORA_DATA_DIR` di web.
 
 ## A4. Skema basis data (milikmu, kecuali tabel C)
 
-Buat semua migrasi berikut di M0 sampai awal M1 agar B6.7 terpenuhi dan C tidak menunggu. Gunakan ULID untuk `meetings.id`.
+Buat semua migrasi berikut di M0 sampai awal M1 agar B6.7 terpenuhi dan C tidak menunggu. Gunakan ULID untuk `meetings.id`. Tambahkan tabel bawaan Laravel untuk driver `database`: `jobs`, `job_batches`, `failed_jobs`, `cache`, `cache_locks`, `sessions`.
 
 | Tabel | Kolom penting |
 |---|---|
 | `users` | bawaan starter kit + `role` enum(`notulis`,`pimpinan`,`admin`), `nip` nullable, `jabatan` nullable, `is_active` bool default true, `signature_path` nullable |
-| `meetings` | `id` ulid, `title`, `date`, `start_time`, `end_time` nullable, `location`, `agenda` text nullable, `participants` json nullable, `chair_user_id` FK users, `secretary_user_id` FK users (notulis), `status` enum B6.7, `current_minute_id` nullable, `created_by`, timestamps |
-| `recordings` | `id`, `meeting_id`, `source` enum(`live`,`upload`), `path`, `mime`, `duration_ms` nullable, `status` enum(`receiving`,`complete`,`failed`), `sha256` nullable, `purged_at` nullable (diisi perintah retensi milik C), timestamps |
-| `recording_chunks` | `id`, `recording_id`, `session` int, `seq` int, `path`, `bytes`, `received_at`; unique(`recording_id`,`session`,`seq`) |
-| `ai_jobs` | `id`, `meeting_id`, `recording_id`, `external_job_id`, `status`, `stage`, `progress` decimal, `error_code`, `error_message`, `started_at`, `finished_at`, `result_path`, timestamps |
+| `meetings` | `id` ulid, `title` (nama acara), `date`, `start_time`, `time_label` nullable (mis. "08.30 WITA - Selesai"), `location`, `agenda` text nullable, `participants` json nullable, `participants_summary` string nullable (keterangan ringkas peserta), `chair_name` string nullable (pimpinan rapat, teks bebas seperti SIGAP), `chair_user_id` FK users nullable (jika pimpinan ikut menandatangani), `secretary_user_id` FK users (notulis), `require_chair_signature` bool default false, `status` enum B6.7, `current_minute_id` nullable, `created_by`, timestamps |
+| `recordings` | `id`, `meeting_id`, `source` enum(`live`,`upload`), `ai_upload_id` unique, `filename`, `mime`, `size_bytes` nullable, `duration_ms` nullable, `sha256` nullable, `upload_status` enum(`receiving`,`ready`,`failed`,`deleted`), `playback_ready` bool, `purged_at` nullable (diisi perintah retensi milik C), timestamps. **Tidak ada** path berkas dan tidak ada tabel `recording_chunks` |
+| `ai_jobs` | `id`, `meeting_id`, `recording_id`, `external_job_id`, `status`, `stage` (string, bukan enum, agar tahap baru tidak merusak), `progress` decimal, `error_code`, `error_message`, `started_at`, `finished_at`, `result_imported_at` nullable, timestamps |
 | `speakers` | `id`, `meeting_id`, `label` (SPK_n), `name` nullable, `title` nullable, `user_id` nullable, `talk_time_ms`, `sample_start_ms`, `sample_end_ms`, `suggested_name` nullable |
 | `transcript_segments` | `id`, `meeting_id`, `seq` (id segmen dari AI), `start_ms`, `end_ms`, `speaker_id` nullable, `text_raw`, `text_clean`; index(`meeting_id`,`seq`) |
 | `topics` | `id`, `meeting_id`, `key` (T1), `title`, `start_ms`, `end_ms`, `source` enum, `position` |
 | `minutes` | `id`, `meeting_id`, `version` int, `status` enum, `created_by` nullable (null = sistem), `revision_note` nullable, timestamps; unique(`meeting_id`,`version`) |
-| `minute_items` | `id`, `minute_id`, `section` enum, `topic_id` nullable, `position`, `text`, `speaker_labels` json, `evidence` json (`[{segment_seq, quote}]`), `assignee` nullable, `due_date` nullable, `flagged` bool, `flag_reason` nullable, `confirmed_by` nullable, `confirmed_at` nullable, `origin_item_key` nullable (I1 dari AI) |
-| `signatures` | `id`, `minute_id`, `user_id`, `role` enum, `image_path`, `signed_at`, `ip`, `user_agent` |
-| `published_documents` | `id`, `minute_id` unique, `meeting_id`, `pdf_path`, `sha256`, `verification_code` unique (10 karakter acak huruf besar + angka), `published_at` |
+| `minute_items` | `id`, `minute_id`, `section` enum B6.7 (termasuk `jalannya_rapat`), `topic_id` nullable, `position`, `text`, `speaker_labels` json, `evidence` json (`[{segment_seq, quote}]`), `item_keys` json nullable (untuk paragraf: `item_ids` dari AI), `assignee` nullable, `due_date` nullable, `flagged` bool, `flag_reason` nullable, `confirmed_by` nullable, `confirmed_at` nullable, `origin_key` nullable (`I1` atau nomor paragraf dari AI) |
+| `signatures` | `id`, `minute_id`, `user_id`, `role` enum(`notulis`,`pimpinan`), `image_path` (disk privat), `signed_at`, `ip`, `user_agent` |
+| `published_documents` | `id`, `minute_id` unique, `meeting_id`, `document_no` unique (mis. `NTL-000123`), `pdf_path` (disk privat), `sha256`, `verification_code` unique nullable (10 karakter acak huruf besar + angka; null bila QR belum aktif), `published_at` |
 | `activity_log` | dari `spatie/laravel-activitylog` |
 | `personal_access_tokens` | dari Sanctum |
 
-Model dan relasi: `Meeting hasMany Recording, Speaker, TranscriptSegment, Topic, Minute, AiJob`; `Minute hasMany MinuteItem, Signature; hasOne PublishedDocument`. Buat factory dan seeder demo (satu rapat berisi data dari `contracts/fixtures/ai_result.example.json`) supaya C dan dosen bisa melihat UI tanpa AI.
+Model dan relasi: `Meeting hasMany Recording, Speaker, TranscriptSegment, Topic, Minute, AiJob`; `Minute hasMany MinuteItem, Signature; hasOne PublishedDocument`. Buat factory dan seeder demo (satu rapat berisi data dari `contracts/fixtures/ai_result.example.json`, termasuk `narrative`) supaya C dan dosen bisa melihat UI tanpa AI.
 
 ## A5. Rute dan komponen
 
@@ -89,190 +92,257 @@ Model dan relasi: `Meeting hasMany Recording, Speaker, TranscriptSegment, Topic,
 |---|---|---|
 | `/login`, `/forgot-password` | starter kit | UC-01 |
 | `/dashboard` | `Livewire\Dashboard\MeetingList` (filter status, cari) | - |
-| `/meetings/create`, `/meetings/{id}/edit` | `Livewire\Meetings\MeetingForm` | UC-02 |
-| `/meetings/{id}` | `Livewire\Meetings\MeetingShow` dengan tab: Rekam, Proses, Draf, Pembicara, Tanda Tangan, Dokumen | - |
+| `/meetings/create`, `/meetings/{id}/edit` | `Livewire\Meetings\MeetingForm` (field mengikuti SIGAP, A6.9) | UC-02 |
+| `/meetings/{id}` | `Livewire\Meetings\MeetingShow` dengan tab: Unggah/Rekam, Proses, Jalannya Rapat, Rincian, Pembicara, Tanda Tangan, Dokumen | - |
+| `/meetings/{id}/upload` | `Livewire\Recording\Uploader` + modul JS `resources/js/ai-upload/` | UC-04 |
 | `/meetings/{id}/record` | `Livewire\Recording\Recorder` + modul JS `resources/js/recorder/` | UC-03 |
-| `/meetings/{id}/upload` | `Livewire\Recording\Uploader` + modul JS unggah bertahap | UC-04 |
-| `/meetings/{id}/editor` | `Livewire\Editor\MinuteEditor` | UC-07 |
+| `/meetings/{id}/editor` | `Livewire\Editor\NarrativeEditor` (tampilan utama) + tab `Livewire\Editor\ItemsTab` | UC-07 |
 | `/meetings/{id}/speakers` | `Livewire\Editor\SpeakerMapping` | UC-06 |
 | `/meetings/{id}/sign` | `Livewire\Signing\SignMinute` | UC-08 |
-| `/meetings/{id}/document` | unduh PDF final | UC-09 |
+| `/meetings/{id}/document` | unduh PDF final lewat signed URL | UC-09 |
 
-**Rute API internal (web):**
-
-| Rute | Fungsi |
-|---|---|
-| `POST /api/internal/meetings/{id}/chunks` | terima potongan audio (multipart: `session`, `seq`, `blob`), idempoten |
-| `POST /api/internal/meetings/{id}/recording/finish` | tutup perekaman, gabungkan potongan, dispatch pemrosesan |
-| `POST /api/internal/meetings/{id}/uploads/{uploadId}/parts` | unggah bertahap berkas besar (bagian 5 MB) |
-| `POST /api/internal/meetings/{id}/uploads/{uploadId}/complete` | gabungkan bagian, validasi, dispatch |
-| `GET /api/internal/meetings/{id}/live-token` | JWT untuk WebSocket live (B6.3) |
-| `POST /api/internal/ai/callback` | callback dari AI (tanpa sesi, verifikasi HMAC) |
-| `GET /media/meetings/{id}/playback` | audio playback lewat signed URL 15 menit, mendukung `Range` (KNF-04) |
-
-**API publik untuk SIGAP (`/api/v1`, Sanctum, throttle 60/menit per token):**
+**Rute internal (web, sesi + CSRF kecuali dicatat):**
 
 | Rute | Fungsi |
 |---|---|
-| `GET /api/v1/meetings?status=final&updated_since=` | daftar rapat |
-| `POST /api/v1/meetings` | buat rapat dari SIGAP (alternatif UC-11) |
-| `GET /api/v1/meetings/{id}` | detail rapat + status |
-| `GET /api/v1/meetings/{id}/minutes` | JSON notula final terbaru (struktur sama dengan `NotulaPdfData` tanpa gambar) |
-| `GET /api/v1/meetings/{id}/minutes/pdf` | redirect ke signed URL PDF |
-| `GET /api/v1/meetings/{id}/processing-status` | status pemrosesan |
+| `POST /meetings/{id}/ai-token` | Terbitkan JWT `{sub: meeting_id, scope, exp ≤ 15 menit}` setelah cek policy; respons `{token, expires_at, ai_url}` (B6.2) |
+| `POST /api/internal/meetings/{id}/recordings` | Catat unggahan baru `{ai_upload_id, source, filename, mime, size_bytes}` |
+| `POST /api/internal/meetings/{id}/recordings/{rec}/completed` | Browser melapor complete; web memeriksa `GET /v1/uploads/{id}` ke AI, menyimpan `duration_ms`, `sha256`, lalu dispatch `ProcessRecording` |
+| `POST /api/internal/ai/callback` | Callback dari AI (tanpa sesi, verifikasi HMAC) |
 
-Webhook keluar `minutes.finalized` ke `webhook.sigap.url`: `{ "event": "minutes.finalized", "meeting_id", "minute_id", "version", "pdf_url", "sha256", "published_at" }`, ditandatangani `webhook.sigap.secret` (spatie/laravel-webhook-server).
+Tidak ada rute web untuk menerima potongan audio atau menyajikan audio; pemutar mengambil `GET {AI_PUBLIC_URL}/v1/uploads/{id}/playback?token=` dengan token scope `playback`.
+
+**API baca-saja (`/api/v1`, Sanctum, throttle 60/menit per token, KF-17):**
+
+| Rute | Fungsi |
+|---|---|
+| `GET /api/v1/meetings/{id}/minutes` | Metadata rapat (nama field mengikuti SIGAP) + `jalannya_rapat` sebagai teks bernomor dan larik, status, versi, waktu terbit |
+
+Webhook ke SIGAP (KF-18) **ditunda** sebagai pengembangan lanjutan.
 
 ## A6. Detail teknis per fitur
 
-### A6.1 Perekaman (KF-04, KF-05, KNF-10, KNF-16)
+### A6.1 Unggah langsung ke AI (KF-06)
+
+- Format yang diterima browser: MP3, M4A, WAV, OGG, WEBM, MP4. Validasi ekstensi dan MIME di browser; validasi isi (ffprobe, batas 4 jam, KNF-14) dilakukan AI saat `complete`.
+- Modul `resources/js/ai-upload/`:
+  1. Minta token `upload` ke `POST /meetings/{id}/ai-token`.
+  2. `POST {ai_url}/v1/uploads`, lalu catat `upload_id` ke web (`/recordings`).
+  3. Iris `File` per 8 MiB dan kirim `PUT .../parts/{n}` berurutan dengan progres. Ulang otomatis dengan jeda bertambah saat gagal jaringan.
+  4. Saat `401 token_expired`: minta token baru, `GET /v1/uploads/{id}`, lanjutkan hanya bagian yang belum ada di `received_parts`. Unggahan juga bisa dilanjutkan setelah halaman dimuat ulang selama berkas dipilih ulang (UC-04 pengecualian).
+  5. `POST .../complete {total_parts}`, lalu lapor ke web (`/completed`).
+- Tampilkan galat AI (`audio_decode_failed`, `audio_too_long`, `payload_too_large`) dalam bahasa Indonesia.
+
+### A6.2 Perekaman browser (KF-04, KF-05, KNF-10, KNF-16), prioritas Tinggi (M4)
 
 - Tampilkan **modal pemberitahuan perekaman** sebelum `getUserMedia` (KNF-10). Simpan persetujuan ke audit log.
-- `MediaRecorder` dengan `audio/webm;codecs=opus`, `timeslice` 10 detik (di bawah batas 30 detik KF-04).
-- Setiap potongan: simpan dulu ke **IndexedDB** (antrean), baru kirim ke `/chunks` dengan `session` dan `seq`. Hapus dari IndexedDB setelah server membalas 200. Kirim ulang otomatis saat `online` kembali. Server menulis idempoten (seq yang sama ditimpa tanpa duplikasi).
-- `session` bertambah jika perekam dibuat ulang (misalnya halaman dimuat ulang). Di server, potongan dalam satu sesi **cukup disambung byte per byte sesuai seq** karena hanya potongan pertama berisi header WebM. Antar sesi, gabungkan dengan `ffmpeg -f concat` menjadi `full.webm`.
-- Jeda/lanjut memakai `pause()`/`resume()` (tetap satu sesi).
-- Pakai **Screen Wake Lock API** dan peringatan `beforeunload` selama merekam.
-- Indikator level suara dari `AnalyserNode`; durasi berjalan.
-- **Transkrip live:** `AudioWorklet` menurunkan sampel ke 16 kHz, konversi ke Int16, kirim frame 250 ms ke WebSocket B (B6.3). Tampilkan `partial` sebagai teks abu-abu yang diganti, `final` sebagai teks hitam. Jika WebSocket gagal, perekaman tetap berjalan (live hanya pelengkap).
-- Saat Hentikan: konfirmasi, tunggu antrean IndexedDB kosong, panggil `/recording/finish`.
-
-### A6.2 Unggah (KF-06)
-
-- Format yang diterima: MP3, M4A, WAV, OGG, WEBM, MP4. Validasi ekstensi, MIME, dan probe `ffprobe` di server. Batas durasi 4 jam (KNF-14), batas ukuran dicatat di SDD.
-- Unggah bertahap 5 MB per bagian dengan `uploadId`, dapat dilanjutkan (UC-04 pengecualian).
+- `MediaRecorder` dengan `audio/webm;codecs=opus`, `timeslice` 10 detik. Buat unggahan dengan `size_bytes: null`; setiap potongan menjadi satu bagian (`PUT .../parts/{n}`, jauh di bawah 8 MiB).
+- Setiap potongan disimpan dulu ke **IndexedDB** (antrean), baru dikirim. Hapus dari IndexedDB setelah AI membalas 200. Kirim ulang otomatis saat `online` kembali atau setelah token diperbarui (KNF-16).
+- Jeda/lanjut memakai `pause()`/`resume()` (tetap satu unggahan).
+- Jika halaman dimuat ulang saat merekam: selesaikan unggahan lama dengan bagian yang sudah ada, lalu mulai unggahan baru. Pemrosesan beberapa unggahan dalam satu rapat belum ada di kontrak 2.0; catat sebagai isu kontrak 2.1 bila dibutuhkan.
+- Pakai **Screen Wake Lock API** dan peringatan `beforeunload` selama merekam. Indikator level suara dari `AnalyserNode`; durasi berjalan.
+- **Transkrip live (KF-05, Sedang):** token scope `live`, `AudioWorklet` menurunkan sampel ke 16 kHz, konversi ke Int16, kirim frame 250 ms ke `wss://{AI_PUBLIC_URL}/v1/live` (B6.3). Tampilkan `partial` sebagai teks abu-abu, `final` sebagai teks hitam. Jika WebSocket gagal, perekaman tetap berjalan.
+- Saat Hentikan: konfirmasi, tunggu antrean IndexedDB kosong, `complete`, lapor ke web.
 
 ### A6.3 Integrasi AI (UC-05)
 
-- Job `ProcessRecording` (antrean `ai`): kumpulkan metadata rapat, glosarium (`GlossaryTerm::all()` milik C; sebelum tersedia kirim `[]`), `participants`, lalu `POST /v1/jobs`. Simpan `ai_jobs`. Ubah status rapat ke `processing`.
+- Job `ProcessRecording` (antrean `database`, nama `ai`): kumpulkan metadata rapat, `participants_summary`, glosarium (`GlossaryTerm::all()` milik C; sebelum tersedia kirim `[]`), `upload_id`, lalu `POST /v1/jobs`. Simpan `ai_jobs`. Ubah status rapat ke `processing`.
 - `AiCallbackController`: verifikasi `X-Sinora-Signature` dengan `hash_equals`. Perbarui `ai_jobs`. Tolak jika tanda tangan salah (401).
-- Polling cadangan: job terjadwal setiap menit memeriksa `ai_jobs` yang `running` lebih dari 2 menit tanpa update.
+- Polling cadangan lewat scheduler (cron `schedule:run` tiap menit): periksa `ai_jobs` yang `running` lebih dari 2 menit tanpa pembaruan. Jika callback tidak dapat menjangkau web, polling menjadi jalur utama.
 - `job.succeeded` → job `ImportAiResult`:
-  1. `GET /v1/jobs/{id}/result`, validasi terhadap `contracts/schemas/ai_result.schema.json` (pakai `opis/json-schema`). Jika tidak valid, tandai gagal dengan `LLM_INVALID_OUTPUT` di sisi web dan catat.
-  2. Dalam satu transaksi: buat `speakers`, `transcript_segments`, `topics`, `minutes` versi 1 (`created_by = null`), dan `minute_items`.
-  3. Buat audio playback MP3 64 kbps dengan ffmpeg (job terpisah `MakePlaybackAudio`).
-  4. Status rapat `draft_ready`, kirim notifikasi database ke notulis.
+  1. `GET /v1/jobs/{id}/result`, validasi terhadap `contracts/schemas/ai_result.schema.json` 2.0 (pakai `opis/json-schema`). Jika tidak valid, tandai gagal dengan `LLM_INVALID_OUTPUT` di sisi web dan catat.
+  2. Dalam satu transaksi: buat `speakers`, `transcript_segments`, `topics`, `minutes` versi 1 (`created_by = null`), `minute_items` dengan `section = jalannya_rapat` dari `narrative[]` (urutan `no` → `position`), dan `minute_items` section lain dari `items[]`.
+  3. Status rapat `draft_ready`, kirim notifikasi database ke notulis.
 - `job.failed` → status `failed`, tampilkan kode galat yang ramah pengguna dan tombol **Proses Ulang** yang memanggil `/retry` (KF-21).
-- UI progres: `wire:poll.3s` di tab Proses, tampilkan tahap dalam bahasa Indonesia: Menormalkan audio, Mentranskripsi, Mengenali pembicara, Membersihkan transkrip, Membagi topik, Menyusun draf, Memvalidasi sumber.
-- Selama M0 sampai Pekan 5 gunakan **mock AI**. Tulis tes fitur yang memalsukan HTTP AI dengan `Http::fake()` memakai fixture.
+- UI progres: `wire:poll.3s` di tab Proses. Label tahap dipetakan dari **nilai** `stage`, bukan urutan: `normalize` Menormalkan audio, `diarize` Mengenali pembicara, `transcribe` Mentranskripsi, `clean` Membersihkan transkrip, `segment` Membagi topik, `extract` Mengekstrak pokok bahasan, `compose` Menyusun jalannya rapat, `validate` Memvalidasi sumber. Nilai yang tidak dikenal ditampilkan sebagai "Memproses".
+- Selama M0 sampai Pekan 5 gunakan **mock AI**. Tulis tes fitur yang memalsukan HTTP AI dengan `Http::fake()` memakai fixture 2.0.
 
-### A6.4 Editor notula (UC-07, KF-11, KF-12, KF-23, KNF-17, KNF-21)
+### A6.4 Editor Jalannya Rapat (UC-07, KF-10, KF-11, KF-12, KF-23, KNF-17, KNF-21)
 
-Tata letak mengikuti mockup presentasi: kiri draf notula per bagian dan topik, kanan transkrip, bawah pemutar audio dan tombol Ajukan Tanda Tangan.
+Tampilan utama adalah **Jalannya Rapat**: daftar paragraf bernomor di kiri, transkrip di kanan, pemutar audio di bawah. Tab **Rincian** menampilkan `items[]` per bagian dan topik (pokok pembahasan, keputusan, tindak lanjut, usulan).
 
-- **Grounding:** klik butir → sorot segmen dari `evidence`, gulir panel transkrip, `wavesurfer.seekTo()` ke `start_ms` segmen pertama, putar. Chip cap waktu di setiap butir bisa diklik.
-- **Butir bertanda** (`flagged`): kartu kuning dengan alasan. Aksi: Konfirmasi (isi `confirmed_by`, `confirmed_at`), Sunting, Hapus, atau Tautkan sumber manual (pilih segmen).
-- Sunting inline, tambah butir, hapus, urutkan ulang (SortableJS) di dalam bagian dan topik.
-- **Autosave** paling lama setiap 60 detik ke versi kerja (KNF-17). **Simpan versi** eksplisit membuat `minutes` versi baru (salin butir). Bandingkan dua versi (daftar butir berubah) dan pulihkan.
-- **Topik (KF-23):** ubah nama, gabungkan dua topik, pisahkan topik pada segmen tertentu. Butir ikut dikelompokkan ulang tanpa mengubah isi.
-- **Ajukan Tanda Tangan** dikunci selama ada butir `flagged` yang belum dikonfirmasi. Tampilkan pesan "N butir belum dikonfirmasi" (KNF-21).
+- **Grounding per paragraf:** klik paragraf → sorot segmen dari `evidence`, gulir panel transkrip, `wavesurfer.seekTo()` ke `start_ms` segmen pertama, putar. Chip cap waktu di setiap paragraf bisa diklik. Paragraf juga menampilkan tautan ke butir Rincian (`item_keys`).
+- Audio pemutar dari `playback` AI dengan token scope `playback`; perbarui token sebelum kedaluwarsa. Jika `playback_ready` masih false, tampilkan "Audio pemutar sedang disiapkan".
+- Label `SPK_n` di teks ditampilkan dengan nama hasil pemetaan (fallback "Pembicara n"); teks tersimpan tetap memuat label sampai notulis menyunting.
+- **Paragraf dan butir bertanda** (`flagged`): kartu kuning dengan alasan. Aksi: Konfirmasi (isi `confirmed_by`, `confirmed_at`), Sunting, Hapus, atau Tautkan sumber manual (pilih segmen).
+- Sunting inline, tambah paragraf, hapus, urutkan ulang (SortableJS). Nomor paragraf dihitung ulang otomatis.
+- **Autosave** paling lama setiap 60 detik ke versi kerja (KNF-17). **Simpan versi** eksplisit membuat `minutes` versi baru (salin paragraf dan butir). Bandingkan dua versi dan pulihkan.
+- **Topik (KF-23):** ubah nama, gabungkan, pisahkan di tab Rincian.
+- **Salin Teks, Ajukan Tanda Tangan, dan Ekspor PDF** dikunci selama ada paragraf atau butir `flagged` yang belum dikonfirmasi. Tampilkan pesan "N bagian belum dikonfirmasi" (KNF-21).
 - Semua perubahan tercatat di activity log.
 
-### A6.5 Pemetaan pembicara (UC-06, KF-09)
+### A6.5 Salin Teks untuk SIGAP (KF-24)
 
-- Daftar label dengan total waktu bicara dan tombol putar cuplikan (`sample`). Tampilkan `suggested_name` sebagai saran yang bisa diterima satu klik.
+- `App\Domain\Notulensi\Formatters\SigapTextFormatter` mengubah paragraf versi terakhir menjadi teks polos `1. ...\n2. ...` (label pembicara diganti nama, tanpa Markdown atau HTML, spasi rapi).
+- Tombol **Salin Teks** memakai Clipboard API dengan cadangan `textarea` + seleksi untuk peramban lama. Tampilkan konfirmasi "Teks disalin".
+- Format akhir (nomor + baris baru atau paragraf tanpa nomor) dikonfirmasi lewat uji tempel saat gladi M3 (IS-14); siapkan opsi formatter untuk kedua bentuk.
+- Tes unit untuk formatter (nomor, baris baru, karakter khusus, penggantian label).
+
+### A6.6 Pemetaan pembicara (UC-06, KF-09)
+
+- Daftar label dengan total waktu bicara dan tombol putar cuplikan (`sample`, dari playback AI). Tampilkan `suggested_name` sebagai saran yang bisa diterima satu klik.
 - Pilih pengguna terdaftar (autocomplete) atau ketik nama dan jabatan.
 - **Gabungkan** dua label (pindahkan semua segmen), **pindahkan** satu segmen ke pembicara lain.
 - Tidak mengubah teks transkrip.
 
-### A6.6 Tanda tangan (UC-08, KF-14)
+### A6.7 Tanda tangan (UC-08, KF-14)
 
-- Penanda tangan standar diambil dari `Settings::get('penandatangan.default')`, bisa diubah per rapat.
-- Kanvas `signature_pad` → PNG data URL → simpan di `/data/signatures/` (bukan publik). Opsi pakai tanda tangan tersimpan di profil.
-- Tanda tangan di perangkat notulis: minta kata sandi penanda tangan (re-auth) sebelum kanvas aktif.
-- **Minta Revisi** (pimpinan): isi catatan → status kembali `draft_ready`, tanda tangan versi itu dibatalkan.
-- Setelah semua lengkap → job `PublishMinute`.
+- Penanda tangan bawaan dari `Settings::get('penandatangan.default')` = `["notulis"]`. Tanda tangan pimpinan **opsional** per rapat (`require_chair_signature`).
+- Kanvas `signature_pad` → PNG → simpan di disk privat `storage/app/private/signatures/`. Opsi pakai tanda tangan tersimpan di profil.
+- Tanda tangan di perangkat notulis oleh pimpinan: minta kata sandi penanda tangan (re-auth) sebelum kanvas aktif.
+- **Minta Revisi** (pimpinan, jika diaktifkan): isi catatan → status kembali `draft_ready`, tanda tangan versi itu dibatalkan.
+- Setelah tanda tangan yang diwajibkan lengkap → job `PublishMinute`.
 
-### A6.7 Penerbitan PDF (KF-15, KF-16, KNF-06)
+### A6.8 Penerbitan PDF dengan DomPDF (KF-15, KF-16, KNF-06)
 
 `PublishMinute`:
-1. Buat `verification_code` unik lebih dulu.
-2. Bangun `NotulaPdfData` lewat `NotulaPdfDataFactory::fromMinute($minute, $code)`; QR SVG dari URL `APP_URL/v/{code}` (chillerlan).
-3. Render `pdf.notula` (templat milik C) dengan spatie/laravel-pdf, A4, ke `/data/pdf/{meeting}/v{n}.pdf`. Coba ulang maksimal 3 kali (UC-09).
-4. Hitung SHA-256 berkas, simpan `published_documents`, status `final`, kirim webhook `minutes.finalized`.
+1. Buat `document_no` dan, bila verifikasi QR aktif (KF-16), `verification_code` unik.
+2. Bangun `NotulaPdfData` 2.0 lewat `App\Domain\Notulensi\Pdf\NotulaPdfDataFactory::fromMinute($minute)`: logo dan tanda tangan sebagai data URI, `jalannya_rapat` tanpa nomor dan dengan nama pembicara, QR PNG dari `APP_URL/v/{code}` (`chillerlan/php-qrcode`) atau `verifikasi = null`.
+3. Render `pdf.notula` (templat milik C) dengan `barryvdh/laravel-dompdf`, A4, ke disk privat `storage/app/private/pdf/{meeting}/v{n}.pdf`. Coba ulang maksimal 3 kali (UC-09).
+4. Hitung SHA-256 berkas, simpan `published_documents`, status `final`.
 5. Setelah `final`, semua endpoint perubahan menolak (KNF-06) lewat policy.
 
-Sebelum templat C siap (T6), buat `resources/views/pdf/_placeholder.blade.php` **di folder milikmu** (`resources/views/pdf-placeholder/`) dan arahkan lewat konfigurasi `sinora.pdf_view`.
+Sebelum templat C siap (T6), buat templat placeholder di folder milikmu (`resources/views/pdf-placeholder/`) yang sudah kompatibel DomPDF, dan arahkan lewat konfigurasi `sinora.pdf_view`.
 
-### A6.8 Keamanan
+### A6.9 Kode siap pindah ke SIGAP
+
+Mitra ingin bisa mengintegrasikan sendiri ke SIGAP (Laravel). Susun kode supaya modul notulensi bisa dipindah:
+
+- Logika domain di `app/Domain/Notulensi/`: `Services/` (impor hasil AI, versi notula, penerbitan), `Data/` (DTO rapat, paragraf, `NotulaPdfData`), `Formatters/` (`SigapTextFormatter`), `Ai/` (klien AI dan penerbit token). Domain tidak bergantung pada Livewire atau view.
+- Controller dan komponen Livewire **tipis**: validasi input, panggil service, tampilkan hasil.
+- Nama field di formulir, DTO, dan API mengikuti SIGAP:
+
+| SIGAP | Kolom SINORA | Kunci DTO/API |
+|---|---|---|
+| Nama Acara / Pembahasan Rapat | `meetings.title` | `nama_acara` (PDF: `rapat.judul`) |
+| Hari & Tanggal Notulensi | `meetings.date` | `hari_tanggal` |
+| Waktu Pelaksanaan Notulensi | `meetings.start_time`, `time_label` | `waktu_pelaksanaan` (PDF: `rapat.waktu`) |
+| Tempat / Ruangan Notulensi | `meetings.location` | `tempat` |
+| Pimpinan Rapat | `meetings.chair_name` | `pimpinan_rapat` (PDF: `rapat.pimpinan`) |
+| Nama Notulis | notulis rapat | `nama_notulis` (PDF: `rapat.notulis`) |
+| Keterangan Ringkas Peserta | `meetings.participants_summary` | `keterangan_ringkas_peserta` (PDF: `rapat.peserta`) |
+| Catatan Notulensi / Jalannya Rapat | `minute_items` section `jalannya_rapat` | `jalannya_rapat` |
+
+### A6.10 API baca-saja (KF-17, Sedang)
+
+`GET /api/v1/meetings/{id}/minutes` (Sanctum, ability `minutes:read`, throttle 60/menit):
+
+```json
+{
+  "meeting_id": "01J8Z6Q4X1ABCDEF1234567890",
+  "status": "final",
+  "versi": 2,
+  "diterbitkan_pada": "2026-09-21T10:41:00+08:00",
+  "rapat": {
+    "nama_acara": "Rapat Koordinasi Verifikasi Berkas Inovasi",
+    "hari_tanggal": "Senin, 21 September 2026",
+    "waktu_pelaksanaan": "09.00 WITA - Selesai",
+    "tempat": "Ruang Rapat Brida",
+    "pimpinan_rapat": "Kepala Bidang",
+    "nama_notulis": "Nama Notulis",
+    "keterangan_ringkas_peserta": "Kepala Bidang dan staf verifikasi"
+  },
+  "jalannya_rapat": {
+    "teks": "1. Rapat dibuka oleh ...\n2. ...",
+    "paragraf": ["Rapat dibuka oleh ...", "..."]
+  }
+}
+```
+
+### A6.11 Keamanan
 
 - Policy per model: notulis hanya rapat yang ia catat atau buat (KNF-03); pimpinan hanya rapat yang ia pimpin; admin semua.
-- Berkas audio, tanda tangan, dan PDF hanya lewat **signed route** berlaku 15 menit (KNF-04).
+- Endpoint token AI memeriksa policy sebelum menerbitkan JWT; `sub` selalu `meeting_id` rapat itu; masa berlaku paling lama 15 menit.
+- Tanda tangan dan PDF hanya lewat **signed route** berlaku 15 menit (KNF-04). Audio tidak pernah disajikan web; token `playback` AI berlaku paling lama 15 menit.
 - Throttle login 5 kali, kunci 15 menit (UC-01). Sesi 30 menit tidak aktif (KNF-05, `SESSION_LIFETIME=30`).
-- Activity log: masuk, ubah notula, tanda tangan, terbit, akses API (KNF-08).
+- Activity log: masuk, ubah notula, salin teks, tanda tangan, terbit, akses API (KNF-08).
 - Tidak ada panggilan ke layanan AI eksternal dari kode web.
+
+### A6.12 Kompatibel shared hosting
+
+- Tidak memakai fitur yang butuh proses panjang, Redis, Node, Chromium, atau ffmpeg di server. Jangan menambah paket Composer yang membutuhkan ekstensi di luar daftar IS-09 tanpa diskusi.
+- Aset Vite dibangun di CI atau mesin pengembang; `public/build` ikut dirilis.
+- Semua job harus aman dijalankan lewat `queue:work --stop-when-empty` dari scheduler (idempoten, tanpa mengandalkan worker yang terus hidup).
+- Jangan bergantung pada `storage:link`; berkas disajikan lewat signed route.
+- Setiap fitur Wajib diuji di profil compose `shared-hosting-like` milik C sebelum dianggap selesai.
 
 ## A7. Rencana kerja per pekan
 
 ### M0 · Pekan 2 (25 Sep s.d. 1 Okt)
-- [ ] Setelah T1: scaffold Laravel di `apps/web` dengan starter kit Livewire, Tailwind, Pest.
-- [ ] Ikut rapat kontrak (T2); bersama B menulis `contracts/openapi/ai-service.yaml` dan skema.
-- [ ] Kelas DTO `App\Pdf\NotulaPdfData` (B6.5).
+- [ ] Scaffold Laravel di `apps/web` dengan starter kit Livewire, Tailwind, Pest; driver `database` untuk antrean, cache, dan sesi.
+- [ ] Review dan setujui kontrak 2.0 bersama B (T2).
+- [ ] Kerangka `app/Domain/Notulensi/` dan DTO `NotulaPdfData` 2.0 (B6.5).
 - [ ] Daftarkan `routes/admin.php` (middleware `auth` + gate `admin`) dan `routes/verify.php` (publik, throttle) milik C di `bootstrap/app.php`; buat file kosongnya agar C tinggal mengisi.
-- [ ] Rute dev `/dev/pdf-preview` (hanya `APP_ENV=local`) yang me-render view `sinora.pdf_view` dengan data dari `resources/views/pdf/_preview_data.php` (file milik C) agar C bisa mendesain templat tanpa menunggu.
+- [ ] Rute dev `/dev/pdf-preview` (hanya `APP_ENV=local`) yang me-render view `sinora.pdf_view` dengan DomPDF memakai data dari `resources/views/pdf/_preview_data.php` (file milik C).
 - [ ] Gate `admin` dan middleware peran.
 - [ ] Pasang Pint, Larastan (level 6), Pest; pastikan `ci-web.yml` milik C hijau.
 - **Selesai jika:** halaman login jalan, CI hijau, DTO ada di `main`.
 
 ### M1 · Pekan 3 (2 s.d. 8 Okt)
 - [ ] **Hari 1 sampai 3 (prioritas untuk C, T4):** layout aplikasi, navigasi, komponen UI dasar (tombol, kartu, chip, modal, tabel), kolom peran di `users`, policy dasar.
-- [ ] Semua migrasi A4 + factory + seeder demo dari fixture (T5 untuk C di akhir pekan).
-- [ ] UC-02 formulir rapat + dasbor daftar rapat (KF-03).
+- [ ] Semua migrasi A4 + factory + seeder demo dari fixture 2.0 (T5 untuk C di akhir pekan).
+- [ ] UC-02 formulir rapat dengan field SIGAP termasuk keterangan ringkas peserta + dasbor daftar rapat (KF-03).
 - **Selesai jika:** C bisa membangun modul admin di atas layoutmu; data demo tampil di dasbor.
 
 ### M1 · Pekan 4 (9 s.d. 15 Okt)
-- [ ] Recorder: MediaRecorder, potongan 10 detik, IndexedDB, unggah idempoten, finish + gabung (KF-04, KNF-16).
-- [ ] Uji putus koneksi: matikan jaringan 2 menit saat merekam, pastikan tidak ada audio hilang.
-- [ ] Unggah bertahap (KF-06).
-- **Selesai jika:** rekaman 30 menit tersimpan utuh sebagai `full.webm` dan bisa diputar.
+- [ ] Penerbit token AI (`POST /meetings/{id}/ai-token`) dengan tes scope, `sub`, dan masa berlaku.
+- [ ] Unggah langsung ke mock AI (KF-06): modul `ai-upload`, lanjut setelah `token_expired`, lapor complete.
+- [ ] `ProcessRecording`, callback HMAC, polling cadangan lewat scheduler, UI progres berdasarkan nilai `stage` (T3).
+- **Selesai jika:** berkas 100 MB terunggah ke mock AI, dapat dilanjutkan setelah token diperbarui, dan job berjalan.
 
 ### M1 · Pekan 5 (16 s.d. 22 Okt)
-- [ ] `ProcessRecording`, callback HMAC, polling cadangan, UI progres, terhadap **mock AI** (T3/T7).
-- [ ] `ImportAiResult` + validasi skema + playback MP3.
-- [ ] Editor v0: tampilkan draf dan transkrip dari hasil impor, grounding klik → sorot + putar audio.
-- **Selesai jika:** alur unggah → mock → draf tampil di editor dengan grounding bekerja.
+- [ ] `ImportAiResult` 2.0 + validasi skema; narasi disimpan sebagai `jalannya_rapat`.
+- [ ] Editor Jalannya Rapat v0 dari hasil impor + tab Rincian; grounding klik → sorot segmen.
+- [ ] Salin Teks (KF-24) dengan `SigapTextFormatter`.
+- [ ] Templat placeholder PDF DomPDF.
+- **Selesai jika:** alur unggah → mock → narasi tampil di editor → teks tersalin.
 
 ### M2 · Pekan 6 (23 s.d. 29 Okt)
 - [ ] Editor: sunting, tambah, hapus, urutkan, autosave, simpan versi (KF-12, KNF-17).
-- [ ] Butir bertanda + kunci Ajukan Tanda Tangan (KNF-21).
-- [ ] Integrasi dengan **AI asli** B (T7) di Hari Integrasi.
+- [ ] Paragraf/butir bertanda + kunci salin, tanda tangan, dan ekspor (KNF-21).
+- [ ] Integrasi dengan **AI asli** B (T7) di Hari Integrasi; pemutar audio dari playback AI.
 - [ ] Integrasi templat PDF v0 dari C (T6).
 
 ### M2 · Pekan 7 (30 Okt s.d. 5 Nov)
-- [ ] Tanda tangan (UC-08) + minta revisi.
-- [ ] `PublishMinute`: PDF, SHA-256, kode verifikasi, QR (KF-15, KF-16).
-- [ ] Unduh PDF (UC-09). Kunci notula final (KNF-06).
-- **Selesai jika:** rekaman nyata → notula PDF bertanda tangan end-to-end.
+- [ ] Tanda tangan notulis (UC-08, KF-14); pimpinan opsional disiapkan tetapi boleh selesai di M4.
+- [ ] `PublishMinute` dengan DomPDF, SHA-256, `document_no` (KF-15). Unduh PDF (UC-09). Kunci notula final (KNF-06).
+- [ ] Klien `DELETE /v1/uploads/{id}` untuk perintah retensi C.
+- [ ] Uji semua alur Wajib di profil `shared-hosting-like` (T13).
+- **Selesai jika:** rekaman nyata → narasi → salin → PDF bertanda tangan notulis end-to-end, termasuk di profil mirip shared hosting.
 
-### M3 · Pekan 8 (6 s.d. 12 Nov): MVP
-- [ ] Perbaiki bug dari Hari Integrasi. Uji skenario MVP: KF-01 s.d. KF-04, KF-06, KF-07, KF-10, KF-12, KF-14, KF-15, KF-19.
-- [ ] Siapkan data demo dan rekaman cadangan untuk demo ke mitra.
+### M3 · Pekan 8 (6 s.d. 12 Nov): MVP + gladi uji mitra
+- [ ] Perbaiki bug dari Hari Integrasi. Uji skenario MVP: KF-01, 02, 03, 06, 07, 10, 12, 14, 15, 19, 24.
+- [ ] Gladi uji mitra bersama B dan C: unggah rekaman 60 menit lewat jaringan setara kantor, selesai ≤ 20 menit, sunting, salin, PDF.
+- [ ] Siapkan contoh teks hasil salin untuk uji tempel mitra ke SIGAP (IS-14); sesuaikan formatter dari hasilnya.
 
 ### M4 · Pekan 9 s.d. 11 (13 Nov s.d. 3 Des)
-- [ ] Pemetaan pembicara lengkap: saran nama, gabung label, pindah segmen (KF-09).
-- [ ] Transkrip live di halaman rekam (KF-05) terhadap WebSocket B (mock dulu, lalu asli).
-- [ ] Penyuntingan topik (KF-23), perbandingan versi dan pemulihan.
+- [ ] Perekaman browser ke AI (KF-04, KNF-16): MediaRecorder, IndexedDB, uji putus koneksi 10 menit tanpa audio hilang.
+- [ ] Grounding lengkap dengan audio, pemetaan pembicara (KF-09), penyuntingan topik (KF-23), perbandingan versi dan pemulihan.
 - [ ] Proses ulang (KF-21), notifikasi, pesan galat ramah.
-- [ ] Pakai `Settings` milik C untuk kop dan penanda tangan (KF-20).
-- [ ] Jadwalkan `sinora:purge-recordings` (perintah milik C) harian di scheduler dan pemeriksaan polling AI setiap menit.
-- [ ] Kinerja: pastikan 95% halaman ≤ 2 detik di LAN (KNF-11), indeks DB, eager loading.
+- [ ] Tanda tangan pimpinan opsional + minta revisi.
+- [ ] Transkrip live di halaman rekam (KF-05) terhadap WebSocket B.
+- [ ] QR verifikasi (KF-16) bila halaman verifikasi C siap.
+- [ ] Pakai `Settings` milik C untuk kop, logo, dan penanda tangan (KF-20).
+- [ ] Kinerja: pastikan 95% halaman ≤ 2 detik (KNF-11), indeks DB, eager loading.
 
 ### M5 · Pekan 12 s.d. 13 (4 s.d. 17 Des)
-- [ ] API publik `/api/v1` + Sanctum + throttle (KF-17, KNF-09) + webhook (KF-18).
+- [ ] API baca-saja `/api/v1/meetings/{id}/minutes` + Sanctum + throttle (KF-17, KNF-09).
 - [ ] Dokumentasi API dengan Scribe → keluaran ke `docs/api/` lewat PR ke C (T11).
-- [ ] Perbaiki temuan UAT dan uji kegunaan (C yang menjalankan).
+- [ ] Perbaiki temuan UAT, uji kegunaan, dan uji mitra dengan rekaman contoh.
 
 ### M6 · Pekan 14 (18 s.d. 24 Des)
 - [ ] Bekukan fitur. Bantu C membuat video tutorial dan manual (tangkapan layar).
-- [ ] Latihan demo Expo (mode offline).
+- [ ] Latihan demo Expo (mode offline dengan AI lokal).
 
 ## A8. Pengujian
 
-- **Pest feature test** untuk setiap rute dan job: otorisasi, idempotensi potongan, verifikasi HMAC, impor fixture, kunci final, throttle API.
-- **Unit test**: `NotulaPdfDataFactory`, penggabungan potongan, pembuatan kode verifikasi.
+- **Pest feature test** untuk setiap rute dan job: otorisasi, penerbitan token (scope, `sub`, `exp`), pencatatan unggahan, verifikasi HMAC, impor fixture 2.0 (narasi + rincian), kunci bertanda, kunci final, throttle API.
+- **Unit test**: `NotulaPdfDataFactory` (cocok dengan `notula_pdf_data.schema.json`), `SigapTextFormatter`, pemetaan label tahap, pembuatan kode dokumen.
+- **Render PDF:** tes asap DomPDF dengan kedua fixture `notula_pdf_data` (lengkap dan minimal); pastikan teks dapat diekstrak (KA-08).
 - `Http::fake()` untuk semua panggilan ke AI; tidak ada tes yang membutuhkan GPU.
 - Larastan level 6 dan Pint wajib lulus.
-- Uji manual lintas peramban (Chrome, Edge, Firefox) untuk perekam (KA-01) dan lebar 768 piksel (KA-02).
+- Uji manual lintas peramban (Chrome, Edge, Firefox) untuk unggah, perekam, dan Salin Teks (KA-01), serta lebar 768 piksel (KA-02).
+- Uji di profil compose `shared-hosting-like` sebelum menandai fitur Wajib selesai.
 
 ## A9. Deliverable untuk anggota lain
 
@@ -280,7 +350,8 @@ Sebelum templat C siap (T6), buat `resources/views/pdf/_placeholder.blade.php` *
 |---|---|---|
 | C | Layout + komponen UI + model User berperan | Hari 3 Pekan 3 |
 | C | Migrasi `published_documents` | Akhir Pekan 3 |
-| C | Seeder demo untuk uji E2E dan dokumentasi | Pekan 4 |
+| C | Seeder demo 2.0 untuk uji E2E dan dokumentasi | Pekan 4 |
+| C | Klien AI untuk retensi (`DELETE /v1/uploads/{id}`) | Pekan 7 |
 | C | Keluaran Scribe | Pekan 13 |
 | B | Umpan balik kontrak dari sisi konsumen; laporan bug hasil AI via issue | Berkelanjutan |
 
@@ -288,10 +359,11 @@ Sebelum templat C siap (T6), buat `resources/views/pdf/_placeholder.blade.php` *
 
 | Menunggu | Dari | Kapan | Yang dikerjakan sambil menunggu |
 |---|---|---|---|
-| Repo dan proteksi | C | Hari 1 M0 | Baca SRS, siapkan PHP/Node lokal |
-| Mock AI | B | Akhir M0 (butuh Pekan 5) | Tidak menunggu: pakai `Http::fake()` + fixture |
-| AI asli | B | Pekan 6 | Mock |
-| Templat PDF | C | Pekan 6 | Templat placeholder milikmu |
+| Pengesahan kontrak 2.0 | A, B | M0 (T2) | Bangun terhadap fixture 2.0 |
+| Mock AI dengan `/v1/uploads` dan JWT | B | Akhir M0 (T3) | `Http::fake()` + fixture; stub unggah lokal di tes |
+| AI asli | B | Pekan 6 (T7) | Mock |
+| Templat PDF DomPDF | C | Pekan 5 (T6) | Templat placeholder milikmu |
+| Profil `shared-hosting-like` dan `.env.example` 2.0 | C | Akhir M0 (T13) | Jalankan native dengan driver `database` |
 | `Settings` dan `GlossaryTerm` | C | Pekan 4 s.d. 5 | `config('sinora.*')` dan glosarium kosong |
 
 ## A11. Prompt Claude Code yang disarankan
@@ -300,29 +372,31 @@ Sebelum templat C siap (T6), buat `resources/views/pdf/_placeholder.blade.php` *
 ```
 /mulai-tugas <nomor issue atau kutip poin checklist dari ROLE_A_WEB.md>
 ```
-Jika skill belum tersedia, tulis: "Baca bagian terkait di docs/roles/ROLE_A_WEB.md, buat branch, susun rencana, lalu tunggu persetujuan saya." 
+Jika skill belum tersedia, tulis: "Baca bagian terkait di docs/roles/ROLE_A_WEB.md, buat branch, susun rencana, lalu tunggu persetujuan saya."
 
 **Contoh tugas Pekan 4:**
 ```
-Implementasikan recorder sesuai A6.1: MediaRecorder webm/opus timeslice 10 detik,
-antrean IndexedDB, unggah idempoten ke POST /api/internal/meetings/{id}/chunks
-(multipart session, seq, blob), finish yang menggabungkan per sesi lalu ffmpeg concat.
-Tambahkan Pest test untuk idempotensi dan penggabungan. Buat branch web/recorder-chunk-upload,
-jalankan pint, larastan, dan pest, lalu buka PR dengan ID KF-04 dan KNF-16.
+Implementasikan unggah langsung ke AI sesuai A6.1 dan B6.2: endpoint POST /meetings/{id}/ai-token
+(JWT HS256, scope upload, exp 15 menit, cek policy), modul resources/js/ai-upload/ yang membuat unggahan,
+mengirim bagian 8 MiB berurutan, melanjutkan dari received_parts setelah 401 token_expired, lalu complete
+dan lapor ke web. Tambahkan Pest test untuk token dan pencatatan unggahan. Branch web/ai-upload,
+jalankan pint, larastan, dan pest, lalu buka PR dengan ID KF-06.
 ```
 
 **Contoh tugas Pekan 5:**
 ```
-Implementasikan ProcessRecording, AiCallbackController (verifikasi HMAC sesuai B6.2),
-polling cadangan, dan ImportAiResult yang memvalidasi terhadap contracts/schemas/ai_result.schema.json
-lalu menyimpan ke tabel A4 dalam satu transaksi. Tes dengan Http::fake memakai
-contracts/fixtures/ai_result.example.json.
+Implementasikan ImportAiResult untuk AiResult 2.0 (validasi contracts/schemas/ai_result.schema.json),
+simpan narrative sebagai minute_items section jalannya_rapat dan items sebagai rincian, lalu tombol
+Salin Teks dengan App\Domain\Notulensi\Formatters\SigapTextFormatter (KF-24). Tes dengan Http::fake
+memakai contracts/fixtures/ai_result.example.json dan unit test formatter.
 ```
 
 ## A12. Definition of Done
 
 - Fitur sesuai UC dan KF terkait, termasuk alur alternatif dan pengecualian.
 - Tes ditulis dan lulus; Pint dan Larastan lulus; CI hijau.
+- Berjalan di profil `shared-hosting-like` (tanpa Redis, Node, Chromium, ffmpeg di server).
+- Logika domain berada di `app/Domain/Notulensi/`; controller dan komponen tipis.
 - Tidak mengubah file milik orang lain dan tidak mengubah kontrak tanpa proses B6.8.
 - Tangkapan layar di PR untuk perubahan UI.
 - Teks antarmuka berbahasa Indonesia (KNF-23).
