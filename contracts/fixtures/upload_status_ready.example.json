@@ -1,0 +1,16 @@
+{
+  "upload_id": "upl_01J8Z6R2M4QWERTY",
+  "meeting_id": "01J8Z6Q4X1ABCDEF1234567890",
+  "status": "ready",
+  "part_size_bytes": 8388608,
+  "received_parts": [
+    1,
+    2,
+    3
+  ],
+  "received_bytes": 16842752,
+  "duration_ms": 1020000,
+  "sha256": "4ffb095de549376bf483549b3aacac65e0ed38d4f5acded291dc4e8d47a3841d",
+  "playback_ready": false,
+  "error": null
+}

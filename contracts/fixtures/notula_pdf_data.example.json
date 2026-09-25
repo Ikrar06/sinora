@@ -2,176 +2,70 @@
   "instansi": {
     "nama": "Badan Riset dan Inovasi Daerah Kota Makassar",
     "alamat": "Jl. (isi alamat) Makassar",
-    "logo_path": null,
     "kop_baris": [
       "PEMERINTAH KOTA MAKASSAR",
       "BADAN RISET DAN INOVASI DAERAH"
-    ]
+    ],
+    "logo_kiri_data_uri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+    "logo_kanan_data_uri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
   },
   "rapat": {
     "judul": "Rapat Koordinasi Verifikasi Berkas Inovasi",
     "hari_tanggal": "Senin, 21 September 2026",
-    "waktu": "09.00 s.d. 09.17 WITA",
+    "waktu": "09.00 WITA - Selesai",
     "tempat": "Ruang Rapat Brida",
     "pimpinan": "Kepala Bidang",
-    "notulis": "Staf Verifikasi",
-    "peserta": "Terlampir dalam daftar hadir",
-    "agenda": "1. Verifikasi berkas inovasi\n2. Pembagian tim verifikator per OPD"
+    "peserta": "Kepala Bidang dan staf verifikasi",
+    "notulis": "Nama Notulis"
   },
-  "bagian": [
+  "jalannya_rapat": [
+    "Rapat dibuka oleh Kepala Bidang yang menyampaikan dua agenda, yaitu verifikasi berkas inovasi dan pembagian tim verifikator per OPD.",
+    "Kepala Bidang menyampaikan bahwa penilaian indeks inovasi daerah tahun ini dibuka lebih cepat sehingga seluruh berkas perlu diperiksa di SIGAP sebelum dikirim.",
+    "Sekretaris melaporkan masih terdapat OPD yang mengunggah SK padahal memilih peraturan daerah, dan Staf Verifikasi menambahkan adanya video yang belum memenuhi lima unsur substansi. Kepala Bidang meminta keduanya dicatat dan berkas dikembalikan ke OPD yang bersangkutan.",
+    "Kepala Bidang menyampaikan bahwa berkas yang masuk berjumlah 174 dan harus diverifikasi seluruhnya. Staf Verifikasi mengusulkan perpanjangan tenggat selama satu minggu, tetapi rapat menyepakati verifikasi tetap diselesaikan paling lambat Jumat, 2 Oktober. Staf Verifikasi akan menyiapkan daftar berkas.",
+    "Pada agenda kedua, Sekretaris mengusulkan verifikasi dibagi menjadi tiga tim dengan masing-masing sekitar 58 berkas, dan Kepala Bidang menyetujuinya. Tim verifikator membagi berkas per OPD paling lambat tanggal 25.",
+    "Staf Verifikasi menanyakan penanganan OPD yang berkasnya belum lengkap, dan Kepala Bidang mengarahkan agar admin OPD tersebut dihubungi langsung.",
+    "Sekretaris menyampaikan bahwa format laporan akan dibahas pada rapat berikutnya.",
+    "Rapat ditutup oleh Kepala Bidang dengan ucapan terima kasih kepada seluruh peserta."
+  ],
+  "tindak_lanjut": [
     {
-      "key": "pembukaan",
-      "label": "Pembukaan",
-      "topik": [
-        {
-          "judul": null,
-          "butir": [
-            {
-              "teks": "Rapat dibuka oleh Kepala Bidang dengan dua agenda: verifikasi berkas inovasi dan pembagian tim verifikator per OPD.",
-              "penanggung_jawab": null,
-              "tenggat": null
-            }
-          ]
-        }
-      ]
+      "teks": "Staf verifikasi menyiapkan daftar berkas yang akan diverifikasi.",
+      "penanggung_jawab": "Staf Verifikasi",
+      "tenggat": null
     },
     {
-      "key": "pokok_pembahasan",
-      "label": "Pokok Pembahasan",
-      "topik": [
-        {
-          "judul": "Verifikasi berkas inovasi",
-          "butir": [
-            {
-              "teks": "Jumlah berkas inovasi yang masuk dan harus diverifikasi sebanyak 174 berkas.",
-              "penanggung_jawab": null,
-              "tenggat": null
-            },
-            {
-              "teks": "Beberapa OPD mengunggah SK padahal memilih parameter peraturan daerah; berkas tersebut dicatat dan dikembalikan ke OPD.",
-              "penanggung_jawab": null,
-              "tenggat": null
-            }
-          ]
-        }
-      ]
+      "teks": "Tim verifikator membagi berkas inovasi per OPD.",
+      "penanggung_jawab": "Tim Verifikator",
+      "tenggat": "25 September 2026"
     },
     {
-      "key": "keputusan",
-      "label": "Keputusan",
-      "topik": [
-        {
-          "judul": "Verifikasi berkas inovasi",
-          "butir": [
-            {
-              "teks": "Verifikasi berkas inovasi diselesaikan paling lambat Jumat, 2 Oktober 2026.",
-              "penanggung_jawab": null,
-              "tenggat": null
-            }
-          ]
-        },
-        {
-          "judul": "Pembagian tim verifikator per OPD",
-          "butir": [
-            {
-              "teks": "Verifikasi dibagi menjadi tiga tim.",
-              "penanggung_jawab": null,
-              "tenggat": null
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "key": "tindak_lanjut",
-      "label": "Tindak Lanjut",
-      "topik": [
-        {
-          "judul": "Verifikasi berkas inovasi",
-          "butir": [
-            {
-              "teks": "Staf verifikasi menyiapkan daftar berkas yang akan diverifikasi.",
-              "penanggung_jawab": "Staf Verifikasi",
-              "tenggat": null
-            }
-          ]
-        },
-        {
-          "judul": "Pembagian tim verifikator per OPD",
-          "butir": [
-            {
-              "teks": "Tim verifikator membagi berkas inovasi per OPD.",
-              "penanggung_jawab": "Tim Verifikator",
-              "tenggat": "25 September 2026"
-            },
-            {
-              "teks": "Tim verifikator menghubungi langsung admin OPD yang berkasnya belum lengkap.",
-              "penanggung_jawab": "Tim Verifikator",
-              "tenggat": null
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "key": "usulan",
-      "label": "Usulan (Tidak Disepakati)",
-      "topik": [
-        {
-          "judul": "Verifikasi berkas inovasi",
-          "butir": [
-            {
-              "teks": "Perpanjangan tenggat verifikasi selama satu minggu.",
-              "penanggung_jawab": null,
-              "tenggat": null
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "key": "penutup",
-      "label": "Penutup",
-      "topik": [
-        {
-          "judul": null,
-          "butir": [
-            {
-              "teks": "Rapat ditutup oleh Kepala Bidang.",
-              "penanggung_jawab": null,
-              "tenggat": null
-            }
-          ]
-        }
-      ]
+      "teks": "Tim verifikator menghubungi langsung admin OPD yang berkasnya belum lengkap.",
+      "penanggung_jawab": "Tim Verifikator",
+      "tenggat": null
     }
   ],
   "tanda_tangan": [
     {
-      "peran": "Notulis",
+      "peran": "notulis",
+      "label": "Notulis Kegiatan,",
       "nama": "Nama Notulis",
       "jabatan": "Staf Verifikasi",
       "nip": null,
-      "gambar_data_uri": "data:image/png;base64,iVBORw0KGgo=",
+      "gambar_data_uri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
       "waktu": "21 September 2026 10.12 WITA"
-    },
-    {
-      "peran": "Pimpinan Rapat",
-      "nama": "Nama Kepala Bidang",
-      "jabatan": "Kepala Bidang",
-      "nip": "19800101 200501 1 001",
-      "gambar_data_uri": "data:image/png;base64,iVBORw0KGgo=",
-      "waktu": "21 September 2026 10.40 WITA"
     }
   ],
+  "tempat_tanggal_ttd": "Makassar, 21 September 2026",
   "verifikasi": {
     "kode": "7K2P9QXA4M",
     "url": "http://localhost:8000/v/7K2P9QXA4M",
-    "qr_svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"></svg>"
+    "qr_png_data_uri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
   },
   "meta": {
+    "id_dokumen": "NTL-000001",
     "versi": 1,
-    "diterbitkan_pada": "21 September 2026 10.41 WITA",
+    "dicetak_pada": "21/09/2026 10.41 WITA",
     "halaman_total": null
   }
 }
