@@ -2,10 +2,11 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://sinora.local/schemas/ai_job_request.schema.json",
   "title": "AiJobRequest",
+  "description": "Isi POST /v1/jobs (kontrak 2.0). Audio dirujuk lewat upload_id yang sudah berstatus ready; tidak ada path berkas bersama.",
   "type": "object",
   "required": [
     "meeting_id",
-    "audio_path",
+    "upload_id",
     "language",
     "meeting",
     "glossary",
@@ -18,9 +19,10 @@
       "type": "string",
       "minLength": 1
     },
-    "audio_path": {
+    "upload_id": {
       "type": "string",
-      "pattern": "^/data/recordings/"
+      "pattern": "^upl_[A-Za-z0-9]+$",
+      "description": "Unggahan milik meeting_id yang sama dan berstatus ready."
     },
     "language": {
       "const": "id"
@@ -31,7 +33,8 @@
         "title",
         "date",
         "agenda",
-        "participants"
+        "participants",
+        "participants_summary"
       ],
       "additionalProperties": false,
       "properties": {
@@ -56,11 +59,19 @@
           "items": {
             "type": "string"
           }
+        },
+        "participants_summary": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Keterangan ringkas peserta seperti di formulir SIGAP, contoh: \"Seluruh pejabat struktural dan tim fungsional\"."
         }
       }
     },
     "glossary": {
       "type": "array",
+      "description": "Dipakai di tahap clean untuk koreksi istilah, bukan sebagai prompt ASR.",
       "items": {
         "type": "object",
         "required": [
