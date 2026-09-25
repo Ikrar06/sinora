@@ -1,6 +1,8 @@
 # Indeks Kebutuhan SINORA (ringkas)
 
-> Ringkasan dari `SRS_SINORA_v0.3.md` untuk rujukan cepat. Jika berbeda, SRS yang berlaku. Kolom **Pemilik** mengikuti pembagian peran di `docs/roles/`.
+> Ringkasan dari `SRS_SINORA_v0.3.md` (dengan catatan **revisi 0.4 berdasarkan rapat mitra 2**, 25 September 2026) untuk rujukan cepat. Jika berbeda, SRS yang berlaku. Kolom **Pemilik** mengikuti pembagian peran di `docs/roles/`.
+>
+> **Revisi 0.4:** KF-03, KF-04, KF-10, KF-13, KF-14, dan KF-17 dirumuskan ulang; KF-18 dihapus dari rencana (pengembangan lanjutan); KF-24 baru; prioritas disusun ulang; isu terbuka IS-09 s.d. IS-14. Rujukan: `docs/mitra/2026-09-25_rapat-mitra-2.md`, ADR-002, ADR-003, kontrak 2.0. Berkas `.docx` resmi akan dibuat ulang ke versi 0.4 oleh Orang C.
 
 Prioritas: Wajib = MVP (Pekan 8), Tinggi = rilis akhir, Sedang = bila waktu cukup. Verifikasi: I Inspeksi, A Analisis, D Demonstrasi, U Uji. Sumber: M mitra, T tim, R regulasi.
 
@@ -10,27 +12,28 @@ Prioritas: Wajib = MVP (Pekan 8), Tinggi = rilis akhir, Sedang = bila waktu cuku
 |---|---|---|---|---|---|---|
 | KF-01 | Sistem harus mengautentikasi pengguna menggunakan email dan kata sandi sebelum memberikan akses ke fitur internal. | Wajib | U | T | UC-01 | A |
 | KF-02 | Sistem harus membatasi akses fitur berdasarkan peran pengguna (Notulis, Pimpinan Rapat, Administrator). | Wajib | U | T | UC-01 | A |
-| KF-03 | Sistem harus memungkinkan Notulis membuat dan mengubah data rapat yang memuat acara, tanggal, waktu, tempat, dan pimpinan rapat, dengan agenda sebagai isian opsional. | Wajib | D | M | UC-02 | A |
-| KF-04 | Sistem harus merekam audio rapat melalui peramban dan mengirimkannya ke server dalam potongan berdurasi paling lama 30 detik. | Wajib | U | M | UC-03 | A |
+| KF-03 | Sistem harus memungkinkan Notulis membuat dan mengubah data rapat yang memuat acara, tanggal, waktu, tempat, pimpinan rapat, dan keterangan ringkas peserta, dengan agenda sebagai isian opsional. | Wajib | D | M | UC-02 | A |
+| KF-04 | Sistem harus merekam audio rapat melalui peramban dan mengirimkannya ke Layanan AI secara bertahap selama perekaman berlangsung, dalam bagian berukuran paling besar 8 MiB yang dapat dikirim ulang setelah gangguan koneksi. | Tinggi | U | M | UC-03 | A |
 | KF-05 | Sistem harus menampilkan transkrip sementara selama perekaman berlangsung. | Sedang | D | M | UC-03 | A (UI) + B (server) |
 | KF-06 | Sistem harus menerima unggahan berkas rekaman berformat MP3, M4A, WAV, OGG, WEBM, dan MP4. | Wajib | U | T | UC-04 | A |
 | KF-07 | Sistem harus mentranskripsi audio berbahasa Indonesia menjadi segmen teks bercap waktu. | Wajib | U | M | UC-05 | B |
 | KF-08 | Sistem harus memberi label pembicara pada setiap segmen transkrip melalui diarisasi. | Tinggi | U | M | UC-05 | B |
 | KF-09 | Sistem harus memungkinkan Notulis memetakan setiap label pembicara ke nama dan jabatan. | Tinggi | D | T | UC-06 | A |
-| KF-10 | Sistem harus menyusun draf notula yang memuat pokok pembahasan, kesimpulan atau keputusan, dan tindak lanjut. | Wajib | A | M | UC-05 | B |
+| KF-10 | Sistem harus menyusun draf jalannya rapat berupa paragraf bernomor yang kronologis (pembukaan oleh pimpinan, pemaparan dan pembahasan, tanya jawab, kesepakatan tindak lanjut, penutupan) beserta rincian terstruktur berupa pokok pembahasan, keputusan, dan tindak lanjut. | Wajib | A | M | UC-05 | B |
 | KF-11 | Sistem harus menautkan setiap butir draf notula ke paling sedikit satu segmen transkrip sumber, atau menandai butir tersebut apabila sumber tidak ditemukan. | Tinggi | U | T | UC-05, UC-07 | B (validasi) + A (tampilan) |
 | KF-12 | Sistem harus memungkinkan Notulis menyunting draf notula dan menyimpan setiap perubahan sebagai versi baru. | Wajib | D | T | UC-07 | A |
-| KF-13 | Sistem harus menggunakan glosarium istilah sebagai konteks pada proses transkripsi. | Sedang | A | T | UC-05, UC-13 | B (pakai) + C (kelola) |
-| KF-14 | Sistem harus merekam tanda tangan digital melalui kanvas beserta identitas penanda tangan dan waktu penandatanganan. | Wajib | D | M | UC-08 | A |
+| KF-13 | Sistem harus menggunakan glosarium istilah untuk mengoreksi penulisan istilah pada transkrip hasil transkripsi, tanpa menambah informasi baru. | Sedang | A | T | UC-05, UC-13 | B (pakai) + C (kelola) |
+| KF-14 | Sistem harus merekam tanda tangan digital melalui kanvas beserta identitas penanda tangan dan waktu penandatanganan, dengan Notulis sebagai penanda tangan bawaan dan Pimpinan Rapat sebagai penanda tangan opsional. | Wajib | D | M | UC-08 | A |
 | KF-15 | Sistem harus menerbitkan notula final dalam format PDF sesuai templat notula yang disetujui mitra. | Wajib | I | M | UC-09 | A (render) + C (templat) |
-| KF-16 | Sistem harus menyematkan kode QR pada PDF yang mengarah ke halaman verifikasi keaslian dokumen. | Tinggi | D | T | UC-09, UC-10 | A (QR, hash) + C (halaman) |
-| KF-17 | Sistem harus menyediakan REST API untuk mengambil data notula dan berkas PDF. | Tinggi | U | M | UC-11 | A |
-| KF-18 | Sistem harus mengirim webhook ke Sistem Eksternal ketika notula berstatus Final. | Tinggi | U | M | UC-09, UC-11 | A |
+| KF-16 | Sistem harus menyematkan kode QR pada PDF yang mengarah ke halaman verifikasi keaslian dokumen. | Sedang | D | T | UC-09, UC-10 | A (QR, hash) + C (halaman) |
+| KF-17 | Sistem harus menyediakan satu endpoint API baca-saja `GET /api/v1/meetings/{id}/minutes` yang mengembalikan metadata rapat dan jalannya rapat dalam bentuk teks bernomor dan larik. | Sedang | U | M | UC-11 | A |
+| KF-18 | *(Dihapus dari rencana revisi 0.4; dicatat sebagai pengembangan lanjutan.)* Sistem mengirim webhook ke Sistem Eksternal ketika notula berstatus Final. | - | U | M | UC-09, UC-11 | A |
 | KF-19 | Sistem harus memungkinkan Administrator menambah, mengubah, dan menonaktifkan akun pengguna. | Wajib | D | T | UC-12 | C |
 | KF-20 | Sistem harus memungkinkan Administrator mengatur kop, logo, nama instansi, dan penanda tangan bawaan. | Sedang | D | T | UC-13 | C |
 | KF-21 | Sistem harus memungkinkan pemrosesan ulang rekaman yang gagal diproses mulai dari tahap terakhir yang berhasil. | Tinggi | U | T | UC-05 | B (retry) + A (tombol) |
 | KF-22 | Sistem harus menyusun kerangka topik rapat secara otomatis dari isi transkrip apabila agenda tidak diisi. | Tinggi | A | T | UC-05 | B |
-| KF-23 | Sistem harus memungkinkan Notulis mengubah nama, menggabungkan, dan memisahkan topik hasil deteksi. | Sedang | D | T | UC-07 | A |
+| KF-23 | Sistem harus memungkinkan Notulis mengubah nama, menggabungkan, dan memisahkan topik hasil deteksi. | Tinggi | D | T | UC-07 | A |
+| KF-24 | Sistem harus menyediakan tombol untuk menyalin teks jalannya rapat sebagai daftar bernomor polos yang siap ditempel ke kolom Catatan Notulensi / Jalannya Rapat di SIGAP. | Wajib | D | M | UC-07 | A |
 
 ## Kebutuhan Non-Fungsional (KNF)
 
@@ -132,7 +135,7 @@ Prioritas: Wajib = MVP (Pekan 8), Tinggi = rilis akhir, Sedang = bila waktu cuku
 | KM-04 | Transkrip dapat dilihat selama rapat berlangsung. | KF-05, KNF-12 |
 | KM-05 | Notula ditandatangani secara digital karena kantor telah paperless. | KF-14, UC-08 |
 | KM-06 | Keluaran berupa satu dokumen PDF notula. | KF-15, KA-08, UC-09 |
-| KM-07 | Keluaran dapat diintegrasikan ke sistem milik mitra. | KF-17, KF-18, KA-10, KA-11, UC-11 |
+| KM-07 | Keluaran dapat diintegrasikan ke sistem milik mitra (saat ini lewat salin teks; integrasi langsung oleh mitra kemudian). | KF-17, KF-24, KA-10, KA-11, UC-11 |
 | KM-08 | Data rapat pemerintah tidak dikirim ke layanan cloud pihak ketiga. | BT-02, KNF-01 |
 | KM-09 | Sistem mengenali siapa yang berbicara. | KF-08, KF-09, UC-06 |
 | KM-10 | Sistem berkelanjutan, terdokumentasi, dan aman. | KNF-02 s.d. KNF-09, KNF-26 s.d. KNF-29 |
@@ -143,5 +146,11 @@ Prioritas: Wajib = MVP (Pekan 8), Tinggi = rilis akhir, Sedang = bila waktu cuku
 | IS-04 | Susunan penanda tangan standar | KF-14, UC-08 |
 | IS-05 | Kebijakan masa simpan audio rapat | KNF-07 |
 | IS-06 | Izin perekaman rapat Brida untuk data uji | KNF-19 s.d. KNF-22 |
-| IS-07 | Mekanisme autentikasi integrasi dengan SIGAP | KF-17, KF-18, KA-10 |
+| IS-07 | Mekanisme autentikasi integrasi dengan SIGAP | KF-17, KA-10 |
 | IS-08 | Perlakuan terhadap rapat tertutup atau bersifat rahasia | KNF-03, KNF-07 |
+| IS-09 | Versi PHP, ekstensi, batas unggah, dan dukungan cron pada shared hosting Brida | ADR-003, KNF-26 |
+| IS-10 | Lokasi Layanan AI di produksi (server GPU mitra atau sewa dengan pusat data Indonesia) | ADR-003, BT-04, KA-04 |
+| IS-11 | Judul bagian di PDF: "Pelaksana Kegiatan" (seperti PDF SIGAP) atau "Pelaksanaan Kegiatan" | KF-15 |
+| IS-12 | Format dan durasi rekaman contoh yang dipakai mitra untuk pengujian | KF-06, KNF-13, KNF-14 |
+| IS-13 | Stack frontend SIGAP dan versi Laravel-nya | BT-01, KF-17 |
+| IS-14 | Kesediaan mitra melakukan uji tempel saat gladi dan format teks yang paling pas untuk kolom SIGAP (nomor "1." dengan baris baru, atau paragraf tanpa nomor) | KF-24 |

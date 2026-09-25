@@ -3,23 +3,25 @@
 **Proyek:** SINORA, Sistem Notulensi Rapat Otomatis · Project 2 RPL · Mitra Brida Kota Makassar
 **Peran:** Pemilik layanan AI di `services/ai/` dan pemilik bersama `contracts/`
 **Cara pakai:** simpan file ini sebagai `docs/roles/ROLE_B_AI.md`. Bagian R1 sampai R12 (R = peran) khusus untuk kamu; Bagian Bersama (B1 sampai B8) di akhir file sama untuk seluruh tim.
-**Perangkat:** disarankan kamu pemilik PC RTX 3060 12 GB, karena seluruh pipeline dikembangkan dan diuji di GPU tersebut.
+**Perangkat:** disarankan kamu pemilik PC RTX 3060 12 GB, karena seluruh pipeline dikembangkan dan diuji di GPU tersebut. PC ini juga menjadi server AI untuk demo dan gladi lewat tunnel HTTPS (ADR-003).
+**Revisi:** disesuaikan dengan rapat mitra 2 (25 September 2026), kontrak 2.0, ADR-002 (termasuk temuan uji asap), dan ADR-003.
 
 ---
 
 ## R1. Ringkasan tanggung jawab
 
-Kamu membangun "otak" SINORA: layanan yang menerima rekaman dan mengembalikan `AiResult` (B6.4), plus server transkrip live. Semua berjalan lokal.
+Kamu membangun "otak" SINORA: layanan yang menerima audio langsung dari browser, memprosesnya, dan mengembalikan `AiResult` 2.0 (B6.4) dengan **narasi Jalannya Rapat** sebagai keluaran utama, plus server transkrip live. Semua berjalan lokal di mesin GPU; web berada di shared hosting dan tidak berbagi berkas denganmu.
 
 | Area | Kebutuhan SRS |
 |---|---|
-| Normalisasi audio + transkripsi Bahasa Indonesia bercap waktu | KF-07 |
-| Diarisasi + penyelarasan pembicara ke segmen | KF-08 |
-| Glosarium sebagai konteks STT | KF-13 |
+| Unggah bertahap, validasi ffprobe, konversi playback MP3, retensi, JWT, CORS | KF-04, KF-06 (sisi server), KNF-04, KNF-07, KNF-14, B6.2 |
+| Normalisasi audio + diarisasi + transkripsi Bahasa Indonesia bercap waktu | KF-07, KF-08 |
+| Koreksi istilah dengan glosarium di tahap `clean` | KF-13 |
 | Pembersihan transkrip (kata pengisi, partikel dialek) | UC-05 langkah 5 |
 | Segmentasi topik dengan dan tanpa agenda | KF-22, UC-05 langkah 6 |
-| Ekstraksi terstruktur + penggabungan + bahasa baku | KF-10 |
-| Validasi bukti (grounding) + penandaan | KF-11, KNF-21 |
+| Ekstraksi terstruktur (rincian) | KF-10 |
+| Narasi Jalannya Rapat (`compose`) dengan aturan bukti | KF-10 |
+| Validasi bukti (grounding) + penandaan paragraf dan butir | KF-11, KNF-21 |
 | Checkpoint per tahap + retry | KF-21 |
 | Transkrip live via WebSocket | KF-05 (server), KNF-12 |
 | Saran nama pembicara (pengembangan) | Pendukung KF-09 |
@@ -28,33 +30,39 @@ Kamu membangun "otak" SINORA: layanan yang menerima rekaman dan mengembalikan `A
 | Model dapat diganti lewat konfigurasi | KNF-27 |
 | Kualitas (bersama C yang mengukur) | KNF-19 s.d. KNF-22 |
 
-Yang **bukan** tugasmu: UI dan database web (A), evaluasi resmi, dataset, Docker Compose, CI (C). Kamu tetap pemilik `services/ai/Dockerfile`.
+Yang **bukan** tugasmu: UI dan database web (A), evaluasi resmi, dataset, compose dan CI (C). Kamu tetap pemilik `services/ai/Dockerfile`.
 
 ## R2. Path milikmu
 
 - `services/ai/**`
-- `contracts/**` bersama A. Kamu **penulis utama** skema `ai_result`, OpenAPI layanan AI, pesan live, dan fixture, karena kamu yang memproduksi data tersebut.
+- `contracts/**` bersama A. Kamu **penulis utama** skema `ai_result`, unggahan, OpenAPI layanan AI, pesan live, dan fixture, karena kamu yang memproduksi data tersebut.
 
 Yang kamu **sediakan untuk anggota lain**:
 
 | Untuk | Apa | Target | Titik tunggu |
 |---|---|---|---|
-| A | Pengesahan kontrak v1.0 di rapat kontrak. Draf skema, OpenAPI, dan fixture tervalidasi **sudah tersedia** di `contracts/` (28 segmen, 3 pembicara, 2 topik, 11 butir, 1 butir bertanda); kamu memeriksa, memperluas bila perlu, dan menambah `sample_meeting_30s.wav` | M0 | T2 |
-| A | Mode mock (`SINORA_AI_MODE=mock`): REST + callback + WebSocket live palsu | Akhir M0 | T3 |
+| A | Kontrak 2.0 (PR `contract-change`) + `sample_meeting_30s.wav` | M0 | T2 |
+| A | Mode mock (`SINORA_AI_MODE=mock`): `/v1/uploads` (termasuk playback dari berkas contoh), jobs, callback, JWT, CORS, WebSocket live palsu | Akhir M0 | T3 |
 | A | Pipeline asli di balik REST | Pekan 6 | T7 |
-| C | CLI `sinora-ai run` untuk evaluasi, dengan opsi tahap dan konfigurasi | Pekan 4 (STT+diarisasi), Pekan 5 (lengkap) | T8 |
+| C | CLI `sinora-ai run` untuk evaluasi, dengan opsi tahap dan konfigurasi | Pekan 4 (diarisasi + ASR), Pekan 5 (lengkap dengan narasi) | T8 |
 | C | `services/ai/Dockerfile` yang bisa dibangun | Pekan 3 | - |
-| C | Log waktu per tahap di `timings_ms` | Pekan 5 | - |
+| C | Log waktu per tahap di `timings_ms` dan puncak VRAM di log | Pekan 5 | - |
 
-## R3. Setup lingkungan lokal
+## R3. Setup lingkungan lokal (Windows + WSL2)
 
-1. Ubuntu atau WSL2 dengan driver NVIDIA terbaru, CUDA runtime yang cocok dengan versi PyTorch, ffmpeg, Docker + NVIDIA Container Toolkit.
-2. Pasang `uv`. Di `services/ai`: `uv sync`.
-3. Pasang Ollama, unduh kandidat LLM (tag Q4) dan pastikan `ollama run` bekerja. Catat tag persis di `configs/`.
-4. Buat token Hugging Face, terima syarat model pyannote di halaman modelnya, unduh sekali, lalu set `HF_HUB_OFFLINE=1` agar berjalan offline. **Token tidak masuk Git.**
-5. Unduh model faster-whisper ke direktori cache (`SINORA_MODEL_DIR`) agar tidak mengunduh saat runtime.
-6. Jalankan: `uv run uvicorn sinora_ai.api.main:app --port 8100` dan `uv run python -m sinora_ai.worker.run`.
-7. Verifikasi GPU: `uv run python -m sinora_ai.cli doctor` (buat perintah ini) mencetak versi CUDA, VRAM bebas, dan model yang tersedia.
+Acuan perangkat tim: Windows 11 + WSL2 Ubuntu 24.04, VS Code lewat ekstensi Remote WSL, Docker Desktop, RTX 3060 12 GB. Hasil uji asap lingkungan ini dicatat di ADR-002.
+
+1. **Windows:** pasang driver NVIDIA terbaru untuk Windows (sudah menyediakan CUDA untuk WSL; **jangan** memasang driver NVIDIA di dalam Ubuntu dan **jangan** memasang CUDA toolkit sistem). Atur memori WSL di `%UserProfile%\.wslconfig` (misalnya `memory=20GB`).
+2. **WSL2 Ubuntu 24.04:** aktifkan systemd di `/etc/wsl.conf` (`[boot] systemd=true`), lalu `wsl --shutdown` dari PowerShell. Simpan repo di sistem berkas WSL (`~/sinora`), bukan di `/mnt/c`. Buka dengan VS Code "Remote WSL".
+3. **Docker Desktop:** aktifkan integrasi WSL untuk distro Ubuntu. Tambahkan pengguna ke grup `docker`, lalu buka ulang sesi (`wsl --shutdown`). Uji GPU: `docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi`.
+4. **Alat:** `ffmpeg` (apt), `uv` (penginstal resmi, tanpa sudo). Gunakan **Python kelolaan uv** (`uv python install 3.12`, `uv venv --managed-python`) karena torch memakai Triton yang membutuhkan header Python; alternatifnya `sudo apt install python3.12-dev`.
+5. Di `services/ai`: `uv sync`. Library CUDA untuk Python diambil dari wheel pip di dalam venv. ctranslate2 (faster-whisper) membutuhkan `nvidia-cublas-cu12` berdampingan dengan torch cu130; set `LD_LIBRARY_PATH` ke direktori `lib` wheel `nvidia/*` di venv (skrip `scripts/env.sh` di `services/ai`).
+6. **Ollama untuk Linux** sebagai layanan systemd. Unduh LLM default (`qwen3.5:9b`) dan penantang sesuai ADR-002; catat tag persis di `configs/`.
+7. **Hugging Face:** buat token read, terima syarat `pyannote/speaker-diarization-community-1`, simpan token dengan `hf auth login` (di luar repo). Unduh model sekali, lalu set `HF_HUB_OFFLINE=1`. **Token tidak masuk Git.**
+8. Unduh model faster-whisper ke direktori cache (`SINORA_MODEL_DIR`) agar tidak mengunduh saat runtime.
+9. Jalankan: `uv run uvicorn sinora_ai.api.main:app --port 8100` dan `uv run python -m sinora_ai.worker.run`.
+10. Verifikasi: `uv run sinora-ai doctor` mencetak versi CUDA, VRAM bebas, model tersedia, dan memeriksa bahwa ctranslate2 menemukan cuBLAS.
+11. **Tunnel HTTPS untuk demo** (ADR-003): ekspos `ai-api` lewat tunnel HTTPS; set CORS ke `APP_URL` web yang dipakai.
 
 ## R4. Struktur paket
 
@@ -62,39 +70,50 @@ Yang kamu **sediakan untuk anggota lain**:
 services/ai/
 ├── pyproject.toml            # uv, ruff, mypy, pytest
 ├── Dockerfile                # base CUDA runtime + python + ffmpeg
+├── scripts/env.sh            # LD_LIBRARY_PATH untuk wheel nvidia-* di venv
 ├── configs/
 │   ├── default.yaml
-│   └── candidates/           # stt_large_v3.yaml, stt_turbo.yaml, llm_qwen35_9b.yaml, ...
+│   └── candidates/           # asr_whisper_turbo.yaml, asr_qwen3.yaml, llm_qwen35_9b.yaml, ...
 ├── sinora_ai/
 │   ├── config.py             # pydantic-settings + loader YAML
-│   ├── schemas.py            # model Pydantic yang mencerminkan AiResult v1.0
+│   ├── schemas.py            # model Pydantic yang mencerminkan kontrak 2.0
 │   ├── api/
-│   │   ├── main.py           # FastAPI app
-│   │   ├── auth.py           # bearer secret, verifikasi JWT live
+│   │   ├── main.py           # FastAPI app + CORS (hanya APP_URL)
+│   │   ├── auth.py           # bearer secret dan JWT (scope, sub, exp, token_expired)
+│   │   ├── routes_uploads.py # /v1/uploads: create, status, parts, complete, playback, delete
 │   │   ├── routes_jobs.py
 │   │   └── routes_live.py
+│   ├── uploads/
+│   │   ├── store.py          # simpan bagian per upload di SINORA_AI_DATA_DIR, idempoten
+│   │   ├── assemble.py       # gabung bagian, sha256, ffprobe, batas 4 jam
+│   │   └── playback.py       # konversi MP3 64 kbps (latar), sajian Range
 │   ├── worker/
 │   │   ├── queue.py          # RQ, antrean "sinora-ai"
-│   │   ├── tasks.py          # process_job(job_id)
+│   │   ├── tasks.py          # process_job(job_id), make_playback(upload_id)
 │   │   └── run.py            # worker 1 proses
+│   ├── asr/
+│   │   ├── base.py           # protokol AsrEngine: load(), transcribe(chunk) -> teks + cap waktu, unload()
+│   │   ├── faster_whisper_engine.py
+│   │   └── qwen3_asr_engine.py
 │   ├── pipeline/
 │   │   ├── orchestrator.py   # urutan tahap, checkpoint, progres, callback
 │   │   ├── normalize.py
-│   │   ├── stt.py
-│   │   ├── diarize.py
-│   │   ├── align.py          # tetapkan pembicara ke segmen/kata
-│   │   ├── clean.py
+│   │   ├── diarize.py        # pyannote community-1 → giliran bicara
+│   │   ├── chunks.py         # gabung giliran, padding, short_segments drop|merge
+│   │   ├── vad.py            # gerbang Silero VAD + energi
+│   │   ├── transcribe.py     # AsrEngine per potongan, tanpa konteks antar-potongan
+│   │   ├── clean.py          # aturan + koreksi glosarium (fuzzy) + perapian LLM
 │   │   ├── segment.py        # topik: agenda sebagai jangkar atau deteksi
-│   │   ├── extract.py        # LLM per jendela → item + bukti
+│   │   ├── extract.py        # LLM per jendela → items + bukti
 │   │   ├── merge.py          # deduplikasi antarjendela, pengelompokan topik
-│   │   ├── compose.py        # penulisan ulang ke bahasa baku + cek fakta baru
-│   │   ├── validate.py       # pencocokan kutipan, penandaan
-│   │   └── prompts/          # *.md (Jinja2), berversi: extract_v1.md, topics_v1.md, clean_v1.md, compose_v1.md
+│   │   ├── compose.py        # narasi per topik → gabung → nomor ulang; cek fakta baru
+│   │   ├── validate.py       # pencocokan kutipan, penandaan paragraf dan butir
+│   │   └── prompts/          # *.md (Jinja2), berversi: extract_v1.md, topics_v1.md, clean_v1.md, narrative_v1.md
 │   ├── llm/
-│   │   └── ollama_client.py  # chat + format JSON schema + keep_alive
+│   │   └── ollama_client.py  # chat + format JSON schema + think=false + keep_alive
 │   ├── live/
-│   │   ├── server.py         # sesi WebSocket
-│   │   └── streaming_asr.py  # VAD + buffer bergulir
+│   │   ├── server.py         # sesi WebSocket (JWT scope live, cek Origin)
+│   │   └── streaming_asr.py  # Silero VAD + buffer bergulir
 │   ├── gpu.py                # muat/lepas model, kunci GPU, log VRAM
 │   ├── callback.py           # POST bertanda tangan HMAC
 │   ├── mock/                 # mode mock dari fixture
@@ -107,26 +126,37 @@ services/ai/
 
 ## R5. Desain pipeline
 
-Setiap tahap membaca checkpoint tahap sebelumnya dan menulis `/data/results/{job_id}/stage_{nama}.json`. `orchestrator` melewati tahap yang checkpoint-nya sudah ada saat retry (KF-21). Setelah tiap tahap: perbarui status di Redis, kirim callback `job.progress`.
+Semua berkas berada di `SINORA_AI_DATA_DIR` (hanya di mesin AI): `uploads/{upload_id}/` (bagian, berkas gabungan, `playback.mp3`) dan `jobs/{job_id}/stage_{nama}.json`. `orchestrator` melewati tahap yang checkpoint-nya sudah ada saat retry (KF-21). Setelah tiap tahap: perbarui status, kirim callback `job.progress`. Urutan tahap: `normalize` → `diarize` → `transcribe` → `clean` → `segment` → `extract` → `compose` → `validate` → `done`.
+
+### R5.0 Unggahan (`/v1/uploads`, B6.2)
+- JWT HS256 dengan `AI_SHARED_SECRET`: periksa `scope`, `exp` (kedaluwarsa → `401 token_expired`), dan `sub` sama dengan `meeting_id` unggahan (`403 forbidden_meeting`).
+- `PUT .../parts/{n}` idempoten: tulis ke berkas sementara lalu ganti nama secara atomik; ukuran 1 byte sampai 8 MiB.
+- `complete`: gabung bagian 1..`total_parts` (tolak `409 parts_missing`), hitung sha256, ffprobe (`422 audio_decode_failed`), tolak durasi > 4 jam (`422 audio_too_long`), status `ready`. Konversi MP3 64 kbps untuk pemutar berjalan di latar (`playback_ready`).
+- `GET .../playback?token=` mendukung `Range` (206) dan `Accept-Ranges`.
+- `DELETE` (secret) menghapus bagian, berkas gabungan, hasil normalisasi, dan MP3; checkpoint teks tetap.
+- Unggahan `receiving` yang tidak disentuh lebih dari 24 jam dibersihkan otomatis.
 
 ### R5.1 `normalize`
-- `ffmpeg -i in -ac 1 -ar 16000 -af loudnorm -c:a pcm_s16le out.wav`.
-- Tolak jika durasi lebih dari 4 jam (`AUDIO_TOO_LONG`) atau berkas tidak ada (`AUDIO_NOT_FOUND`).
+- `ffmpeg -i in -ac 1 -ar 16000 -af loudnorm -c:a pcm_s16le out.wav` dari berkas gabungan unggahan.
+- Berkas tidak ada (misalnya sudah dihapus retensi) → `AUDIO_NOT_FOUND`.
 
-### R5.2 `transcribe` (KF-07, KF-13)
-- faster-whisper, `language="id"`, `vad_filter=True`, `word_timestamps=True`, `beam_size=5`, `compute_type=int8_float16`.
-- `initial_prompt`: "Rapat {judul}. Brida Kota Makassar. Istilah: {daftar istilah glosarium}." dipotong di bawah ±200 token.
-- Keluaran: segmen dengan kata dan cap waktu. **Lepas model** setelah selesai (`del model`, `gc.collect()`, `torch.cuda.empty_cache()`).
+### R5.2 `diarize` (KF-08)
+- pyannote `speaker-diarization-community-1` pada `out.wav`, dengan `min_speakers`/`max_speakers` dari `options` jika ada. Pakai keluaran eksklusif (tanpa tumpang tindih) untuk pemotongan.
+- Beri label `SPK_1..n` berurutan berdasarkan kemunculan pertama. Hitung `talk_time_ms`; pilih `sample` 3 sampai 5 detik yang paling jelas.
+- **Lepas model** setelah selesai.
 
-### R5.3 `diarize` + `align` (KF-08)
-- pyannote pada `out.wav`, dengan `min_speakers`/`max_speakers` dari `options` jika ada.
-- Tetapkan pembicara ke **kata** berdasarkan irisan waktu terbesar; pecah segmen Whisper jika pembicara berganti di tengah segmen. Kata tanpa irisan → pembicara terdekat dalam 0,5 detik, jika tidak ada `null`.
-- Beri label `SPK_1..n` berurutan berdasarkan kemunculan pertama. Hitung `talk_time_ms`; pilih `sample` 3 sampai 5 detik yang paling jelas (segmen terpanjang tanpa tumpang tindih).
-- Beri ulang `id` segmen 1..N setelah pemecahan.
+### R5.3 `transcribe` (KF-07), pola diarize-then-transcribe (ADR-002)
+- `chunks.py`: gabungkan giliran berurutan dari pembicara yang sama, padding 0,3 detik. Potongan < 0,5 detik **dibuang** secara default (`short_segments: drop`). Opsi `merge` menempelkan potongan pendek ke giliran terdekat dari pembicara yang sama (≤ 5 detik) sebagai bagian audio terpisah; hanya boleh dijadikan default setelah ada filter halusinasi untuk potongan pendek yang berdiri sendiri.
+- `vad.py`: gerbang Silero VAD + ambang energi membuang potongan hening atau derau sebelum ASR (kedua mesin berhalusinasi pada hening: "Terima kasih.", kalimat utuh).
+- `AsrEngine` default `faster_whisper_engine` (large-v3-turbo, `int8_float16`, batched, `language="id"`); penantang `qwen3_asr_engine` (Qwen3-ASR-1.7B, bahasa dipaksa Indonesian). Pilihan lewat konfigurasi (KNF-27).
+- **Tanpa konteks antar-potongan:** `condition_on_previous_text=false` dan tanpa `initial_prompt` berisi teks potongan sebelumnya. Uji asap: konteks membuat Whisper berhenti dini (WER 0,308 → 0,378) dan Qwen menyalin konteks (0,316 → 0,488).
+- **Glosarium tidak dipakai sebagai `initial_prompt`** (uji asap: istilah benar naik, tetapi kata hilang naik dan WER memburuk). Parameter `hotwords` faster-whisper dicatat sebagai kandidat uji (M4).
+- Beri `id` segmen 1..N berurutan waktu. **Lepas model** setelah selesai.
 
-### R5.4 `clean`
+### R5.4 `clean` (KF-13)
 - Aturan: hapus kata pengisi (`ee`, `eh`, `em`, `hmm`), pengulangan kata beruntun, partikel dialek di akhir klausa (`ji`, `mi`, `toh`, `di'`, `ki'`) **hanya jika berdiri sendiri di akhir klausa** (jangan hapus kata depan "di").
-- Opsional LLM per blok untuk ejaan, dengan larangan menambah informasi. Simpan `text_raw` (asli) dan `text_clean`.
+- **Koreksi istilah:** pencocokan fuzzy (`rapidfuzz`) token dan n-gram terhadap glosarium dari `POST /v1/jobs`; kandidat di atas ambang diganti ke bentuk baku glosarium.
+- Opsional LLM per blok untuk merapikan ejaan dan istilah, dengan larangan menambah informasi; perubahan yang menambah angka, tanggal, atau nama ditolak. Simpan `text_raw` (asli) dan `text_clean`.
 
 ### R5.5 `segment` (KF-22)
 - Kalimat → embedding (BGE-M3 atau multilingual-e5, CPU).
@@ -138,46 +168,50 @@ Setiap tahap membaca checkpoint tahap sebelumnya dan menulis `/data/results/{job
   4. LLM memberi judul setiap topik (maksimal 8 kata). `source = "detected"`.
 - Gabungkan topik yang dibahas ulang jika kemiripan ringkasan ≥ 0,85.
 
-### R5.6 `extract` (KF-10)
+### R5.6 `extract` (KF-10, rincian)
 - Jendela 6 menit dengan tumpang tindih 1 menit, memuat segmen berlabel `[id] SPK_n: teks`.
-- Panggil Ollama dengan `format` = JSON schema internal `ExtractionOutput` dan `options.temperature = 0`.
+- Panggil Ollama dengan `format` = JSON schema internal `ExtractionOutput`, `think: false`, `options.temperature = 0`.
 - Aturan prompt (`prompts/extract_v1.md`):
   - Hanya catat hal yang **diucapkan** di jendela ini; setiap butir wajib menyertakan `evidence` berupa `segment_id` dan kutipan **persis** (maksimal 20 kata) dari segmen itu.
   - `keputusan` hanya jika ada penanda kesepakatan eksplisit ("disepakati", "diputuskan", "oke kita pakai", "setuju") dari pimpinan atau forum. Usulan yang ditolak atau tidak ditanggapi → `usulan`.
-  - `tindak_lanjut` wajib punya kata kerja tindakan; `assignee` dan `due_date` diisi **hanya jika disebut**. Tanggal relatif ("Jumat depan") dihitung dari `meeting.date` yang diberikan di konteks.
+  - `tindak_lanjut` wajib punya kata kerja tindakan; `assignee` dan `due_date` diisi **hanya jika disebut**. Tanggal relatif ("Jumat depan") dihitung dari `meeting.date`.
   - Jangan menebak nama; gunakan label pembicara atau jabatan yang disebut.
 - Validasi keluaran dengan Pydantic; jika gagal, ulangi sekali dengan pesan galat; jika tetap gagal, tandai jendela di `warnings` (bukan menggagalkan seluruh job).
 
-### R5.7 `merge` + `compose`
-- Deduplikasi antarjendela: section sama dan kemiripan teks ≥ 0,9 → satukan, gabungkan bukti.
-- Tetapkan `topic_id` dari waktu segmen bukti pertama.
-- `compose`: LLM menulis ulang `text` ke bahasa Indonesia baku tanpa mengubah makna. **Cek fakta baru:** angka, tanggal, dan nama diri di teks hasil harus muncul di segmen bukti; jika tidak, kembalikan teks sebelum compose dan beri `flag_reason = "new_fact_in_text"` bila tetap ada.
-- Buat butir `pembukaan` dan `penutup` dari awal dan akhir rapat dengan aturan bukti yang sama.
-- Lepas LLM dari VRAM di akhir (`keep_alive: 0`).
+### R5.7 `merge` + `compose` (narasi Jalannya Rapat)
+- `merge`: deduplikasi antarjendela (section sama dan kemiripan teks ≥ 0,9 → satukan, gabungkan bukti); tetapkan `topic_id` dari waktu segmen bukti pertama.
+- `compose` menyusun `narrative[]` **bertahap**: per topik (atau per jendela bila tanpa topik), LLM menulis paragraf kronologis berbahasa baku orang ketiga, setiap paragraf dengan `evidence` (kutipan persis) dan `item_ids`; hasil per topik digabung dan dinomori ulang 1..n. Rapat panjang tidak disusun sekali jalan (uji asap 12,6 menit sekali jalan: cakupan segmen hanya 57%).
+- Pola isi mengikuti rapat mitra 2: pembukaan oleh pimpinan, pemaparan dan pembahasan, tanya jawab, kesepakatan tindak lanjut, penutupan. Paragraf pertama "Rapat dibuka oleh ..." dan terakhir "Rapat ditutup ..." **hanya jika** pembukaan atau penutupan terekam; jika tidak, jangan dikarang.
+- Nama pembicara memakai label `SPK_n` (atau jabatan yang diucapkan); web yang mengganti dengan nama hasil pemetaan.
+- **Cek fakta baru:** angka, tanggal, dan nama diri di teks paragraf dan butir harus muncul di segmen bukti; jika tidak, tulis ulang sekali, lalu beri `flag_reason = "new_fact_in_text"` bila tetap ada.
+- Rincian `items[]` juga ditulis ulang ke bahasa baku dengan cek yang sama. Lepas LLM dari VRAM di akhir (`keep_alive: 0`).
 
 ### R5.8 `validate` (KF-11, KNF-21)
-- Untuk setiap bukti: segmen harus ada; `rapidfuzz.fuzz.partial_ratio(kutipan, text_raw)` atau terhadap `text_clean` ≥ 85.
-- Butir tanpa bukti valid → `flagged = true`, `flag_reason = "evidence_not_found"` atau `"evidence_empty"`.
-- Validasi akhir `AiResult` terhadap `contracts/schemas/ai_result.schema.json` sebelum ditulis. Jika gagal, `LLM_INVALID_OUTPUT`.
+- Untuk setiap bukti paragraf dan butir: segmen harus ada; kutipan harus substring (setelah normalisasi spasi dan huruf) dari `text_raw` atau `text_clean`, dengan toleransi `rapidfuzz.fuzz.partial_ratio` ≥ 85 untuk butir.
+- Tanpa bukti valid → `flagged = true`, `flag_reason = "evidence_not_found"` atau `"evidence_empty"`.
+- `narrative[].no` berurutan mulai 1, kronologis menurut segmen bukti pertama, `item_ids` valid.
+- Validasi akhir `AiResult` terhadap `contracts/schemas/ai_result.schema.json` 2.0 sebelum ditulis. Jika gagal, `LLM_INVALID_OUTPUT`.
 
 ### R5.9 Manajemen GPU (BT-03, KNF-13)
 - Worker RQ **satu proses**; satu job sekaligus.
-- Urutan muat: Whisper → lepas → pyannote → lepas → LLM via Ollama → lepas. Log VRAM sebelum dan sesudah setiap tahap.
-- Tangkap `CUDA out of memory` → coba ulang tahap itu dengan konfigurasi lebih ringan (misalnya compute type int8), jika gagal `OUT_OF_MEMORY`.
+- Urutan muat: pyannote → lepas → ASR → lepas → LLM via Ollama → lepas. Log VRAM sebelum dan sesudah setiap tahap (uji asap: puncak 6,6 GB untuk LLM, 2,0 GB diarisasi, 1,6 GB whisper turbo, 4,9 GB Qwen3-ASR).
+- Tangkap `CUDA out of memory` → coba ulang tahap itu dengan konfigurasi lebih ringan, jika gagal `OUT_OF_MEMORY`.
 - Saat sesi live aktif (penanda di Redis `sinora:live:active`), worker batch menunda mengambil job baru.
 
 ### R5.10 Transkrip live (KF-05, KNF-12)
-- Endpoint WebSocket `/v1/live` sesuai B6.3; verifikasi JWT.
-- VAD (Silero) + buffer bergulir; model ringan (misalnya faster-whisper small atau turbo int8). Kirim `partial` setiap ±1 detik, `final` saat jeda bicara ≥ 700 ms.
+- Endpoint WebSocket `/v1/live` sesuai B6.3; verifikasi JWT scope `live` saat koneksi dibuka dan `Origin` = `APP_URL`.
+- Silero VAD + buffer bergulir; default faster-whisper `small` `int8`, penantang Qwen3-ASR-0.6B. Kirim `partial` setiap ±1 detik, `final` saat jeda bicara ≥ 700 ms.
 - Target jeda ≤ 10 detik. Jika beban tinggi, turunkan ukuran model lewat konfigurasi.
-- Alternatif implementasi: bungkus pustaka streaming open-source (misalnya berbasis SimulStreaming) selama **protokol ke browser tetap B6.3**.
+- Alternatif implementasi: bungkus pustaka streaming open-source selama **protokol ke browser tetap B6.3**.
 
 ### R5.11 Saran nama pembicara (M4, opsional)
 - LLM memindai sapaan dan perkenalan ("baik, Pak Kabid", "saya dari bidang verifikasi") dengan bukti segmen, dicocokkan ke `participants` bila ada. Hasil ke `speakers[].suggested_name`. Tidak pernah otomatis diterapkan; notulis yang mengonfirmasi.
 - **Tidak ada** penyimpanan sidik suara (data biometrik) tanpa keputusan tim dan persetujuan tertulis.
 
 ### R5.12 Mode mock (M0, prioritas untuk A)
-- `SINORA_AI_MODE=mock`: `POST /v1/jobs` langsung membuat job yang berpindah tahap setiap 3 detik, mengirim callback bertanda tangan, lalu `/result` mengembalikan `contracts/fixtures/ai_result.example.json` dengan `job_id` dan `meeting_id` diganti.
+- `SINORA_AI_MODE=mock`: `/v1/uploads` menerima bagian dan `complete` mengembalikan `ready` dengan durasi dari ffprobe (atau nilai tetap bila ffprobe tidak ada); `playback` menyajikan `contracts/fixtures/sample_meeting_30s.wav` yang dikonversi atau berkas MP3 contoh.
+- `POST /v1/jobs` membuat job yang berpindah tahap setiap 3 detik (termasuk `compose`), mengirim callback bertanda tangan, lalu `/result` mengembalikan `contracts/fixtures/ai_result.example.json` dengan `job_id` dan `meeting_id` diganti.
+- JWT dan CORS **tetap aktif** di mode mock agar A menguji alur yang sama dengan produksi.
 - WebSocket mock mengirim `partial`/`final` dari naskah tetap setiap 2 detik.
 - Mock tidak membutuhkan GPU dan tidak mengimpor torch (impor malas) supaya image mock kecil.
 
@@ -185,20 +219,46 @@ Setiap tahap membaca checkpoint tahap sebelumnya dan menulis `/data/results/{job
 
 ```yaml
 device: cuda
-stt:
-  model: large-v3-turbo
-  compute_type: int8_float16
-  beam_size: 5
-  vad_filter: true
-  prompt_max_terms: 40
+data_dir: ${SINORA_AI_DATA_DIR}
+uploads:
+  part_size_bytes: 8388608
+  max_bytes: 2147483648
+  max_duration_min: 240
+  stale_hours: 24
+  playback_bitrate_kbps: 64
+security:
+  allowed_origin: ${APP_URL}
+  jwt_max_ttl_s: 900
 diarization:
-  pipeline: pyannote/speaker-diarization   # isi id model persis yang dipakai
+  pipeline: pyannote/speaker-diarization-community-1
   min_speakers: null
   max_speakers: null
+chunks:
+  pad_s: 0.3
+  min_chunk_s: 0.5
+  short_segments: drop          # drop | merge (merge butuh filter halusinasi)
+  merge_max_gap_s: 5.0
+vad:
+  engine: silero
+  min_speech_ratio: 0.2
+  min_rms_dbfs: -45
+asr:
+  engine: faster_whisper        # faster_whisper | qwen3_asr
+  model: large-v3-turbo
+  compute_type: int8_float16
+  batch_size: 8
+  language: id
+  condition_on_previous_text: false
+  context: none                 # none (default); glosarium tidak dipakai sebagai prompt
+  hotwords: null                # kandidat uji
+clean:
+  glossary_fuzzy_threshold: 90
+  llm_polish: true
 llm:
   provider: ollama
-  model: qwen3.5:9b                        # isi tag persis
-  num_ctx: 8192
+  model: qwen3.5:9b              # isi tag persis
+  think: false
+  num_ctx: 16384
   temperature: 0
   keep_alive: 0
 embedding:
@@ -215,15 +275,17 @@ extract:
   overlap_min: 1
   quote_max_words: 20
   dedup_threshold: 0.9
+compose:
+  mode: per_topic               # per_topic (default) | single_pass (hanya rapat pendek)
+  single_pass_max_min: 15
 validate:
   fuzzy_threshold: 85
 live:
+  engine: faster_whisper        # faster_whisper | qwen3_asr
   model: small
   compute_type: int8
   partial_interval_ms: 1000
   final_silence_ms: 700
-limits:
-  max_duration_min: 240
 ```
 
 Semua nilai dapat ditimpa berkas kandidat di `configs/candidates/` (KNF-27). CLI dan worker menerima `--config`.
@@ -232,85 +294,91 @@ Semua nilai dapat ditimpa berkas kandidat di `configs/candidates/` (KNF-27). CLI
 
 ```
 sinora-ai doctor
-sinora-ai run --audio rekaman.wav --meta meta.json --out hasil.json [--config configs/candidates/x.yaml] [--stages normalize,transcribe,diarize]
+sinora-ai run --audio rekaman.wav --meta meta.json --out hasil.json [--config configs/candidates/x.yaml] [--stages normalize,diarize,transcribe]
 sinora-ai stage extract --input stage_segment.json --out stage_extract.json --config ...
+sinora-ai stage compose --input stage_merge.json --out stage_compose.json --config ...
 ```
 
+- CLI membaca berkas audio lokal langsung (tanpa `/v1/uploads`).
 - `meta.json` = bagian `meeting`, `glossary`, `options` dari B6.2.
-- `--stages` berhenti setelah tahap terakhir yang diminta dan tetap menulis checkpoint, supaya C bisa mengevaluasi STT dan diarisasi tanpa LLM.
-- Keluaran menyertakan `timings_ms` dan versi model di `models`.
+- `--stages` berhenti setelah tahap terakhir yang diminta dan tetap menulis checkpoint, supaya C bisa mengevaluasi diarisasi dan ASR tanpa LLM.
+- Keluaran menyertakan `timings_ms`, versi model di `models`, dan puncak VRAM per tahap di log.
 
 ## R8. Rencana kerja per pekan
 
 ### M0 · Pekan 2 (25 Sep s.d. 1 Okt)
-- [ ] Rapat kontrak (T2): periksa draf di `contracts/` (OpenAPI, 5 skema, fixture), sepakati perubahan, sahkan sebagai v1.0 di `CHANGELOG.md`.
-- [ ] Rekam `contracts/fixtures/sample_meeting_30s.wav` (rekaman tim, berizin); perluas fixture bila perlu.
-- [ ] Skeleton `services/ai` + FastAPI `/v1/health` + **mode mock** lengkap (R5.12).
+- [x] Uji asap lingkungan dan model di luar repo (hasil di ADR-002).
+- [ ] Kontrak 2.0 lewat PR `contract-change` (T2); rekam `contracts/fixtures/sample_meeting_30s.wav` (rekaman tim, berizin).
+- [ ] Skeleton `services/ai` + FastAPI `/v1/health` + **mode mock** lengkap dengan `/v1/uploads`, JWT, dan CORS (R5.12).
 - [ ] ruff, mypy, pytest dasar hijau di CI.
-- **Selesai jika:** A bisa memanggil mock dari web lokal dan menerima callback.
+- **Selesai jika:** A bisa mengunggah ke mock dari browser, menjalankan job, dan menerima callback.
 
 ### M1 · Pekan 3 (2 s.d. 8 Okt)
+- [ ] Modul unggahan asli (R5.0): simpan bagian idempoten, `complete` dengan ffprobe dan batas 4 jam, playback MP3 dengan Range, `DELETE`, pembersihan unggahan basi.
 - [ ] `Dockerfile` (untuk C), `gpu.py`, `config.py`, RQ worker, orchestrator dengan checkpoint dan callback.
-- [ ] `normalize` + `transcribe` + CLI `run --stages normalize,transcribe`.
-- **Selesai jika:** rekaman 10 menit menghasilkan segmen bercap waktu.
+- **Selesai jika:** berkas 1 jam terunggah, dapat dilanjutkan setelah token kedaluwarsa, dan diputar dengan seek.
 
 ### M1 · Pekan 4 (9 s.d. 15 Okt)
-- [ ] `diarize` + `align` + label + sample; CLI hingga `diarize` untuk C (T8 tahap 1).
-- [ ] Unit test `align` dengan data sintetis (pergantian pembicara di tengah segmen).
+- [ ] `normalize` + `diarize` + `chunks` + gerbang VAD + `transcribe` lewat `AsrEngine` (`faster_whisper_engine`), tanpa konteks antar-potongan.
+- [ ] CLI hingga `transcribe` untuk C (T8 tahap 1).
+- [ ] Unit test `chunks` (gabung, padding, drop) dan gerbang VAD dengan data sintetis.
 
 ### M1 · Pekan 5 (16 s.d. 22 Okt)
-- [ ] `clean`, `segment` (dengan agenda dulu), `extract` v0, `merge`, `validate`.
-- [ ] `AiResult` lengkap tervalidasi skema; CLI lengkap untuk C (T8 tahap 2).
+- [ ] `clean` dengan koreksi glosarium, `segment` (dengan agenda dulu), `extract` v0, `merge`, `compose` narasi v0, `validate` paragraf dan butir.
+- [ ] `AiResult` 2.0 lengkap tervalidasi skema; CLI lengkap untuk C (T8 tahap 2).
 - [ ] `timings_ms` terisi. Ukur waktu rekaman 60 menit di RTX 3060.
-- **Selesai jika:** rekaman simulasi 30 menit menghasilkan `AiResult` valid dengan bukti.
+- **Selesai jika:** rekaman simulasi 30 menit menghasilkan `AiResult` 2.0 valid dengan narasi berbukti.
 
 ### M2 · Pekan 6 (23 s.d. 29 Okt)
-- [ ] REST asli (non-mock) di balik antrean; Hari Integrasi bersama A (T7).
+- [ ] REST asli (non-mock) di balik antrean; Hari Integrasi bersama A (T7); tunnel HTTPS dari PC GPU ke web uji.
 - [ ] Retry dari tahap terakhir (KF-21); kode galat B6.2.
-- [ ] Terima laporan benchmark C (T9) dan tetapkan model di ADR-002 bersama C.
+- [ ] Terima laporan benchmark C (T9) dan finalkan ADR-002 bersama C.
 
 ### M2 · Pekan 7 (30 Okt s.d. 5 Nov)
-- [ ] `compose` + cek fakta baru; butir pembukaan dan penutup.
+- [ ] `compose` bertahap per topik untuk rapat panjang + cek fakta baru; pembukaan dan penutupan hanya bila terekam.
+- [ ] `qwen3_asr_engine` sebagai penantang; ganti default hanya jika memenuhi aturan ADR-002.
 - [ ] Perbaikan kualitas dari umpan balik integrasi pertama.
 
-### M3 · Pekan 8 (6 s.d. 12 Nov): MVP
+### M3 · Pekan 8 (6 s.d. 12 Nov): MVP + gladi uji mitra
 - [ ] Stabilitas: 5 rekaman berturut-turut tanpa OOM; waktu proses dicatat.
+- [ ] Gladi uji mitra: rekaman 60 menit lewat tunnel, selesai ≤ 20 menit (KNF-13), narasi layak disalin.
 - [ ] Siapkan rekaman demo yang sudah diproses sebagai cadangan.
 
 ### M4 · Pekan 9 s.d. 11 (13 Nov s.d. 3 Des)
 - [ ] Segmentasi tanpa agenda (KF-22) lengkap: pseudo-agenda dari pembukaan, TextTiling, judul topik.
-- [ ] Server live WebSocket asli (KF-05, KNF-12).
-- [ ] Glosarium di prompt STT (KF-13) + uji dampaknya bersama C.
+- [ ] Server live WebSocket asli (KF-05, KNF-12): faster-whisper small + Silero VAD; uji penantang Qwen3-ASR-0.6B.
+- [ ] Uji `hotwords` faster-whisper dan filter halusinasi untuk `short_segments: merge` bersama C.
 - [ ] Saran nama pembicara (R5.11).
 - [ ] Optimasi menuju KNF-13 (≤ 20 menit untuk 60 menit rekaman).
 
 ### M5 · Pekan 12 s.d. 13 (4 s.d. 17 Des)
-- [ ] Perbaikan berbasis hasil evaluasi C (WER, DER, recall keputusan, halusinasi).
+- [ ] Perbaikan berbasis hasil evaluasi C (WER, DER, recall keputusan, kualitas narasi, halusinasi) dan uji mitra dengan rekaman contoh.
 - [ ] Bekukan prompt dan konfigurasi versi rilis; catat di `contracts/CHANGELOG.md` dan ADR.
 
 ### M6 · Pekan 14 (18 s.d. 24 Des)
-- [ ] Dokumentasi teknis layanan AI (arsitektur, konfigurasi, cara ganti model) untuk `docs/` lewat PR ke C.
-- [ ] Siapkan demo Expo **dengan internet dimatikan**.
+- [ ] Dokumentasi teknis layanan AI (arsitektur, konfigurasi, cara ganti model, setup WSL2, tunnel) untuk `docs/` lewat PR ke C.
+- [ ] Siapkan demo Expo **dengan internet dimatikan** (web dan AI lokal).
 
 ## R9. Pengujian
 
-- **Unit (tanpa GPU):** `align`, `clean`, `merge`, `validate`, segmentasi pada embedding tiruan, parser keluaran LLM, verifikasi HMAC dan JWT, mode mock.
-- **Kontrak:** hasil CLI divalidasi terhadap skema di setiap tes integrasi.
+- **Unit (tanpa GPU):** JWT (scope, `sub`, `exp`, `token_expired`), CORS, unggahan (PUT idempoten, lanjut dari `received_parts`, `parts_missing`, tolak > 4 jam, Range playback), `chunks`, gerbang VAD, koreksi glosarium tanpa fakta baru, `merge`, `compose` (nomor, kronologis, pembuka/penutup hanya bila terekam), `validate` (kutipan persis), parser keluaran LLM, verifikasi HMAC, mode mock, `AsrEngine` palsu.
+- **Kontrak:** hasil CLI dan mock divalidasi terhadap skema 2.0 di setiap tes; `contracts/validate.sh` lulus.
 - **Integrasi (`@pytest.mark.gpu`):** audio 30 detik end-to-end; dijalankan lokal, dilewati di CI.
-- **Regresi prompt:** simpan 5 transkrip pendek + keluaran yang diharapkan (jenis section dan bukti); jalankan setiap mengubah prompt.
-- ruff, mypy (strict pada `schemas.py` dan `pipeline/`), pytest wajib lulus.
+- **Regresi prompt:** simpan 5 transkrip pendek + keluaran yang diharapkan (section, paragraf, bukti); jalankan setiap mengubah prompt.
+- ruff, mypy (strict pada `schemas.py`, `uploads/`, dan `pipeline/`), pytest wajib lulus.
 
 ## R10. Titik tunggu khusus kamu
 
 | Menunggu | Dari | Kapan | Yang dikerjakan sambil menunggu |
 |---|---|---|---|
-| Repo | C | Hari 1 M0 | Uji faster-whisper dan pyannote di luar repo |
-| Kesepakatan kontrak | A, C | Hari 2 M0 | Draf skema |
-| Laporan benchmark model | C | Akhir Pekan 6 | Kandidat default di `default.yaml` |
+| Pengesahan kontrak 2.0 | A | M0 (T2) | Mock sesuai draf 2.0 |
+| Laporan benchmark model | C | Akhir Pekan 6 (T9) | Default ADR-002 di `default.yaml` |
 | Rekaman simulasi berlabel | C | Pekan 4 s.d. 5 | Rekaman internal tim dan data publik |
-| Umpan balik UAT | C | Pekan 12 | Optimasi kinerja |
+| Rekaman contoh dan format dari mitra (IS-12) | Mitra | Sebelum gladi M3 | Rekaman simulasi 60 menit |
+| Lokasi AI produksi (IS-10) | Mitra | Tidak pasti | Demo lewat tunnel dari PC GPU |
+| Umpan balik UAT dan uji mitra | C | Pekan 12 | Optimasi kinerja |
 
-**Berbagi GPU dengan C:** C menjalankan benchmark data lokal di PC kamu pada malam hari. Sediakan akses (misalnya Tailscale) dan jangan menjalankan pelatihan atau uji berat pada jam yang sudah dipesan di issue `gpu-schedule`.
+**Berbagi GPU dengan C:** C menjalankan benchmark data lokal di PC kamu pada malam hari. Sediakan akses (misalnya Tailscale) dan jangan menjalankan uji berat pada jam yang sudah dipesan di issue `gpu-schedule`.
 
 ## R11. Prompt Claude Code yang disarankan
 
@@ -318,33 +386,33 @@ sinora-ai stage extract --input stage_segment.json --out stage_extract.json --co
 ```
 /mulai-tugas <nomor issue atau kutip poin checklist dari ROLE_B_AI.md>
 ```
-Jika skill belum tersedia, tulis: "Baca bagian terkait di docs/roles/ROLE_B_AI.md, buat branch, susun rencana, lalu tunggu persetujuan saya." 
+Jika skill belum tersedia, tulis: "Baca bagian terkait di docs/roles/ROLE_B_AI.md, buat branch, susun rencana, lalu tunggu persetujuan saya."
 
 **Contoh tugas M0:**
 ```
-Buat mode mock layanan AI sesuai R5.12 dan kontrak B6.2 dan B6.3: FastAPI /v1/health, /v1/jobs,
-/v1/jobs/{id}, /v1/jobs/{id}/result, /v1/jobs/{id}/retry, callback bertanda tangan HMAC-SHA256,
-serta WebSocket /v1/live dengan verifikasi JWT HS256. Hasil diambil dari
-contracts/fixtures/ai_result.example.json. Tulis pytest untuk HMAC, JWT, dan urutan tahap.
-Branch ai/mock-mode, jalankan ruff, mypy, pytest, lalu buka PR.
+Buat mode mock layanan AI sesuai R5.12 dan kontrak 2.0 (B6.2, B6.3): /v1/health, /v1/uploads
+(create, status, parts idempoten, complete, playback dengan Range, delete), /v1/jobs, status, result,
+retry, callback HMAC-SHA256, JWT HS256 (scope, sub, exp, 401 token_expired), CORS hanya APP_URL, dan
+WebSocket /v1/live. Hasil dari contracts/fixtures/ai_result.example.json. Tulis pytest untuk JWT,
+unggahan yang dilanjutkan, HMAC, dan urutan tahap. Branch ai/mock-mode, jalankan ruff, mypy, pytest.
 ```
 
 **Contoh tugas Pekan 5:**
 ```
-Implementasikan pipeline/extract.py sesuai R5.6 memakai Ollama dengan format JSON schema
-ExtractionOutput, temperature 0, jendela 6 menit overlap 1 menit. Tulis prompts/extract_v1.md
-dengan aturan keputusan vs usulan dan larangan menebak. Tambahkan tes regresi prompt dengan
-transkrip di tests/data/. Pastikan hasil akhir lolos validasi ai_result.schema.json.
+Implementasikan pipeline/compose.py sesuai R5.7: narasi per topik dengan Ollama (format JSON schema,
+think=false, temperature 0), paragraf kronologis dengan evidence kutipan persis dan item_ids, gabung
+dan nomori ulang, cek fakta baru. Tulis prompts/narrative_v1.md. Tambahkan tes regresi dengan
+transkrip di tests/data/. Pastikan hasil akhir lolos ai_result.schema.json 2.0.
 ```
 
 ## R12. Definition of Done
 
-- Keluaran lolos validasi `ai_result.schema.json`; aturan semantik B6.4 terpenuhi.
-- Tahap dapat dilanjutkan dari checkpoint; kode galat sesuai kontrak.
+- Keluaran lolos validasi skema kontrak 2.0; aturan semantik B6.4 terpenuhi (kutipan persis, narasi kronologis, tanpa fakta baru, penandaan).
+- Tahap dapat dilanjutkan dari checkpoint; unggahan dapat dilanjutkan setelah token diperbarui; kode galat sesuai kontrak.
 - Tidak ada panggilan jaringan ke layanan AI eksternal (periksa dengan menjalankan tanpa internet).
 - VRAM dilepas setelah setiap tahap; tercatat di log.
 - Tes unit lulus; tes GPU lulus lokal; ruff dan mypy bersih.
-- Perubahan prompt disertai hasil tes regresi di deskripsi PR.
+- Perubahan prompt atau model disertai hasil tes regresi (dan angka WER/waktu bila menyangkut ASR) di deskripsi PR.
 
 ---
 
@@ -354,24 +422,26 @@ transkrip di tests/data/. Pastikan hasil akhir lolos validasi ai_result.schema.j
 
 ### B1. Ringkasan proyek
 
-SINORA (Sistem Notulensi Rapat Otomatis) adalah aplikasi web untuk Brida Kota Makassar yang mengubah rekaman rapat luring menjadi notula dinas bertanda tangan. Alurnya: notulis membuat rapat, merekam (atau mengunggah rekaman), AI lokal mentranskripsi, melakukan diarisasi, menyusun draf notula terstruktur yang setiap butirnya tertaut ke segmen transkrip sumber, lalu notulis meninjau, pimpinan rapat menandatangani, dan sistem menerbitkan PDF dengan kode QR verifikasi.
+SINORA (Sistem Notulensi Rapat Otomatis) adalah aplikasi web untuk Brida Kota Makassar yang mengubah rekaman rapat luring menjadi notula dinas bertanda tangan. Alurnya: notulis membuat rapat, mengunggah (atau merekam) audio langsung ke layanan AI, AI lokal melakukan diarisasi lalu transkripsi, dan menyusun **narasi Jalannya Rapat** bernomor kronologis yang setiap paragrafnya tertaut ke segmen transkrip sumber, beserta rincian terstruktur. Notulis meninjau dan menyunting, lalu **menyalin teks** ke kolom "Catatan Notulensi / Jalannya Rapat" di SIGAP atau **mengekspor PDF mandiri** bertanda tangan notulis (pimpinan opsional).
 
-Acuan utama: `docs/srs/SRS_SINORA_v0.3_draf.docx` (kebutuhan KF-01 s.d. KF-23 dan KNF-01 s.d. KNF-29). Setiap tugas di panduan ini merujuk ID kebutuhan tersebut.
+Lingkup (rapat mitra 2, 25 September 2026): SIGAP sudah menangani info rapat, undangan, daftar hadir, dokumentasi, dan PDF gabungan. **SINORA hanya mengisi kolom jalannya rapat**; undangan, daftar hadir, dan dokumentasi tidak dibangun di SINORA. Web berjalan di shared hosting (ADR-003) dan layanan AI di mesin GPU terpisah lewat HTTPS. Lihat `docs/mitra/2026-09-25_rapat-mitra-2.md`.
+
+Acuan utama: `docs/srs/SRS_SINORA_v0.3_draf.docx` dengan revisi 0.4 di `docs/srs/SRS_SINORA_v0.3.md` dan `docs/srs/kebutuhan.md` (kebutuhan KF-01 s.d. KF-24 dan KNF-01 s.d. KNF-29; KF-18 ditunda). Setiap tugas di panduan ini merujuk ID kebutuhan tersebut.
 
 Prinsip yang tidak boleh dilanggar:
 
 1. **Tidak ada layanan AI pihak ketiga.** Audio, transkrip, dan notula hanya diproses di server sendiri (BT-02, KNF-01). Termasuk: jangan pakai Web Speech API browser.
-2. **Setiap butir notula wajib punya bukti** (segmen + kutipan) atau ditandai untuk dikonfirmasi notulis (KF-11, KNF-21).
-3. **AI hanya menyusun draf; manusia memutuskan.** Notula tidak bisa diajukan tanda tangan selama ada butir bertanda yang belum dikonfirmasi.
+2. **Setiap paragraf narasi dan butir notula wajib punya bukti** (segmen + kutipan persis) atau ditandai untuk dikonfirmasi notulis (KF-11, KNF-21). Tidak ada fakta baru di luar transkrip.
+3. **AI hanya menyusun draf; manusia memutuskan.** Notula tidak bisa disalin sebagai final, ditandatangani, atau diekspor selama ada paragraf atau butir bertanda yang belum dikonfirmasi.
 4. **Data rapat asli Brida tidak boleh keluar dari perangkat tim** (tidak ke Colab, tidak ke Git, tidak ke cloud).
 
 ### B2. Tim dan kepemilikan
 
 | Kode | Peran | Fokus | GitHub |
 |---|---|---|---|
-| **A** | Web Engineer | Aplikasi Laravel: autentikasi, rapat, perekaman, editor, tanda tangan, PDF, API publik | @Deryl7 |
-| **B** | AI Engineer | Layanan AI Python: transkripsi, diarisasi, segmentasi topik, ekstraksi, validasi sumber, transkrip live | @Ikrar06 |
-| **C** | Platform, Data, dan QA Engineer | Repo, Docker, CI, dataset dan evaluasi, templat PDF, halaman verifikasi, modul admin, dokumentasi, UAT | @Yanxe01 |
+| **A** | Web Engineer | Aplikasi Laravel: autentikasi, rapat, unggah dan perekaman ke AI, editor Jalannya Rapat, salin teks, tanda tangan, PDF DomPDF, API baca-saja | @Deryl7 |
+| **B** | AI Engineer | Layanan AI Python: unggah dan playback audio, diarisasi, transkripsi, segmentasi topik, ekstraksi, narasi, validasi sumber, transkrip live | @Ikrar06 |
+| **C** | Platform, Data, dan QA Engineer | Repo, lingkungan dev dan mirip shared hosting, CI, dataset dan evaluasi, templat PDF, halaman verifikasi, modul admin, dokumentasi, gladi dan UAT | @Yanxe01 |
 
 Kepemilikan path (dipaksakan lewat `.github/CODEOWNERS`):
 
@@ -383,7 +453,7 @@ Kepemilikan path (dipaksakan lewat `.github/CODEOWNERS`):
 | `apps/web/app/Livewire/Admin/**`, `apps/web/resources/views/livewire/admin/**` | C | Modul admin (UC-12, UC-13) |
 | `apps/web/app/Models/GlossaryTerm.php`, `apps/web/app/Models/AppSetting.php`, `apps/web/app/Support/Settings.php` | C | Glosarium dan pengaturan |
 | `apps/web/database/migrations/*glossary*`, `*app_settings*` | C | Migrasi milik C |
-| `apps/web/app/Console/Commands/PurgeRecordings.php` | C | Retensi audio (KNF-07) |
+| `apps/web/app/Console/Commands/PurgeRecordings.php` | C | Retensi audio (KNF-07) lewat `DELETE /v1/uploads/{id}` |
 | `apps/web/routes/admin.php`, `apps/web/routes/verify.php` | C | Didaftarkan sekali oleh A di `bootstrap/app.php` |
 | `e2e/**` | C | Tes end-to-end Playwright |
 | `services/ai/**` | B | Termasuk `services/ai/Dockerfile` |
@@ -412,46 +482,55 @@ sinora/
 ├── services/
 │   └── ai/                    # Python FastAPI + worker (B)
 ├── contracts/                 # kontrak antarkomponen (A + B), sumber kebenaran
-│   ├── README.md, CHANGELOG.md
+│   ├── README.md, CHANGELOG.md, validate.sh
 │   ├── openapi/ai-service.yaml
-│   ├── schemas/               # ai_job_request, ai_job_status, ai_result, live_messages, notula_pdf_data
+│   ├── schemas/               # ai_job_request, ai_job_status, ai_result, ai_token_claims, upload_*, live_messages, notula_pdf_data
 │   └── fixtures/              # contoh valid tiap skema (+ sample_meeting_30s.wav, dibuat B)
 ├── eval/                      # dataset, anotasi, skrip evaluasi (C)
 ├── e2e/                       # tes end-to-end Playwright (C)
-├── infra/                     # docker compose, env contoh, backup (C)
-│   ├── docker-compose.yml
-│   ├── docker-compose.gpu.yml
-│   ├── docker/web.Dockerfile
+├── infra/                     # compose dev, lingkungan mirip shared hosting, env contoh, backup (C)
+│   ├── docker-compose.yml     # profil dev dan shared-hosting-like (tanpa volume bersama)
+│   ├── docker-compose.gpu.yml # layanan AI di mesin GPU
+│   ├── docker/                # web.Dockerfile (PHP + ekstensi, tanpa Chromium/Node/ffmpeg)
 │   ├── env/.env.example
 │   └── scripts/
 └── docs/                      # SRS, SDD, ADR, panduan pengguna (C koordinator)
     ├── srs/                   # SRS .docx (resmi), SRS .md (untuk Claude Code), kebutuhan.md (indeks)
     ├── sdd/
-    ├── adr/
+    ├── adr/                   # ADR-001 stack, ADR-002 model, ADR-003 shared hosting
+    ├── mitra/                 # catatan rapat mitra (tanpa tangkapan layar dan transkrip)
+    ├── integrasi-sigap.md     # opsi integrasi ke SIGAP
     ├── roles/                 # tiga panduan ini + README cara kerja + templat CLAUDE.local.md
     └── manual/
 ```
 
-### B4. Stack dan versi (keputusan awal, dicatat di `docs/adr/`)
+### B4. Stack dan versi (ADR-001, diperbarui ADR-002 dan ADR-003)
 
 | Area | Pilihan | Alasan singkat |
 |---|---|---|
-| Web | PHP 8.3+, Laravel versi stabil terbaru, Livewire 3 + Alpine.js, Tailwind | Selaras dengan SIGAP (Laravel) dan mudah dipelihara tim teknis Brida (BT-01) |
+| Web | PHP 8.3+, Laravel versi stabil terbaru, Livewire 3 + Alpine.js, Tailwind (aset Vite dibangun sebelum rilis) | Selaras dengan SIGAP (Laravel) dan bisa dipasang di shared hosting (BT-01, ADR-003) |
+| Target deploy web | Shared hosting: PHP + MySQL, cron `schedule:run` tiap menit. **Tanpa** Node, Chromium, ffmpeg, Redis, Docker, atau GPU di host web | Infrastruktur mitra (rapat mitra 2, IS-09) |
 | Basis data | MySQL 8 | Umum dipakai aplikasi Laravel pemda; dapat diganti PostgreSQL bila SIGAP memakai PostgreSQL (IS-03) |
-| Antrean | Redis (Laravel Queue di sisi web, RQ di sisi AI) | Sederhana, satu Redis untuk keduanya dengan nama antrean berbeda |
-| PDF | `spatie/laravel-pdf` (driver Browsershot/Chromium) | Teks PDF dapat dicari (KA-08) |
-| QR | `chillerlan/php-qrcode` (keluaran SVG) | Ringan, tanpa layanan eksternal |
-| Tanda tangan | `signature_pad` (JS) | Kanvas tanda tangan (KF-14) |
-| Pemutar audio | `wavesurfer.js` | Bentuk gelombang + seek presisi untuk grounding |
-| API publik | Laravel Sanctum + `spatie/laravel-webhook-server` | Token + webhook bertanda tangan (KF-17, KF-18) |
+| Antrean, cache, sesi web | Driver `database` Laravel | Tidak ada Redis di shared hosting |
+| Antrean AI | Redis + RQ di mesin GPU (hanya layanan AI) | Worker GPU satu proses |
+| Audio | Browser mengunggah bertahap langsung ke layanan AI (kontrak 2.0); AI membuat MP3 pemutar | Tidak ada ffmpeg dan volume bersama di web |
+| PDF | `barryvdh/laravel-dompdf` | Tanpa Chromium; teks PDF dapat dicari (KA-08); templat memakai tabel |
+| QR | `chillerlan/php-qrcode` (keluaran PNG untuk DomPDF) | Ringan, tanpa layanan eksternal |
+| Tanda tangan | `signature_pad` (JS) | Kanvas tanda tangan notulis (KF-14) |
+| Pemutar audio | `wavesurfer.js` dengan sumber playback AI | Bentuk gelombang + seek presisi untuk grounding |
+| Auth browser → AI | JWT HS256 dari web (`firebase/php-jwt`), 15 menit | Browser memanggil AI langsung (B6.2) |
+| API | Laravel Sanctum, satu endpoint baca-saja (KF-17) | Webhook (KF-18) ditunda |
 | Audit | `spatie/laravel-activitylog` | KNF-08 |
-| AI service | Python 3.11, FastAPI, RQ, `uv` untuk dependensi | |
-| STT | `faster-whisper` (kandidat: large-v3, large-v3-turbo) | Lokal, cepat di GPU 12 GB |
-| Diarisasi | `pyannote.audio` (pipeline speaker-diarization versi terbaru di Hugging Face) | Unduh sekali dengan token HF, lalu jalan offline |
-| LLM | Ollama (kandidat: Qwen3.5-9B, Gemma 4 12B, SEA-LION v4 8B, kuantisasi Q4) | Structured output dengan JSON schema, bisa unload (`keep_alive: 0`) |
+| AI service | Python 3.11+, FastAPI, RQ, `uv` untuk dependensi | |
+| Pola pipeline | Diarize-then-transcribe (ADR-002) | Batas pembicara bersih untuk narasi |
+| ASR batch | `faster-whisper` + Whisper large-v3-turbo `int8_float16`; penantang Qwen3-ASR-1.7B | ADR-002, antarmuka `AsrEngine` |
+| Diarisasi | `pyannote.audio` + `speaker-diarization-community-1` | Unduh sekali dengan token HF, lalu offline |
+| VAD | Silero VAD | Gerbang hening/derau sebelum ASR, juga untuk live |
+| LLM | Ollama, Qwen3.5-9B Q4 (`think=false`, `num_ctx` 16k); penantang Gemma 4 12B, SEA-LION v4 8B | Structured output JSON schema, `keep_alive: 0` |
+| ASR live | faster-whisper `small` + Silero VAD; penantang Qwen3-ASR-0.6B | Pratinjau ringan (KF-05) |
 | Embedding | `sentence-transformers` (BGE-M3 atau multilingual-e5) di CPU | Segmentasi topik dan deduplikasi |
-| Evaluasi | `jiwer` (WER), `pyannote.metrics` (DER), `nltk` (Pk, WindowDiff) | |
-| Deploy | Docker Compose + NVIDIA Container Toolkit | KNF-26 |
+| Evaluasi | `jiwer` (WER), `pyannote.metrics` (DER), `nltk` (Pk, WindowDiff) + penilaian narasi | |
+| Deploy AI | Docker Compose + NVIDIA Container Toolkit di mesin GPU; demo lewat tunnel HTTPS | ADR-003, KNF-26 |
 
 ### B5. Konvensi Git dan PR
 
@@ -693,34 +772,36 @@ Pemetaan nama tabel ke ERD SRS: `meetings` = rapat (termasuk `participants_summa
 
 ### B7. Jadwal, milestone, dan titik tunggu
 
-Pekan mengikuti jadwal SRS (Pekan 1 dimulai 18 September 2026).
+Pekan mengikuti jadwal SRS (Pekan 1 dimulai 18 September 2026). Prioritas mengikuti revisi 0.4: **Wajib** = KF-01, 02, 03, 06, 07, 10, 12, 14, 15, 19, 24; **Tinggi** = KF-04, 08, 09, 11, 21, 22, 23; **Sedang** = KF-05, 13, 16, 17, 20. KF-18 ditunda. Jalur kritis penilaian mitra: **unggah → proses cepat → kualitas narasi → sunting → salin → PDF**.
 
 | Milestone | Pekan (tanggal) | Isi | Tanda selesai |
 |---|---|---|---|
-| **M0 Fondasi** | Pekan 2 (25 Sep s.d. 1 Okt) | Repo, CODEOWNERS, CI dasar, compose dasar, kontrak v1.0 + fixture, skeleton web dan AI, mock AI | `docker compose up` menjalankan web + mock AI; CI hijau |
-| **M1 Jalur masing-masing** | Pekan 3 s.d. 5 (2 s.d. 22 Okt) | Web: auth, rapat, rekam, unggah, dispatch ke mock, editor dari fixture. AI: CLI STT + diarisasi + ekstraksi v0. Platform: dataset, benchmark STT/diarisasi, templat PDF v0, admin | Tiap jalur didemokan terpisah |
-| **M2 Integrasi** | Pekan 6 s.d. 7 (23 Okt s.d. 5 Nov) | Web memakai AI asli; PDF end-to-end; tanda tangan | Rekaman nyata → notula PDF bertanda tangan |
-| **M3 MVP** | Pekan 8 (6 s.d. 12 Nov) | Stabilisasi + demo MVP ke mitra | Demo lulus skenario MVP |
-| **M4 Fitur lengkap** | Pekan 9 s.d. 11 (13 Nov s.d. 3 Des) | Grounding UI, pemetaan pembicara, topik, QR, live, retry, admin lengkap | Semua KF Tinggi selesai |
-| **M5 Evaluasi dan UAT** | Pekan 12 s.d. 13 (4 s.d. 17 Des) | API publik + webhook, evaluasi KNF-19 s.d. 22, UAT mitra, uji kegunaan | Laporan evaluasi + UAT |
+| **M0 Fondasi** | Pekan 2 (25 Sep s.d. 1 Okt) | Repo, CODEOWNERS, CI dasar, kontrak 2.0 + fixture, compose dev tanpa volume bersama, skeleton web dan AI, mock AI (termasuk `/v1/uploads`) | Web lokal memanggil mock AI (unggah → job → hasil); CI hijau |
+| **M1 Jalur masing-masing** | Pekan 3 s.d. 5 (2 s.d. 22 Okt) | Web: auth, rapat (KF-03), token AI, unggah langsung ke AI (KF-06), progres, editor Jalannya Rapat dari fixture, Salin Teks (KF-24). AI: modul uploads + playback, pipeline batch diarize-then-transcribe, narasi (`compose`). Platform: profil mirip shared hosting, benchmark STT/diarisasi, templat PDF DomPDF v0, admin pengguna | Tiap jalur didemokan terpisah |
+| **M2 Integrasi** | Pekan 6 s.d. 7 (23 Okt s.d. 5 Nov) | Web memakai AI asli; PDF DomPDF end-to-end; tanda tangan notulis; uji di lingkungan mirip shared hosting | Rekaman nyata → narasi → salin → PDF bertanda tangan notulis |
+| **M3 MVP + gladi** | Pekan 8 (6 s.d. 12 Nov) | Stabilisasi, demo MVP ke mitra, dan **gladi uji mitra**: unggah rekaman 60 menit, selesai ≤ 20 menit, sunting, salin, PDF. **Uji tempel:** kirim contoh teks hasil salin ke mitra, mitra menempelkannya ke kolom "Catatan Notulensi / Jalannya Rapat" di SIGAP dan mengirim balik PDF ekspornya untuk memastikan format nomor dan baris baru (IS-14) | Gladi lulus: 60 menit selesai ≤ 20 menit; teks tempel tampil benar di PDF SIGAP |
+| **M4 Fitur lengkap** | Pekan 9 s.d. 11 (13 Nov s.d. 3 Des) | Perekaman browser (KF-04), grounding, pemetaan pembicara, topik, retry, tanda tangan pimpinan opsional, transkrip live (KF-05), QR (KF-16), admin lengkap | Semua KF Tinggi selesai |
+| **M5 Evaluasi dan UAT** | Pekan 12 s.d. 13 (4 s.d. 17 Des) | API baca-saja (KF-17), evaluasi KNF-19 s.d. 22 dan kualitas narasi, UAT, uji kegunaan, **uji mitra dengan rekaman contoh**; skenario demo berakhir dengan mitra menempelkan hasil ke SIGAP di perangkatnya sendiri (tim tidak butuh akses SIGAP) | Laporan evaluasi + UAT + uji mitra |
 | **M6 Serah terima** | Pekan 14 (18 s.d. 24 Des) | Dokumentasi, manual, video, Expo | Paket serah terima |
 
-**Titik tunggu (dependensi) dan cara menghindarinya:**
+**Titik tunggu (dependensi) dan cara menghindarinya.** Tidak ada lagi ketergantungan volume bersama: web dan AI hanya terhubung lewat kontrak 2.0 (HTTP), sehingga keduanya dapat dikembangkan terhadap mock atau fixture.
 
 | # | Siapa menunggu | Menunggu apa | Kapan | Selama menunggu, kerjakan |
 |---|---|---|---|---|
-| T1 | A, B | C membuat repo, CODEOWNERS, proteksi branch | Hari 1 M0 (± 2 jam) | Pelajari kontrak, siapkan lingkungan lokal |
-| T2 | A, B, C | Rapat kesepakatan kontrak v1.0 (1 sampai 2 jam) | Hari 2 M0 | Skeleton di folder sendiri |
-| T3 | A | Mock AI dari B | Akhir M0 | Tidak perlu menunggu: A baru butuh di Pekan 4; sementara pakai fixture langsung |
+| T1 | A, B | C membuat repo, CODEOWNERS, proteksi branch | Hari 1 M0 (selesai) | - |
+| T2 | A, B, C | Pengesahan kontrak 2.0 (PR `contract-change`) | M0 | Skeleton di folder sendiri, bangun terhadap fixture 2.0 |
+| T3 | A | Mock AI dari B, termasuk `/v1/uploads`, playback, dan JWT | Akhir M0 | `Http::fake()` + fixture; unggah ke stub lokal |
 | T4 | C | Layout dasar Livewire dan model `User` dari A | Hari 3 M1 | Infra, CI, dataset |
 | T5 | C | Migrasi `published_documents` dari A (untuk halaman verifikasi) | Akhir Pekan 3 | Templat PDF dengan fixture DTO |
-| T6 | A | Templat PDF v0 dari C | Pekan 6 | Pakai templat sementara polos |
+| T6 | A | Templat PDF DomPDF v0 dari C | Pekan 5 | Templat placeholder milik A |
 | T7 | A | Pipeline AI asli dari B | Pekan 6 | Mock mode dengan fixture |
-| T8 | C | Modul ekstraksi v0 dari B (untuk benchmark LLM) | Akhir Pekan 5 | Benchmark STT dan diarisasi, anotasi data |
-| T9 | B | Laporan benchmark model dari C (ADR-002) | Akhir Pekan 6 | Pakai kandidat default di `configs/default.yaml` |
-| T10 | Semua | UAT butuh semua fitur | Pekan 12 | Tidak dapat dihindari; siapkan skenario UAT lebih awal |
+| T8 | C | Modul ekstraksi dan narasi v0 dari B (untuk benchmark LLM) | Akhir Pekan 5 | Benchmark STT dan diarisasi, anotasi data |
+| T9 | B | Laporan benchmark model dari C (finalisasi ADR-002) | Akhir Pekan 6 | Default ADR-002 di `configs/default.yaml` |
+| T10 | Semua | UAT dan uji mitra butuh semua fitur Wajib | Pekan 12 | Siapkan skenario UAT dan gladi lebih awal |
 | T11 | C | Dokumentasi API (Scribe) dari A | Pekan 13 | Manual pengguna |
 | T12 | C | Akses GPU untuk benchmark | Pekan 3 s.d. 6 | Data publik: Kaggle/Colab GPU. Data Brida: PC RTX 3060 sesuai jadwal pakai dengan B |
+| T13 | A, B | Profil compose mirip shared hosting dan `.env.example` 2.0 dari C | Akhir M0 | Jalankan web native dengan driver `database` |
+| T14 | Semua | Kesediaan mitra untuk uji tempel (IS-14) dan rekaman contoh (IS-12) | Pekan 8 | Uji tempel internal ke `textarea` biasa |
 
 **Jadwal pakai GPU (PC RTX 3060):** B memakai siang hari untuk pengembangan. C menjalankan benchmark data lokal pada malam hari lewat `tailscale ssh` atau langsung, dengan antrean skrip. Catat pemakaian di issue `gpu-schedule`.
 

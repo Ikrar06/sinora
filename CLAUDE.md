@@ -2,6 +2,8 @@
 
 SINORA (Sistem Notulensi Rapat Otomatis) mengubah rekaman rapat luring Brida Kota Makassar menjadi notula dinas bertanda tangan. Monorepo: web Laravel (`apps/web`), layanan AI Python (`services/ai`), kontrak (`contracts`), evaluasi (`eval`), infrastruktur (`infra`), dokumen (`docs`).
 
+Lingkup (rapat mitra 2): SINORA mengisi kolom "Jalannya Rapat" SIGAP berupa narasi bernomor (salin teks) dan PDF notula mandiri; undangan, daftar hadir, dan dokumentasi tetap di SIGAP. Web berjalan di shared hosting; layanan AI di mesin GPU terpisah lewat HTTPS (ADR-003).
+
 ## Peran
 
 Tim terdiri dari tiga peran. Peran pengguna sesi ini ada di `CLAUDE.local.md`. Jika berkas itu tidak ada, tanyakan dulu: "Kamu Orang A (Web), B (AI), atau C (Platform, Data, QA)?" dan sarankan menyalin `docs/roles/claude-local/CLAUDE.local.<peran>.md` ke `CLAUDE.local.md`.
@@ -33,23 +35,25 @@ Kepemilikan juga dipaksakan oleh `.github/CODEOWNERS`.
 ## Dokumen rujukan (baca sesuai kebutuhan, jangan semuanya sekaligus)
 
 - Kebutuhan ringkas dengan pemilik: `docs/srs/kebutuhan.md`
-- SRS lengkap: `docs/srs/SRS_SINORA_v0.3.md` (resmi: `.docx` di folder yang sama)
-- Kontrak: `contracts/README.md`, lalu skema terkait di `contracts/schemas/`
+- SRS lengkap: `docs/srs/SRS_SINORA_v0.3.md` dengan revisi 0.4 (resmi: `.docx` di folder yang sama, dibuat ulang ke 0.4 oleh C)
+- Kontrak 2.0: `contracts/README.md`, lalu skema terkait di `contracts/schemas/`
 - Panduan peran: `docs/roles/ROLE_*.md` (bagian bersama B1 sampai B8 sama di ketiganya)
-- Keputusan arsitektur: `docs/adr/`
+- Keputusan arsitektur: `docs/adr/` (ADR-002 model, ADR-003 shared hosting); catatan mitra: `docs/mitra/`; integrasi: `docs/integrasi-sigap.md`
 
 ## Perintah
 
 - Web: `cd apps/web && ./vendor/bin/pint --test && ./vendor/bin/phpstan analyse && php artisan test`
 - AI: `cd services/ai && uv run ruff check . && uv run mypy sinora_ai && uv run pytest -m "not gpu"`
-- Kontrak: `check-jsonschema --schemafile contracts/schemas/ai_result.schema.json contracts/fixtures/ai_result.example.json` (daftar lengkap di `contracts/README.md`)
-- Layanan pengembangan: `docker compose -f infra/docker-compose.yml --profile dev up` (MySQL, Redis, AI mock)
+- Kontrak: `contracts/validate.sh`
+- Layanan pengembangan: `docker compose -f infra/docker-compose.yml --profile dev up` (MySQL dan AI mock; profil `shared-hosting-like` untuk uji rilis web)
 - PR: `gh pr create --fill` lalu lengkapi template
 
 ## Hal yang sering keliru
 
-- Butir notula tanpa bukti valid wajib `flagged: true`; jangan pernah mengisi `assignee` atau `due_date` yang tidak diucapkan.
+- Paragraf narasi dan butir notula tanpa bukti valid wajib `flagged: true`; kutipan bukti disalin persis; jangan pernah mengisi `assignee` atau `due_date` yang tidak diucapkan.
 - `segments[].id` berurutan mulai 1; bukti merujuk id segmen, bukan indeks array.
 - Transkrip live hanya pratinjau; transkrip resmi berasal dari pekerjaan batch.
 - Notula berstatus `final` tidak boleh diubah; perubahan membuat versi baru.
-- Berkas audio, tanda tangan, dan PDF hanya diakses lewat signed URL 15 menit.
+- Tanda tangan dan PDF hanya diakses lewat signed URL 15 menit; audio hanya lewat token playback layanan AI (maksimal 15 menit).
+- Kontrak 2.0: tidak ada volume bersama. Audio diunggah browser langsung ke layanan AI (`upload_id`); web tidak menyimpan atau memproses audio.
+- Web harus kompatibel shared hosting: tanpa Redis, Node, Chromium, atau ffmpeg di server; queue/cache/sesi driver `database`; PDF dengan DomPDF (tabel, tanpa flex/grid, gambar data URI).
