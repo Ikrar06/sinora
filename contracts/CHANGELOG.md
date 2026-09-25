@@ -2,6 +2,10 @@
 
 Format: [versi] tanggal, ringkasan. Minor = aditif, mayor = merusak.
 
+## Fixture 2026-09-26 (skema tetap 2.0.0)
+
+- Tambah `fixtures/sample_meeting_30s.wav`: potongan sekitar 33 detik rapat terbuka BALEG DPR RI (WAV mono 16 kHz, 1,06 MB). Sumber dan dasar penggunaan dicatat di `README.md` bagian "Sumber audio fixture". Skema, OpenAPI, dan fixture JSON tidak berubah.
+
 ## [2.0.0] 2026-09-26 (diusulkan, berdasarkan rapat mitra 2 tanggal 25 September 2026)
 
 Latar: web harus berjalan di shared hosting pemerintah (tanpa ffmpeg, Redis, Node, Chromium, Docker, atau GPU), layanan AI di mesin GPU terpisah lewat HTTPS, dan keluaran utama berupa narasi Jalannya Rapat yang bisa disalin ke SIGAP.

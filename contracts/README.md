@@ -23,8 +23,22 @@ Pemilik: Orang A **dan** Orang B (keduanya wajib menyetujui PR). Orang C me-revi
 | `schemas/live_messages.schema.json` | Pesan server WebSocket live | B → A |
 | `schemas/notula_pdf_data.schema.json` | Data templat PDF (bentuk JSON dari DTO `NotulaPdfData` 2.0) | A → C |
 | `fixtures/*.example.json` | Contoh valid untuk tiap skema, dipakai tes dan mode mock | Semua |
-| `fixtures/sample_meeting_30s.wav` | Audio pendek berizin untuk tes (dibuat B, belum ada) | B → Semua |
+| `fixtures/sample_meeting_30s.wav` | Audio rapat publik sekitar 33 detik (WAV mono 16 kHz) untuk tes dan mock; sumber di bawah | B → Semua |
 | `validate.sh` | Validasi semua fixture dan OpenAPI | Semua, CI |
+
+## Sumber audio fixture
+
+`fixtures/sample_meeting_30s.wav` adalah satu-satunya audio yang boleh di-commit (dikecualikan di `.gitignore`). Isinya potongan rapat terbuka lembaga negara, bukan data rapat Brida.
+
+| | |
+|---|---|
+| Judul | BALEG DPR RI Rapat Panja tentang RUU Pengaturan Reforma Agraria dengan Pemerintah |
+| Kanal | DPR RI (kanal resmi, youtube.com/@DPRRIOfficial) |
+| URL | https://youtu.be/f6keqPc_BI0 |
+| Potongan | Menit 32:18 sampai 32:51 (32,97 detik), dikonversi ke WAV PCM 16-bit mono 16 kHz (1.055.230 byte) |
+| Dasar penggunaan | Pasal 42 UU No. 28 Tahun 2014 tentang Hak Cipta: tidak ada hak cipta atas hasil rapat terbuka lembaga negara |
+
+Nama berkas tetap `sample_meeting_30s.wav` sesuai rujukan di panduan dan `.gitignore`, meskipun durasinya sekitar 33 detik. Tidak ada transkrip rujukan untuk berkas ini; pakai untuk uji alur (unggah, playback, pipeline end-to-end), bukan untuk mengukur WER.
 
 ## Autentikasi dan CORS
 
