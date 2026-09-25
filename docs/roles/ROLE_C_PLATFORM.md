@@ -1,32 +1,33 @@
 # Panduan Orang C: Platform, Data, dan QA Engineer
 
 **Proyek:** SINORA, Sistem Notulensi Rapat Otomatis · Project 2 RPL · Mitra Brida Kota Makassar
-**Peran:** Pemilik repo, infrastruktur, CI, dataset dan evaluasi, templat PDF, halaman verifikasi, modul admin, dokumentasi, dan QA
+**Peran:** Pemilik repo, lingkungan pengembangan dan uji, CI, dataset dan evaluasi, templat PDF, halaman verifikasi, modul admin, dokumentasi, dan QA
 **Cara pakai:** simpan file ini sebagai `docs/roles/ROLE_C_PLATFORM.md`. Bagian C1 sampai C14 khusus untuk kamu; Bagian Bersama (B1 sampai B8) di akhir file sama untuk seluruh tim.
+**Revisi:** disesuaikan dengan rapat mitra 2 (25 September 2026), kontrak 2.0, ADR-002, dan ADR-003.
 
 ---
 
 ## C1. Ringkasan tanggung jawab
 
-Kamu adalah orang yang membuat dua orang lain bisa bekerja tanpa saling menunggu, dan orang yang membuktikan dengan angka bahwa SINORA bekerja.
+Kamu adalah orang yang membuat dua orang lain bisa bekerja tanpa saling menunggu, dan orang yang membuktikan dengan angka bahwa SINORA bekerja. Target deploy berubah (ADR-003): web di **shared hosting** (PHP + MySQL, tanpa Node, Chromium, ffmpeg, Redis, atau Docker), layanan AI di mesin GPU lewat HTTPS. Lingkunganmu harus bisa meniru keduanya.
 
 | Area | Kebutuhan SRS |
 |---|---|
 | Repo GitHub, proteksi, CODEOWNERS, template, board | Fondasi M0 |
-| Docker Compose, Dockerfile web, env, NVIDIA toolkit | KNF-26, BT-03, BT-04 |
+| Compose profil `dev` dan `shared-hosting-like`, compose GPU untuk AI, env, NVIDIA toolkit | KNF-26, BT-03, BT-04, ADR-003 |
 | CI (web, AI, kontrak) | KNF-28 |
 | Cadangan dan pemulihan | KNF-18 |
-| Retensi audio | KNF-07 |
+| Retensi audio (lewat API AI) | KNF-07 |
 | Modul admin: pengguna, pengaturan, glosarium, token API | KF-19, KF-20, KF-13 (data), KNF-09 (pengelolaan token) |
-| Templat PDF notula | KF-15 (desain), BT-05 |
-| Halaman verifikasi publik | KF-16 (halaman), UC-10 |
-| Dataset, anotasi, benchmark model | ADR-002, T8, T9 |
-| Evaluasi kualitas AI | KNF-19, KNF-20, KNF-21, KNF-22, DER |
+| Templat PDF notula meniru halaman notula SIGAP, kompatibel DomPDF | KF-15 (desain), BT-05 |
+| Halaman verifikasi publik | KF-16 (halaman, prioritas Sedang), UC-10 |
+| Dataset, anotasi, benchmark model (finalisasi ADR-002) | ADR-002, T8, T9 |
+| Evaluasi kualitas AI, termasuk kualitas narasi | KNF-19, KNF-20, KNF-21, KNF-22, DER |
 | Uji kinerja | KNF-11, KNF-13, KNF-15 |
-| Uji kegunaan dan UAT | KNF-24, KNF-25 |
+| Gladi uji mitra (M3), uji mitra (M5), uji kegunaan, UAT | KNF-24, KNF-25, rapat mitra 2 (keputusan e) |
 | Tes end-to-end | Semua UC |
-| Dokumentasi: SDD, ADR, panduan pengguna, video, dokumentasi API | KNF-29 |
-| Koordinasi mitra (templat, isu terbuka IS-01 s.d. IS-08) | Lampiran B SRS |
+| Dokumentasi: SDD, ADR, SRS 0.4 (.docx), panduan pengguna, video, dokumentasi API | KNF-29 |
+| Koordinasi mitra (templat, isu terbuka IS-01 s.d. IS-14) | Lampiran B SRS, `docs/srs/kebutuhan.md` |
 
 ## C2. Path milikmu
 
@@ -37,13 +38,14 @@ Yang kamu **sediakan untuk anggota lain**:
 
 | Untuk | Apa | Target | Titik tunggu |
 |---|---|---|---|
-| A, B | Repo + proteksi + CODEOWNERS + template | Hari 1 M0, pagi | T1 |
-| A, B | `CLAUDE.md`, compose dasar, `.env.example`, CI dasar | Akhir M0 | - |
+| A, B | Repo + proteksi + CODEOWNERS + template | Hari 1 M0 (selesai) | T1 |
+| A, B | `.env.example` 2.0, compose profil `dev` dan `shared-hosting-like`, CI sesuai kontrak 2.0 | Akhir M0 | T13 |
 | A | `Settings` + `GlossaryTerm` | Pekan 4 | A memakai cadangan config |
-| A | Templat PDF v0 | Pekan 6 | T6 |
-| B | Laporan benchmark model (ADR-002) | Akhir Pekan 6 | T9 |
+| A | Templat PDF DomPDF v0 | Pekan 5 | T6 |
+| B | Laporan benchmark model (finalisasi ADR-002) | Akhir Pekan 6 | T9 |
 | B | Rekaman simulasi berlabel | Pekan 4 s.d. 5 | - |
-| A, B | Laporan evaluasi + temuan UAT | Pekan 12 s.d. 13 | - |
+| A, B | Skenario gladi uji mitra dan daftar cek | Pekan 7 | - |
+| A, B | Laporan evaluasi + temuan UAT dan uji mitra | Pekan 12 s.d. 13 | - |
 
 ## C3. Hari 1 M0: membuat repo (lakukan paling awal, T1)
 
@@ -52,7 +54,7 @@ Yang kamu **sediakan untuk anggota lain**:
 > **Starter kit sudah tersedia** (`sinora-starter.zip`): `CLAUDE.md`, `.claude/rules/`, `.claude/skills/`, `.github/` (CODEOWNERS, template PR, template issue, workflow CI), `.gitignore`, `.editorconfig`, `README.md`, `contracts/` lengkap, `docs/` (SRS .docx dan .md, indeks kebutuhan, ADR, panduan), dan `infra/scripts/setup-github.sh`. Tugasmu di hari 1: ekstrak ke repo baru, ganti handle GitHub di CODEOWNERS, push, lalu jalankan skrip setup. Contoh isi di bawah tetap dipertahankan sebagai rujukan.
 
 ```bash
-gh repo create <org-atau-akun>/sinora --private --description "SINORA: Sistem Notulensi Rapat Otomatis" --clone
+gh repo create <org-atau-akun>/sinora --public --description "SINORA: Sistem Notulensi Rapat Otomatis" --clone
 cd sinora
 mkdir -p apps/web services/ai contracts/{openapi,schemas,fixtures} eval e2e infra/{docker,env,scripts} docs/{srs,sdd,adr,roles,manual,api} .github/{workflows,ISSUE_TEMPLATE}
 # salin ketiga panduan ke docs/roles/, SRS v0.3 dan gambar ke docs/srs/
@@ -64,7 +66,7 @@ Lalu, di pengaturan GitHub:
 
 1. **Undang A dan B** sebagai kolaborator dengan akses Write.
 2. **Proteksi `main`** (Settings → Branches atau Rulesets): wajib PR, minimal 1 approval, wajib review dari Code Owners, status check CI wajib lulus, larang force push.
-3. **Labels:** `peran:A`, `peran:B`, `peran:C`, `contract-change`, `bug`, `mitra`, `gpu-schedule`, `kf:KF-01` s.d. `kf:KF-23` (skrip `gh label create`).
+3. **Labels:** `peran:A`, `peran:B`, `peran:C`, `contract-change`, `bug`, `mitra`, `gpu-schedule`, `kf:KF-01` s.d. `kf:KF-24` (skrip `gh label create`).
 4. **Milestones** M0 s.d. M6 dengan tanggal dari B7.
 5. **GitHub Projects** board: Backlog, Pekan Ini, Dikerjakan, Review, Selesai. Impor checklist dari ketiga panduan sebagai issue.
 
@@ -134,60 +136,69 @@ Setiap anggota punya panduan di docs/roles/: ROLE_A_WEB.md (Laravel), ROLE_B_AI.
 ## Perintah umum
 - Web: cd apps/web && composer test && ./vendor/bin/pint --test && ./vendor/bin/phpstan
 - AI: cd services/ai && uv run ruff check . && uv run mypy sinora_ai && uv run pytest -m "not gpu"
-- Kontrak: check-jsonschema --schemafile contracts/schemas/ai_result.schema.json contracts/fixtures/ai_result.example.json
+- Kontrak: contracts/validate.sh
 - Semua layanan: docker compose -f infra/docker-compose.yml --profile dev up
 ```
 
-Juga buat `README.md` (gambaran proyek, cara menjalankan, tautan panduan), `.editorconfig`, dan `.gitignore` root yang mengabaikan: `.env*` kecuali `.env.example`, `*.wav`, `*.mp3`, `*.m4a`, `*.webm`, `*.mp4` (kecuali `contracts/fixtures/sample_meeting_30s.wav`), `.data/`, `eval/data/`, `models/`, `node_modules/`, `vendor/`, `__pycache__/`, `.venv/`.
+Juga buat `README.md` (gambaran proyek, cara menjalankan, tautan panduan), `.editorconfig`, dan `.gitignore` root yang mengabaikan: `.env*` kecuali `.env.example`, `*.wav`, `*.mp3`, `*.m4a`, `*.webm`, `*.mp4` (kecuali `contracts/fixtures/sample_meeting_30s.wav`), tangkapan layar mitra, `.data/`, `eval/data/`, `models/`, `node_modules/`, `vendor/`, `__pycache__/`, `.venv/`.
 
 ## C5. Infrastruktur
 
+Tidak ada lagi volume bersama antara web dan AI (B6.1). Web dan AI hanya terhubung lewat HTTP sesuai kontrak 2.0.
+
 ### C5.1 Docker Compose
 
-`infra/docker-compose.yml` dengan dua profil:
+`infra/docker-compose.yml` (pengembangan dan uji) dengan profil:
 
-- **`dev`**: `mysql`, `redis`, `ai-mock` (image AI dengan `SINORA_AI_MODE=mock`, tanpa GPU). Untuk A dan kamu di laptop tanpa GPU. Web dijalankan native atau lewat layanan `web`.
-- **`full`**: `web`, `web-queue`, `web-scheduler`, `mysql`, `redis`, `ai-api`, `ai-worker`, `ollama`, `backup`. `ai-worker` dan `ollama` memakai GPU lewat `docker-compose.gpu.yml` (`deploy.resources.reservations.devices` dengan driver nvidia).
+- **`dev`**: `mysql` dan `ai-mock` (image AI dengan `SINORA_AI_MODE=mock`, tanpa GPU, JWT dan CORS aktif). Web dijalankan native di laptop A atau lewat layanan `web`. **Tanpa Redis** untuk web dan tanpa volume bersama.
+- **`shared-hosting-like`**: meniru shared hosting untuk uji sebelum rilis. `web` (PHP-FPM + nginx atau Apache) hanya dengan ekstensi yang dikonfirmasi di IS-09, `mysql`, dan `cron` yang menjalankan `php artisan schedule:run` tiap menit. Tanpa Redis, Node, Chromium, ffmpeg, dan tanpa worker antrean yang terus hidup. Aset `public/build` sudah dibangun sebelumnya. Batas unggah PHP disetel kecil (misalnya 8 MB) untuk membuktikan audio tidak pernah melewati web.
 
-Volume: `sinora_data` (dipasang di `/data`), `mysql_data`, `models` (cache Whisper, pyannote, embedding), `ollama` (model LLM), `backups`.
+`infra/docker-compose.gpu.yml` (mesin GPU, milik B untuk image, milikmu untuk compose): `ai-api`, `ai-worker`, `redis` (hanya AI), `ollama`, dengan GPU lewat `deploy.resources.reservations.devices` driver nvidia. Volume: `ai_data` (unggahan dan checkpoint, hanya AI), `models` (cache Whisper, pyannote, embedding), `ollama` (model LLM).
 
-Jaringan internal saja; hanya `web` (8000) dan `ai-api` (8100, untuk WebSocket live) yang dipublikasikan. Di produksi, `ai-api` diletakkan di belakang reverse proxy yang sama dengan web.
+Volume web: `mysql_data`, `web_storage` (`storage/app/private`: tanda tangan dan PDF), `backups`.
+
+Publikasi port: `web` (8000) dan `ai-api` (8100). Untuk demo, `ai-api` dijangkau browser lewat tunnel HTTPS; `APP_URL` web menjadi origin CORS AI.
 
 ### C5.2 Dockerfile web (`infra/docker/web.Dockerfile`)
 
-- Base PHP 8.3 FPM + nginx (atau image serbaguna yang menggabungkan keduanya).
-- Ekstensi: `pdo_mysql`, `redis`, `gd`, `intl`, `zip`, `bcmath`, `exif`, `pcntl`.
-- **ffmpeg** (penggabungan audio dan playback), **Chromium + Node.js + puppeteer** (Browsershot untuk PDF), font untuk PDF (sesuai templat, misalnya Arial kompatibel dan font lain yang dipakai).
-- Tahap build aset: `npm ci && npm run build`.
-- Uji: `php artisan about`, render PDF contoh di dalam container.
+- Base PHP 8.3 FPM + nginx (atau image serbaguna).
+- Ekstensi: `pdo_mysql`, `gd`, `intl`, `zip`, `bcmath`, `exif`, `mbstring`, `dom`, `fileinfo` (DomPDF butuh `dom`, `mbstring`, `gd`). **Tidak ada** `redis`, `pcntl` wajib, ffmpeg, Chromium, atau Node di image akhir.
+- Tahap build aset terpisah (multi-stage): `npm ci && npm run build` di tahap Node, lalu hanya `public/build` yang disalin ke image akhir.
+- Font untuk PDF: font yang didukung DomPDF (misalnya DejaVu atau font yang di-embed sesuai templat).
+- Uji: `php artisan about`, render PDF contoh di dalam container dengan kedua fixture `notula_pdf_data`.
 
 `services/ai/Dockerfile` milik B; kamu hanya memakainya di compose.
 
-### C5.3 `.env.example`
+### C5.3 `.env.example` (`infra/env/.env.example`)
 
-Gabungan variabel B6.1 + variabel Laravel + variabel AI (`HF_HOME`, `SINORA_MODEL_DIR`, `OLLAMA_HOST=http://ollama:11434`). Beri komentar setiap variabel. Buat skrip `infra/scripts/gen-secrets.sh` untuk mengisi `APP_KEY` dan `AI_SHARED_SECRET`.
+Variabel B6.1 + variabel Laravel + variabel AI, masing-masing berkomentar:
+- Web: `APP_URL`, `AI_SERVICE_URL`, `AI_PUBLIC_URL`, `AI_SHARED_SECRET`, `AI_CALLBACK_URL`, `QUEUE_CONNECTION=database`, `CACHE_STORE=database`, `SESSION_DRIVER=database`, `SESSION_LIFETIME=30`. **Hapus** `SINORA_DATA_DIR` bersama, `AI_PUBLIC_WS_URL` (diganti `AI_PUBLIC_URL`), dan `REDIS_*` untuk web.
+- AI: `SINORA_AI_MODE`, `SINORA_AI_DATA_DIR`, `SINORA_MODEL_DIR`, `HF_HOME`, `HF_HUB_OFFLINE=1`, `OLLAMA_HOST`, `APP_URL` (origin CORS), `REDIS_URL` (hanya AI).
+- `infra/scripts/gen-secrets.sh` tetap mengisi `APP_KEY` dan `AI_SHARED_SECRET`.
 
 ### C5.4 CI (`.github/workflows/`)
 
 | Workflow | Pemicu | Langkah |
 |---|---|---|
-| `ci-web.yml` | perubahan `apps/web/**`, `contracts/**` | setup PHP + Node, `composer install`, `npm ci && npm run build`, `pint --test`, `phpstan`, `pest` dengan MySQL service |
+| `ci-web.yml` | perubahan `apps/web/**`, `contracts/**` | setup PHP (tanpa ekstensi redis) + Node untuk build aset, `composer install`, `npm ci && npm run build`, `pint --test`, `phpstan`, `pest` dengan MySQL service dan driver `database`, render PDF DomPDF dari fixture |
 | `ci-ai.yml` | perubahan `services/ai/**`, `contracts/**` | setup uv, `ruff check`, `mypy`, `pytest -m "not gpu"` |
-| `ci-contracts.yml` | perubahan `contracts/**` | `check-jsonschema` fixture terhadap skema; validasi OpenAPI (`openapi-spec-validator`) |
+| `ci-contracts.yml` | perubahan `contracts/**` | **`contracts/validate.sh`** (semua fixture 2.0, live per baris, OpenAPI) menggantikan daftar perintah lama |
+| `ci-infra.yml` | perubahan `infra/**` | shellcheck, validasi compose (`dev`, `shared-hosting-like`, GPU), uji `gen-secrets` |
 | `ci-e2e.yml` | nightly + manual | compose profil `dev` + web, jalankan Playwright |
 
-Jadikan tiga workflow pertama sebagai status check wajib di proteksi `main`.
+Jadikan `ci-web`, `ci-ai`, dan `ci-contracts` sebagai status check wajib di proteksi `main`.
 
 ### C5.5 Cadangan dan pemulihan (KNF-18)
 
-- Layanan `backup` (cron di dalam container) setiap hari 02.00: `mysqldump` + arsip `/data` (tanpa `playback` dan model) ke volume `backups`, simpan 7 harian + 4 mingguan.
+- Web: setiap hari 02.00 `mysqldump` + arsip `storage/app/private` (tanda tangan, PDF) ke `backups`, simpan 7 harian + 4 mingguan. Di shared hosting, gunakan fitur cadangan hosting atau cron `mysqldump` sesuai IS-09.
+- AI: checkpoint teks di `ai_data` ikut dicadangkan; audio tidak dicadangkan (dihapus oleh retensi).
 - `infra/scripts/restore.sh` + dokumen `docs/manual/pemulihan.md`. **Uji pemulihan** di Pekan 12 dan catat hasilnya.
 
 ### C5.6 Retensi audio (KNF-07)
 
 - `php artisan sinora:purge-recordings` (dijadwalkan harian oleh A di scheduler; kamu yang menulis perintahnya).
-- Membaca `retensi.audio_hari`. Jika bukan null: untuk rapat `final` yang terbit lebih lama dari N hari, hapus berkas di `/data/recordings/{id}` dan `/data/playback/{id}.mp3`, isi `recordings.purged_at`, catat di activity log. Transkrip dan PDF tetap disimpan.
-- Opsi `--dry-run`. Tes dengan Pest.
+- Membaca `retensi.audio_hari`. Jika bukan null: untuk rapat `final` yang terbit lebih lama dari N hari, panggil `DELETE /v1/uploads/{ai_upload_id}` lewat klien AI dari A, isi `recordings.purged_at` dan `upload_status = deleted`, catat di activity log. Transkrip dan PDF tetap disimpan. Tidak ada berkas audio di sisi web.
+- Opsi `--dry-run`. Tes dengan Pest dan `Http::fake()`.
 
 ## C6. Modul admin di Laravel (KF-19, KF-20, KNF-09)
 
@@ -196,32 +207,35 @@ Dibangun di atas layout dan komponen UI dari A (T4, Hari 3 Pekan 3). Rute di `ro
 | Halaman | Komponen | Isi |
 |---|---|---|
 | `/admin/users` | `Admin\UserIndex`, `Admin\UserForm` | Daftar, tambah (nama, NIP, jabatan, email, peran), kirim tautan aktivasi, ubah, **nonaktifkan** (bukan hapus), tolak email ganda (UC-12) |
-| `/admin/settings` | `Admin\SettingsForm` | Kunci B6.6: identitas instansi, logo (PNG/SVG maks 1 MB, tolak format lain), baris kop, penanda tangan default, retensi audio, URL dan secret webhook SIGAP; pratinjau templat (UC-13) |
-| `/admin/glossary` | `Admin\GlossaryIndex` | CRUD istilah + impor CSV (`istilah,keterangan`) + ekspor |
-| `/admin/api-tokens` | `Admin\ApiTokenIndex` | Buat token Sanctum untuk SIGAP dengan ability `minutes:read`, `meetings:write`; token hanya ditampilkan sekali; cabut token |
+| `/admin/settings` | `Admin\SettingsForm` | Kunci B6.6: identitas instansi, logo kiri (pemerintah kota) dan logo kanan (instansi) (PNG/JPEG maks 1 MB), baris kop, penanda tangan default (`notulis`), retensi audio; pratinjau templat (UC-13). Tidak ada pengaturan webhook |
+| `/admin/glossary` | `Admin\GlossaryIndex` | CRUD istilah + impor CSV (`istilah,keterangan`) + ekspor. Glosarium dipakai AI untuk koreksi istilah di tahap `clean` |
+| `/admin/api-tokens` | `Admin\ApiTokenIndex` | Buat token Sanctum dengan ability `minutes:read` untuk endpoint baca-saja (KF-17); token hanya ditampilkan sekali; cabut token |
 
 Tabel milikmu:
 - `glossary_terms`: `id`, `term` unique, `note` nullable, timestamps.
 - `app_settings`: `key` primary, `value` json, timestamps.
 
-`App\Support\Settings::get($key, $default)`: baca dari cache (invalidasi saat disimpan), jatuh ke `config('sinora.'.$key)` lalu `$default`. `Settings::set($key, $value)` untuk halaman pengaturan. Seed nilai default B6.6.
+`App\Support\Settings::get($key, $default)`: baca dari cache (driver `database`, invalidasi saat disimpan), jatuh ke `config('sinora.'.$key)` lalu `$default`. `Settings::set($key, $value)` untuk halaman pengaturan. Seed nilai default B6.6.
 
 Semua aksi admin dicatat di activity log (KNF-08). Tes Pest untuk otorisasi (non-admin ditolak), validasi, dan nonaktifkan akun.
 
 ## C7. Templat PDF notula (KF-15, BT-05)
 
-- **Pekan 2 s.d. 3:** susun rancangan templat mengikuti pedoman tata naskah dinas pemda (Permendagri Nomor 1 Tahun 2023). Konfirmasi ukuran kertas, margin, jenis dan ukuran huruf, susunan kop, dan blok tanda tangan dari lampiran pedoman. Kirim mockup ke mitra untuk divalidasi (IS-02).
-- **Isi:** kop (logo + baris kop + garis), judul NOTULA RAPAT, tabel identitas (hari/tanggal, waktu, tempat, acara, pimpinan rapat, notulis, peserta atau rujukan daftar hadir), bagian sesuai urutan B6.5 dengan topik sebagai subjudul, tindak lanjut sebagai tabel (uraian, penanggung jawab, tenggat), blok tanda tangan (notulis kiri, pimpinan kanan: jabatan, gambar tanda tangan, nama, NIP), kotak kecil QR + kode + URL verifikasi + teks "Dokumen ini dapat diverifikasi keasliannya", nomor halaman.
-- **Teknis:** Blade + CSS cetak (`@page` A4), hanya font yang terpasang di image web, tanpa aset eksternal (semua gambar data URI). Header/footer lewat opsi spatie/laravel-pdf bila perlu.
-- **Data:** buat `resources/views/pdf/_preview_data.php` yang mengembalikan `NotulaPdfData` contoh (isi dari fixture AI). Pratinjau di `/dev/pdf-preview` (rute dev disediakan A).
-- **Uji:** notula panjang (10 halaman), topik banyak, nama panjang, tanpa agenda, tanpa tindak lanjut. Pastikan teks bisa dicari dan disalin (KA-08).
+Acuan tata letak: **halaman notula SIGAP** yang dideskripsikan di `docs/mitra/2026-09-25_rapat-mitra-2.md` (bagian 5, termasuk sketsa ASCII). Tangkapan layar asli ada di Google Drive tim, tidak di-commit.
 
-## C8. Halaman verifikasi publik (UC-10, KF-16)
+- **Susunan:** kop (logo pemerintah kota kiri, baris kop, logo instansi kanan, garis) → `NOTULA RAPAT` (tebal, bergaris bawah) + nama acara (huruf besar) → **A. KEGIATAN RAPAT** (Hari / Tanggal, Waktu, Tempat, Acara / Pembahasan, Pimpinan Rapat, Peserta Rapat, Notulis; label, titik dua, isi) → **B. PELAKSANAAN KEGIATAN** (paragraf bernomor, rata kiri-kanan, indentasi gantung; lalu tindak lanjut bila ada) → blok tanda tangan kanan ("Makassar, <tanggal>", "Notulis Kegiatan,", gambar, nama tebal bergaris bawah, jabatan; pimpinan di kiri bila ada) → footer (identitas SINORA, ID dokumen, waktu cetak, QR di kanan bila `verifikasi` tidak null) dan nomor halaman.
+- Halaman notula SIGAP tidak memakai kop; PDF mandiri SINORA **memakai kop** karena berdiri sendiri. Judul "PELAKSANA" (SIGAP) vs "PELAKSANAAN" menunggu IS-11; buat mudah diganti.
+- Jangan meniru lencana "SIGAP NOTULENSI — DOKUMEN RESMI"; SINORA tidak mengklaim sebagai dokumen SIGAP.
+- **Kompatibel DomPDF:** tata letak dengan tabel, tanpa flex/grid dan tanpa CSS modern yang tidak didukung; semua gambar data URI PNG/JPEG (logo, tanda tangan, QR PNG); header/footer dengan elemen `position: fixed` DomPDF dan skrip halaman untuk nomor halaman; font yang didukung DomPDF.
+- **Data:** `NotulaPdfData` 2.0 (B6.5, `contracts/schemas/notula_pdf_data.schema.json`). Buat `resources/views/pdf/_preview_data.php` dari `contracts/fixtures/notula_pdf_data.example.json`; pratinjau di `/dev/pdf-preview`.
+- **Uji:** narasi panjang (10 halaman), nama panjang, tanpa pimpinan, tanpa tindak lanjut, `verifikasi` null (fixture minimal), dua penanda tangan. Pastikan teks bisa dicari dan disalin (KA-08). Bandingkan visual dengan sketsa dan tangkapan layar SIGAP.
+
+## C8. Halaman verifikasi publik (UC-10, KF-16), prioritas Sedang (M4)
 
 Rute di `routes/verify.php` (publik, throttle 30 permintaan per menit per IP):
 
-- `GET /v/{code}`: tampilkan acara, tanggal rapat, nama penanda tangan, dan waktu terbit dari `published_documents` (tabel milik A, tersedia akhir Pekan 3, T5). Kode tidak ditemukan → pesan "dokumen tidak terdaftar". **Tidak menampilkan isi notula atau transkrip.**
-- `POST /v/{code}/check`: unggah PDF (maks 20 MB, hanya `application/pdf`), hitung SHA-256 di server, bandingkan, tampilkan "Asli dan belum diubah" atau "Tidak cocok dengan dokumen terdaftar". Berkas unggahan tidak disimpan.
+- `GET /v/{code}`: tampilkan acara, tanggal rapat, nama penanda tangan, dan waktu terbit dari `published_documents` (tabel milik A, T5). Kode tidak ditemukan → pesan "dokumen tidak terdaftar". **Tidak menampilkan isi notula atau transkrip.**
+- `POST /v/{code}/check`: unggah PDF (maks 20 MB, hanya `application/pdf`; sesuaikan dengan batas unggah shared hosting IS-09), hitung SHA-256 di server, bandingkan, tampilkan "Asli dan belum diubah" atau "Tidak cocok dengan dokumen terdaftar". Berkas unggahan tidak disimpan.
 - Desain sederhana, ramah ponsel (pemeriksa memindai QR dari ponsel).
 - Tes Pest: kode valid, kode salah, PDF cocok, PDF diubah satu byte.
 
@@ -232,22 +246,23 @@ Rute di `routes/verify.php` (publik, throttle 30 permintaan per menit per IP):
 | Sumber | Jumlah target | Kegunaan | Aturan |
 |---|---|---|---|
 | Rapat terbuka DPR RI + laporan singkat resmi | 5 sampai 8 rapat | Recall keputusan (acuan: kesimpulan di laporan singkat), WER potongan | Data publik; simpan di drive tim, bukan di Git; catat URL dan tanggal di manifest |
-| Simulasi rapat oleh tim | 5 skenario × 20 sampai 45 menit | WER, DER, segmentasi, recall, halusinasi, kondisi ruangan | Semua peserta menandatangani formulir persetujuan |
-| Rekaman pertemuan dengan mitra (jika ada) | 1 | Logat dan kondisi nyata | Izin mitra |
+| Simulasi rapat oleh tim | 5 skenario × 20 sampai 60 menit | WER, DER, segmentasi, recall, kualitas narasi, halusinasi, kondisi ruangan | Semua peserta menandatangani formulir persetujuan |
+| Rekaman pertemuan dengan mitra | 1 sampai 2 | Logat dan kondisi nyata | Izin mitra; hanya di perangkat tim |
+| Rekaman contoh dari mitra untuk uji (IS-12) | Sesuai mitra | Gladi dan uji mitra | **Hanya di perangkat tim** |
 | Rapat internal kampus | 2 sampai 3 | Variasi | Izin peserta |
 | Rapat Brida asli | Sesuai izin (Pekan 10 dst.) | Evaluasi akhir | **Hanya di PC lokal**, tidak ke Colab, tidak ke Git, tidak ke drive publik |
 
 ### C9.2 Skenario simulasi (`eval/scenarios/`)
 
-Setiap skenario ditulis sebagai **kerangka**, bukan naskah kata per kata: peran (3 sampai 5 orang), agenda (atau sengaja tanpa agenda), daftar keputusan dan tindak lanjut yang **harus** muncul (acuan), serta "jebakan":
+Setiap skenario ditulis sebagai **kerangka**, bukan naskah kata per kata: peran (3 sampai 5 orang), agenda (atau sengaja tanpa agenda), pembukaan dan penutupan oleh pimpinan, daftar keputusan dan tindak lanjut yang **harus** muncul (acuan), serta "jebakan":
 
 1. Koordinasi verifikasi berkas inovasi daerah (IGA): angka, tanggal, istilah OPD/IGA/RKPD, pembagian tugas per OPD.
 2. Persiapan penilaian Indeks Inovasi Daerah bersama beberapa OPD: banyak pembicara, banyak tindak lanjut.
 3. Evaluasi pengembangan SIGAP: istilah teknis, **keputusan yang direvisi** di tengah rapat.
 4. Diskusi kajian dengan akademisi: diskusi panjang, **hampir tanpa keputusan** (menguji halusinasi keputusan).
-5. Rapat singkat mendadak **tanpa agenda**, gaya santai, logat Makassar kental.
+5. Rapat singkat mendadak **tanpa agenda** dan tanpa pembukaan formal, gaya santai, logat Makassar kental (menguji narasi tidak mengarang pembukaan).
 
-Jebakan yang ditanam: usulan yang ditolak, obrolan keluar topik, suara tumpang tindih, peserta terlambat, dering ponsel, jarak mikrofon berbeda. Rekam dengan dua perangkat sekaligus (laptop di tengah meja dan ponsel di ujung meja). Formulir persetujuan di `eval/consent/`.
+Jebakan yang ditanam: usulan yang ditolak, obrolan keluar topik, suara tumpang tindih, jeda hening panjang, peserta terlambat, dering ponsel, jarak mikrofon berbeda. Rekam dengan dua perangkat sekaligus (laptop di tengah meja dan ponsel di ujung meja). Formulir persetujuan di `eval/consent/`.
 
 ### C9.3 Anotasi (`eval/annotations/<rec_id>/`, hanya teks yang di-commit)
 
@@ -257,36 +272,40 @@ Jebakan yang ditanam: usulan yang ditolak, obrolan keluar topik, suara tumpang t
 | `transcript_excerpt.json` | `{ "start_ms", "end_ms", "text" }` transkripsi manual 10 menit per rekaman | Audacity / editor teks |
 | `diarization.rttm` | acuan siapa bicara kapan | Label track Audacity → skrip konversi `eval/scripts/labels_to_rttm.py` |
 | `topics_ref.json` | batas topik acuan `[{ "start_ms", "end_ms", "title" }]` | Label track Audacity |
-| `reference_notula.json` | `{ "items": [{ "id", "section", "text" }] }` hanya keputusan, tindak lanjut, dan usulan penting | Dari kerangka skenario atau laporan singkat DPR |
+| `reference_notula.json` | `{ "items": [{ "id", "section", "text" }], "narrative": ["..."] }` keputusan, tindak lanjut, usulan penting, dan narasi jalannya rapat acuan | Dari kerangka skenario atau laporan singkat DPR |
 
-Pisahkan **dev** (untuk menyetel prompt) dan **test** (hanya untuk laporan akhir, tidak dipakai menyetel).
+Pisahkan **dev** (untuk menyetel prompt) dan **test** (hanya untuk laporan akhir, tidak dipakai menyetel). Anotasi dari rekaman mitra atau rapat Brida asli **tidak di-commit** karena repo publik; simpan di drive tim. Yang di-commit hanya anotasi data publik dan simulasi tim yang pesertanya setuju.
 
 ### C9.4 Metrik (`eval/scripts/metrics/`)
 
 | Metrik | Cara | Target (KNF) |
 |---|---|---|
-| WER | `jiwer` pada potongan 10 menit; normalisasi huruf kecil, tanda baca, spasi | ≤ 20% (KNF-19) |
+| WER dan CER | `jiwer` pada potongan 10 menit; normalisasi huruf kecil, tanda baca, spasi | WER ≤ 20% (KNF-19) |
 | DER | `pyannote.metrics`, collar 0,25 detik | Dilaporkan (tambahan) |
 | Segmentasi | Pk dan WindowDiff (`nltk.metrics.segmentation`) pada urutan kalimat | Dilaporkan, dengan vs tanpa agenda |
 | Recall keputusan dan tindak lanjut | Cocokkan butir hasil ke acuan: kandidat otomatis (kemiripan embedding ≥ 0,75) lalu **dikonfirmasi manual** di lembar CSV | ≥ 80% (KNF-20) |
-| Bukti | % butir final dengan bukti valid atau terkonfirmasi | 100% (KNF-21) |
-| Halusinasi | % butir tanpa dukungan di transkrip (periksa manual sampel) + % butir `flagged` | Dilaporkan |
-| Penilaian manusia | Rubrik 1 sampai 5: ketepatan isi, kelengkapan, kebakuan bahasa; minimal 3 penilai | ≥ 4/5 (KNF-22) |
+| Bukti | % paragraf dan butir final dengan bukti valid atau terkonfirmasi | 100% (KNF-21) |
+| Kualitas narasi | Otomatis: urutan kronologis, cakupan segmen, % paragraf bertanda, kandidat fakta baru (angka/nama di luar bukti). Manual: rubrik 1 sampai 5 untuk ketepatan, kelengkapan, kebakuan, dan kesesuaian pola pembukaan–pembahasan–tanya jawab–tindak lanjut–penutupan | ≥ 4/5 (KNF-22) |
+| Halusinasi | % paragraf/butir tanpa dukungan di transkrip (periksa manual sampel) + halusinasi ASR pada hening | Dilaporkan |
 | Kinerja | `timings_ms` + waktu total per 60 menit audio + puncak VRAM | ≤ 20 menit (KNF-13) |
 
 Skrip `eval/scripts/report.py` menghasilkan `eval/results/<tanggal>_<config>.md` berisi tabel dan grafik.
 
-### C9.5 Benchmark model (ADR-002)
+### C9.5 Benchmark model (finalisasi ADR-002)
+
+ADR-002 berstatus diusulkan dari uji asap B. Tugasmu memfinalkannya dengan data berlabel.
 
 | Tahap | Pekan | Kandidat | Data | Metrik |
 |---|---|---|---|---|
-| STT | 3 s.d. 4 | faster-whisper large-v3 vs large-v3-turbo (int8_float16) | potongan 10 menit, dev | WER, faktor real-time, VRAM |
-| Diarisasi | 4 | pyannote versi terbaru, dengan/ tanpa batas jumlah pembicara | simulasi | DER |
-| LLM | 5 s.d. 6 (setelah T8) | Qwen3.5-9B, Gemma 4 12B, SEA-LION v4 8B (Q4) | **transkrip acuan** (supaya kualitas LLM terisolasi dari STT) lewat `sinora-ai stage extract` | recall, % JSON valid, % flagged, halusinasi, waktu |
+| ASR | 3 s.d. 4 | faster-whisper + large-v3-turbo (default) vs Qwen3-ASR-1.7B (penantang), keduanya diarize-then-transcribe tanpa konteks | potongan 10 menit, dev | WER, CER, faktor real-time, VRAM. **Aturan ganti:** penantang menang jika WER ≥ 10% relatif lebih rendah dan waktu ≤ 1,5 kali default |
+| Opsi ASR | 4 dan M4 | `hotwords` faster-whisper; `short_segments: merge` dengan filter halusinasi | dev | WER, % istilah glosarium benar, sisipan |
+| Diarisasi | 4 | pyannote community-1, dengan/tanpa batas jumlah pembicara | simulasi | DER |
+| LLM | 5 s.d. 6 (setelah T8) | Qwen3.5-9B Q4 (default), Gemma 4 12B, SEA-LION v4 8B | **transkrip acuan** (supaya kualitas LLM terisolasi dari ASR) lewat `sinora-ai stage extract` dan `stage compose` | recall, % JSON valid, % bertanda, kualitas narasi, halusinasi, waktu |
+| ASR live | M4 | faster-whisper small vs Qwen3-ASR-0.6B | potongan 10 menit | WER, jeda (KNF-12) |
 
-- STT dan diarisasi bisa langsung dijalankan dengan skrip milikmu sendiri memakai pustaka yang sama (tidak perlu menunggu pipeline B).
+- ASR dan diarisasi bisa langsung dijalankan dengan skrip milikmu sendiri memakai pustaka yang sama (tidak perlu menunggu pipeline B).
 - Data publik boleh diuji di GPU Kaggle/Colab. Data lokal di PC RTX 3060 sesuai `gpu-schedule`.
-- Hasil: `docs/adr/ADR-002-pemilihan-model.md` (tabel, rekomendasi, alasan). Diputuskan bersama B di rapat mingguan Pekan 6.
+- Hasil: tambahkan bagian hasil benchmark ke `docs/adr/ADR-002-pemilihan-model.md` (tanpa mengubah "Data awal"), ubah status menjadi Diterima. Diputuskan bersama B di rapat mingguan Pekan 6.
 
 ### C9.6 Evaluasi akhir (Pekan 12 s.d. 13)
 
@@ -294,75 +313,92 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 
 ## C10. QA
 
-- **E2E Playwright (`e2e/`)** mulai Pekan 7 terhadap compose profil `dev` (AI mock): login, buat rapat, unggah audio fixture, tunggu draf, klik butir (grounding tersorot), konfirmasi butir bertanda, tanda tangan dua peran, terbit, buka `/v/{code}`, cek PDF.
-- **Uji kinerja (KNF-11, KNF-15):** `k6` atau Locust, 10 pengguna bersamaan membuka dasbor dan editor saat worker memproses; 95% ≤ 2 detik di LAN.
-- **Uji kegunaan (KNF-24, KNF-25):** Pekan 12, minimal 5 peserta non-tim (idealnya staf mitra), tugas: buat rapat → unggah → periksa → ajukan tanda tangan, setelah membaca panduan singkat 1 halaman. Target 80% berhasil tanpa bantuan. Catat waktu dan kendala.
+- **E2E Playwright (`e2e/`)** mulai Pekan 7 terhadap compose profil `dev` (AI mock): login, buat rapat, unggah audio fixture langsung ke mock AI, tunggu draf, klik paragraf (grounding tersorot), konfirmasi paragraf bertanda, Salin Teks (periksa isi clipboard), tanda tangan notulis, terbit, buka PDF. Verifikasi `/v/{code}` setelah QR aktif (M4).
+- **Uji profil `shared-hosting-like`** setiap Hari Integrasi: alur Wajib berjalan tanpa Redis, Node, Chromium, dan ffmpeg; antrean lewat cron.
+- **Gladi uji mitra (M3, Pekan 8)** bersama A dan B:
+  1. Unggah rekaman 60 menit lewat jaringan setara kantor ke AI (tunnel HTTPS), catat waktu unggah.
+  2. Proses selesai ≤ 20 menit (KNF-13); catat `timings_ms`.
+  3. Sunting narasi, Salin Teks, ekspor PDF.
+  4. **Uji tempel:** kirim contoh teks hasil Salin Teks ke mitra; minta mitra menempelkannya ke kolom "Catatan Notulensi / Jalannya Rapat" di SIGAP dan mengirim balik PDF hasil ekspornya. Periksa format nomor dan baris baru; catat hasil di IS-14 dan sesuaikan formatter bila perlu. Tim tidak membutuhkan akses SIGAP.
+- **Uji mitra dengan rekaman contoh (M5):** mitra membawa rekaman contoh (IS-12). Skenario demo: unggah → proses → tinjau narasi → sunting → Salin Teks → PDF, dan **berakhir dengan mitra menempelkan hasil ke SIGAP di perangkatnya sendiri**. Siapkan rekaman cadangan yang sudah diproses.
+- **Uji kinerja (KNF-11, KNF-15):** `k6` atau Locust, 10 pengguna bersamaan membuka dasbor dan editor saat pemrosesan berjalan; 95% ≤ 2 detik.
+- **Uji kegunaan (KNF-24, KNF-25):** Pekan 12, minimal 5 peserta non-tim (idealnya staf mitra), tugas: buat rapat → unggah → periksa narasi → salin → ekspor PDF, setelah membaca panduan singkat 1 halaman. Target 80% berhasil tanpa bantuan.
 - **UAT bersama mitra (Pekan 12 s.d. 13):** lembar skenario per UC, hasil lulus/gagal, temuan menjadi issue berlabel `mitra`.
-- **Uji pemulihan cadangan** (C5.5) dan **uji offline** (internet diputus, pipeline tetap jalan).
+- **Uji pemulihan cadangan** (C5.5) dan **uji offline** (internet diputus, web dan AI lokal tetap jalan).
 
 ## C11. Dokumentasi
 
 | Dokumen | Pekan | Isi | Kontributor |
 |---|---|---|---|
-| `docs/sdd/` (SDD) | 3 s.d. 4 | Arsitektur, desain DB (dari A), desain AI (dari B), infra (kamu), keputusan | Kamu koordinator |
-| `docs/adr/` | berjalan | ADR-001 stack, ADR-002 model, ADR-003 basis data, ADR-004 transkrip live | Semua |
+| `docs/sdd/` (SDD) | 3 s.d. 4 | Arsitektur (web shared hosting + AI GPU), desain DB (dari A), desain AI (dari B), infra (kamu), keputusan | Kamu koordinator |
+| `docs/adr/` | berjalan | ADR-001 stack, ADR-002 model (finalisasi benchmark), ADR-003 deploy shared hosting, ADR-004 basis data, ADR-005 transkrip live | Semua |
+| `docs/mitra/` | berjalan | Catatan rapat mitra (tanpa tangkapan layar dan transkrip, karena repo publik) | Semua |
+| `docs/integrasi-sigap.md` | berjalan | Opsi integrasi SIGAP | A, B, kamu |
+| `docs/srs/` | Pekan 3 | **Buat ulang `.docx` ke versi 0.4** dari revisi di `SRS_SINORA_v0.3.md` dan `kebutuhan.md`, lalu ganti nama berkas `.md` ke `v0.4` dan perbarui rujukannya | Kamu |
 | `docs/api/` | 13 | Keluaran Scribe dari A + contoh integrasi SIGAP | A, kamu |
-| `docs/manual/panduan_pengguna.md` | 12 s.d. 14 | Per peran, dengan tangkapan layar | Kamu |
-| `docs/manual/instalasi.md` | 11 s.d. 13 | Instalasi di server Brida, GPU, compose, cadangan | Kamu, B |
-| Video tutorial | 14 | 5 sampai 7 menit, alur notulis dan pimpinan | Kamu |
-| SRS | berjalan | Perbarui ke versi final bila ada perubahan kebutuhan | Kamu |
+| `docs/manual/panduan_pengguna.md` | 12 s.d. 14 | Per peran, dengan tangkapan layar SINORA (bukan SIGAP) | Kamu |
+| `docs/manual/instalasi.md` | 11 s.d. 13 | Instalasi web di shared hosting, layanan AI di mesin GPU, tunnel, cadangan | Kamu, B |
+| Video tutorial | 14 | 5 sampai 7 menit, alur notulis (unggah → narasi → salin → PDF) | Kamu |
 
 ## C12. Rencana kerja per pekan
 
 ### M0 · Pekan 2 (25 Sep s.d. 1 Okt)
-> Repo, CODEOWNERS, template, label, dan milestone sudah dibuat oleh @Ikrar06, begitu juga `CLAUDE.md`, `README.md`, `.gitignore`, dan `.editorconfig` dari starter kit. Orang C mulai dari compose dan CI.
+> Repo, CODEOWNERS, template, label, dan milestone sudah dibuat oleh @Ikrar06, begitu juga `CLAUDE.md`, `README.md`, `.gitignore`, dan `.editorconfig` dari starter kit. Compose profil `dev` awal (mysql, redis, ai-mock) sudah digabung (PR #2); tugas di bawah menyesuaikannya dengan kontrak 2.0.
 - [x] **Hari 1 pagi:** repo, CODEOWNERS, template, label, milestone (C3), oleh @Ikrar06.
 - [ ] Proteksi `main` dan board GitHub Projects (C3), diatur manual oleh pemilik repo.
 - [x] `CLAUDE.md`, `README.md`, `.gitignore`, `.editorconfig` (C4), dari starter kit.
-- [ ] Pimpin rapat kontrak (T2) dan catat hasilnya di `docs/adr/ADR-001`.
-- [ ] Compose profil `dev` + `.env.example` + `ci-contracts.yml`, `ci-web.yml`, `ci-ai.yml` (awal).
-- [ ] Kirim daftar pertanyaan IS-01 s.d. IS-08 ke mitra; minta izin rekaman.
-- **Selesai jika:** A dan B bisa clone, menjalankan compose `dev`, dan CI berjalan.
+- [ ] Review kontrak 2.0 (PR `contract-change`) dan catat pengesahannya.
+- [ ] **Perbarui `infra/env/.env.example` (C5.3):** hapus `SINORA_DATA_DIR` bersama; ganti `AI_PUBLIC_WS_URL` dengan `AI_PUBLIC_URL`; pastikan `APP_URL` ada dan dipakai sebagai origin CORS AI; set `QUEUE_CONNECTION=database`, `CACHE_STORE=database`, `SESSION_DRIVER=database`; hapus `REDIS_*` dari bagian web; tambah `SINORA_AI_DATA_DIR` untuk AI; perbarui `gen-secrets.sh` bila perlu.
+- [ ] **Compose (C5.1):** profil `dev` tanpa Redis untuk web dan tanpa volume bersama (mysql + ai-mock); profil baru `shared-hosting-like` (web PHP tanpa Redis/Node/Chromium/ffmpeg, mysql, cron `schedule:run`, batas unggah PHP kecil).
+- [ ] **CI sesuai kontrak 2.0 (C5.4):** `ci-contracts.yml` menjalankan `contracts/validate.sh`; `ci-web.yml` tanpa ekstensi redis dan dengan driver `database`; `ci-infra.yml` memvalidasi profil baru.
+- [ ] **Perbarui `.claude/rules/`:** `web.md` (hapus helper `DataPath`/`SINORA_DATA_DIR`/`/data`; klien AI di `app/Domain/Notulensi/Ai/`; kompatibel shared hosting: tanpa Redis, Node, Chromium, ffmpeg di server; PDF dengan DomPDF), `ai.md` (checkpoint di `SINORA_AI_DATA_DIR`, tanpa konteks antar-potongan, glosarium di tahap `clean`, narasi dengan bukti), dan `platform.md` (profil `shared-hosting-like`, tunnel HTTPS untuk AI).
+- [ ] Tambah label `kf:KF-24`.
+- [ ] Kirim daftar pertanyaan IS-01 s.d. IS-14 ke mitra (prioritas IS-09, IS-12, IS-14); minta izin rekaman.
+- **Selesai jika:** A dan B bisa clone, menjalankan compose `dev` dengan mock AI 2.0, profil `shared-hosting-like` bisa dinyalakan, dan CI kontrak memakai `validate.sh`.
 
 ### M1 · Pekan 3 (2 s.d. 8 Okt)
-- [ ] `web.Dockerfile` (ffmpeg, Chromium) + compose profil `full` + GPU override (pakai Dockerfile AI dari B).
+- [ ] `web.Dockerfile` tanpa Chromium, Node runtime, dan ffmpeg + compose GPU untuk AI (pakai Dockerfile AI dari B).
+- [ ] Buat ulang SRS `.docx` versi 0.4 (C11).
 - [ ] Manifest data, skrip unduh data publik, formulir persetujuan, kerangka 5 skenario.
-- [ ] Mockup templat PDF → validasi mitra.
+- [ ] Mockup templat PDF DomPDF meniru halaman notula SIGAP (C7) → validasi mitra (IS-02, IS-11).
 - [ ] Setelah T4 (Hari 3): mulai modul admin (pengguna).
 - [ ] Mulai SDD.
 
 ### M1 · Pekan 4 (9 s.d. 15 Okt)
-- [ ] Rekam simulasi skenario 1 sampai 3; anotasi transkrip 10 menit, RTTM, topik, notula acuan.
-- [ ] Benchmark STT (WER, RTF, VRAM) dan diarisasi awal.
+- [ ] Rekam simulasi skenario 1 sampai 3; anotasi transkrip 10 menit, RTTM, topik, notula dan narasi acuan.
+- [ ] Benchmark ASR (whisper turbo vs Qwen3-ASR-1.7B: WER, CER, RTF, VRAM) dan diarisasi community-1.
 - [ ] `Settings` + `GlossaryTerm` + halaman pengaturan dan glosarium.
 - [ ] SDD selesai (target jadwal SRS pekan 3 s.d. 4).
 
 ### M1 · Pekan 5 (16 s.d. 22 Okt)
-- [ ] Rekam skenario 4 dan 5; lengkapi anotasi.
-- [ ] Templat PDF v0 lengkap dengan data pratinjau.
-- [ ] Halaman verifikasi `/v/{code}` (setelah T5).
-- [ ] Skrip metrik WER, DER, Pk/WindowDiff, recall + `report.py`.
+- [ ] Rekam skenario 4 dan 5 (termasuk satu rekaman 60 menit untuk gladi); lengkapi anotasi.
+- [ ] Templat PDF DomPDF v0 lengkap dengan data pratinjau; serahkan ke A (T6).
+- [ ] Skrip metrik WER/CER, DER, Pk/WindowDiff, recall, kualitas narasi + `report.py`.
 
 ### M2 · Pekan 6 (23 s.d. 29 Okt)
-- [ ] Benchmark LLM dengan `sinora-ai stage extract` (T8) → **ADR-002** dan keputusan bersama B (T9).
-- [ ] Serahkan templat PDF v0 ke A (T6). Halaman token API.
-- [ ] Hari Integrasi: jalankan profil `full` di PC GPU.
+- [ ] Benchmark LLM dengan `sinora-ai stage extract` dan `stage compose` (T8) → finalisasi **ADR-002** bersama B (T9).
+- [ ] Halaman token API (ability `minutes:read`).
+- [ ] Hari Integrasi: jalankan web di profil `shared-hosting-like` terhadap AI di PC GPU lewat tunnel.
 
 ### M2 · Pekan 7 (30 Okt s.d. 5 Nov)
 - [ ] E2E Playwright skenario utama; `ci-e2e.yml`.
-- [ ] Perintah retensi audio (C5.6) + layanan `backup`.
+- [ ] Perintah retensi audio lewat `DELETE /v1/uploads/{id}` (C5.6) + cadangan.
+- [ ] Skenario dan daftar cek gladi uji mitra; contoh teks untuk uji tempel.
 
-### M3 · Pekan 8 (6 s.d. 12 Nov): MVP
+### M3 · Pekan 8 (6 s.d. 12 Nov): MVP + gladi uji mitra
+- [ ] Pimpin gladi uji mitra (C10): rekaman 60 menit, ≤ 20 menit, sunting, salin, PDF, dan **uji tempel** ke SIGAP oleh mitra (IS-14).
 - [ ] Skenario demo MVP, data demo, rekaman cadangan, daftar cek demo.
 - [ ] Laporan evaluasi awal pada split dev untuk dibawa ke demo.
 
 ### M4 · Pekan 9 s.d. 11 (13 Nov s.d. 3 Des)
+- [ ] Halaman verifikasi `/v/{code}` (KF-16, Sedang) setelah T5.
 - [ ] Evaluasi berkala setiap kali B merilis perubahan pipeline (hasil ke `eval/results/`).
-- [ ] Evaluasi dengan vs tanpa agenda (KF-22) dan dampak glosarium (KF-13).
+- [ ] Evaluasi dengan vs tanpa agenda (KF-22), koreksi glosarium (KF-13), `hotwords`, dan `short_segments: merge`.
 - [ ] Uji kinerja (KNF-11, KNF-13, KNF-15).
-- [ ] Panduan instalasi; siapkan protokol uji kegunaan dan skenario UAT.
+- [ ] Panduan instalasi (shared hosting + mesin GPU); siapkan protokol uji kegunaan, skenario UAT, dan skenario uji mitra.
 
 ### M5 · Pekan 12 s.d. 13 (4 s.d. 17 Des)
+- [ ] Uji mitra dengan rekaman contoh; demo berakhir dengan mitra menempelkan hasil ke SIGAP di perangkatnya sendiri.
 - [ ] Uji kegunaan, UAT mitra, uji pemulihan cadangan, uji offline.
 - [ ] Evaluasi akhir pada split test + laporan evaluasi.
 - [ ] Integrasikan dokumentasi API dari A (T11).
@@ -378,10 +414,12 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 | Layout + model User | A | Hari 3 Pekan 3 (T4) | Infra, data, templat PDF |
 | `published_documents` | A | Akhir Pekan 3 (T5) | Templat PDF |
 | Dockerfile AI | B | Pekan 3 | Compose dengan image mock |
-| CLI STT + diarisasi | B | Pekan 4 | Skrip benchmark sendiri dengan faster-whisper dan pyannote |
-| Modul ekstraksi (CLI lengkap) | B | Akhir Pekan 5 (T8) | Anotasi, benchmark STT/diarisasi |
+| CLI diarisasi + ASR | B | Pekan 4 | Skrip benchmark sendiri dengan faster-whisper, Qwen3-ASR, dan pyannote |
+| Modul ekstraksi dan narasi (CLI lengkap) | B | Akhir Pekan 5 (T8) | Anotasi, benchmark ASR/diarisasi |
+| Klien AI untuk retensi | A | Pekan 7 | Tes dengan `Http::fake()` |
 | Scribe | A | Pekan 13 (T11) | Panduan pengguna |
 | GPU | B | Pekan 3 s.d. 6 (T12) | Kaggle/Colab untuk data publik |
+| Spesifikasi shared hosting (IS-09), rekaman contoh (IS-12), uji tempel (IS-14) | Mitra | Sebelum Pekan 8 | Profil `shared-hosting-like` dengan asumsi konservatif; rekaman simulasi |
 | Izin rekaman Brida | Mitra | Tidak pasti | Data pengganti; evaluasi tetap berjalan |
 
 ## C14. Prompt Claude Code yang disarankan
@@ -390,24 +428,23 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 ```
 /mulai-tugas <nomor issue atau kutip poin checklist dari ROLE_C_PLATFORM.md>
 ```
-Jika skill belum tersedia, tulis: "Baca bagian terkait di docs/roles/ROLE_C_PLATFORM.md, buat branch, susun rencana, lalu tunggu persetujuan saya." 
+Jika skill belum tersedia, tulis: "Baca bagian terkait di docs/roles/ROLE_C_PLATFORM.md, buat branch, susun rencana, lalu tunggu persetujuan saya."
 
 **Contoh tugas M0:**
 ```
-Buat infra/docker-compose.yml dengan profil dev (mysql, redis, ai-mock) dan full (web, web-queue,
-web-scheduler, mysql, redis, ai-api, ai-worker, ollama, backup) sesuai C5.1 dan B6.1, override GPU
-di infra/docker-compose.gpu.yml, serta infra/env/.env.example berkomentar. Tambahkan workflow
-ci-contracts.yml yang memvalidasi contracts/fixtures/ai_result.example.json dengan check-jsonschema.
-Branch plat/compose-ci, lalu buka PR.
+Sesuaikan infra dengan kontrak 2.0 sesuai C5 dan C12 M0: perbarui infra/env/.env.example (hapus
+SINORA_DATA_DIR bersama, AI_PUBLIC_WS_URL → AI_PUBLIC_URL, APP_URL sebagai origin CORS, driver database
+untuk queue/cache/session, REDIS_* hanya untuk AI), ubah profil dev menjadi mysql + ai-mock tanpa volume
+bersama, tambah profil shared-hosting-like (PHP tanpa redis/node/chromium/ffmpeg, cron schedule:run),
+dan ubah ci-contracts.yml agar menjalankan contracts/validate.sh. Branch plat/infra-kontrak-2, lalu buka PR.
 ```
 
 **Contoh tugas Pekan 5:**
 ```
-Buat eval/scripts/metrics/wer.py (jiwer, normalisasi C9.4), der.py (pyannote.metrics collar 0.25),
-seg.py (Pk dan WindowDiff), items.py (kandidat pencocokan embedding ≥ 0.75 lalu keluarkan CSV untuk
-konfirmasi manual), dan report.py yang membuat eval/results/<tanggal>_<config>.md.
-Input: hasil sinora-ai run dan anotasi di eval/annotations/. Tulis pytest untuk tiap metrik
-dengan data sintetis.
+Buat templat resources/views/pdf/notula.blade.php yang meniru halaman notula SIGAP sesuai C7 dan
+docs/mitra/2026-09-25_rapat-mitra-2.md bagian 5: kompatibel DomPDF (tabel, tanpa flex/grid, gambar
+data URI, QR PNG), memakai NotulaPdfData 2.0. Uji render dengan contracts/fixtures/notula_pdf_data.example.json
+dan notula_pdf_data.minimal.example.json, pastikan teks bisa dicari. Branch plat/pdf-template-dompdf.
 ```
 
 ---
@@ -418,24 +455,26 @@ dengan data sintetis.
 
 ### B1. Ringkasan proyek
 
-SINORA (Sistem Notulensi Rapat Otomatis) adalah aplikasi web untuk Brida Kota Makassar yang mengubah rekaman rapat luring menjadi notula dinas bertanda tangan. Alurnya: notulis membuat rapat, merekam (atau mengunggah rekaman), AI lokal mentranskripsi, melakukan diarisasi, menyusun draf notula terstruktur yang setiap butirnya tertaut ke segmen transkrip sumber, lalu notulis meninjau, pimpinan rapat menandatangani, dan sistem menerbitkan PDF dengan kode QR verifikasi.
+SINORA (Sistem Notulensi Rapat Otomatis) adalah aplikasi web untuk Brida Kota Makassar yang mengubah rekaman rapat luring menjadi notula dinas bertanda tangan. Alurnya: notulis membuat rapat, mengunggah (atau merekam) audio langsung ke layanan AI, AI lokal melakukan diarisasi lalu transkripsi, dan menyusun **narasi Jalannya Rapat** bernomor kronologis yang setiap paragrafnya tertaut ke segmen transkrip sumber, beserta rincian terstruktur. Notulis meninjau dan menyunting, lalu **menyalin teks** ke kolom "Catatan Notulensi / Jalannya Rapat" di SIGAP atau **mengekspor PDF mandiri** bertanda tangan notulis (pimpinan opsional).
 
-Acuan utama: `docs/srs/SRS_SINORA_v0.3_draf.docx` (kebutuhan KF-01 s.d. KF-23 dan KNF-01 s.d. KNF-29). Setiap tugas di panduan ini merujuk ID kebutuhan tersebut.
+Lingkup (rapat mitra 2, 25 September 2026): SIGAP sudah menangani info rapat, undangan, daftar hadir, dokumentasi, dan PDF gabungan. **SINORA hanya mengisi kolom jalannya rapat**; undangan, daftar hadir, dan dokumentasi tidak dibangun di SINORA. Web berjalan di shared hosting (ADR-003) dan layanan AI di mesin GPU terpisah lewat HTTPS. Lihat `docs/mitra/2026-09-25_rapat-mitra-2.md`.
+
+Acuan utama: `docs/srs/SRS_SINORA_v0.3_draf.docx` dengan revisi 0.4 di `docs/srs/SRS_SINORA_v0.3.md` dan `docs/srs/kebutuhan.md` (kebutuhan KF-01 s.d. KF-24 dan KNF-01 s.d. KNF-29; KF-18 ditunda). Setiap tugas di panduan ini merujuk ID kebutuhan tersebut.
 
 Prinsip yang tidak boleh dilanggar:
 
 1. **Tidak ada layanan AI pihak ketiga.** Audio, transkrip, dan notula hanya diproses di server sendiri (BT-02, KNF-01). Termasuk: jangan pakai Web Speech API browser.
-2. **Setiap butir notula wajib punya bukti** (segmen + kutipan) atau ditandai untuk dikonfirmasi notulis (KF-11, KNF-21).
-3. **AI hanya menyusun draf; manusia memutuskan.** Notula tidak bisa diajukan tanda tangan selama ada butir bertanda yang belum dikonfirmasi.
+2. **Setiap paragraf narasi dan butir notula wajib punya bukti** (segmen + kutipan persis) atau ditandai untuk dikonfirmasi notulis (KF-11, KNF-21). Tidak ada fakta baru di luar transkrip.
+3. **AI hanya menyusun draf; manusia memutuskan.** Notula tidak bisa disalin sebagai final, ditandatangani, atau diekspor selama ada paragraf atau butir bertanda yang belum dikonfirmasi.
 4. **Data rapat asli Brida tidak boleh keluar dari perangkat tim** (tidak ke Colab, tidak ke Git, tidak ke cloud).
 
 ### B2. Tim dan kepemilikan
 
 | Kode | Peran | Fokus | GitHub |
 |---|---|---|---|
-| **A** | Web Engineer | Aplikasi Laravel: autentikasi, rapat, perekaman, editor, tanda tangan, PDF, API publik | @Deryl7 |
-| **B** | AI Engineer | Layanan AI Python: transkripsi, diarisasi, segmentasi topik, ekstraksi, validasi sumber, transkrip live | @Ikrar06 |
-| **C** | Platform, Data, dan QA Engineer | Repo, Docker, CI, dataset dan evaluasi, templat PDF, halaman verifikasi, modul admin, dokumentasi, UAT | @Yanxe01 |
+| **A** | Web Engineer | Aplikasi Laravel: autentikasi, rapat, unggah dan perekaman ke AI, editor Jalannya Rapat, salin teks, tanda tangan, PDF DomPDF, API baca-saja | @Deryl7 |
+| **B** | AI Engineer | Layanan AI Python: unggah dan playback audio, diarisasi, transkripsi, segmentasi topik, ekstraksi, narasi, validasi sumber, transkrip live | @Ikrar06 |
+| **C** | Platform, Data, dan QA Engineer | Repo, lingkungan dev dan mirip shared hosting, CI, dataset dan evaluasi, templat PDF, halaman verifikasi, modul admin, dokumentasi, gladi dan UAT | @Yanxe01 |
 
 Kepemilikan path (dipaksakan lewat `.github/CODEOWNERS`):
 
@@ -447,7 +486,7 @@ Kepemilikan path (dipaksakan lewat `.github/CODEOWNERS`):
 | `apps/web/app/Livewire/Admin/**`, `apps/web/resources/views/livewire/admin/**` | C | Modul admin (UC-12, UC-13) |
 | `apps/web/app/Models/GlossaryTerm.php`, `apps/web/app/Models/AppSetting.php`, `apps/web/app/Support/Settings.php` | C | Glosarium dan pengaturan |
 | `apps/web/database/migrations/*glossary*`, `*app_settings*` | C | Migrasi milik C |
-| `apps/web/app/Console/Commands/PurgeRecordings.php` | C | Retensi audio (KNF-07) |
+| `apps/web/app/Console/Commands/PurgeRecordings.php` | C | Retensi audio (KNF-07) lewat `DELETE /v1/uploads/{id}` |
 | `apps/web/routes/admin.php`, `apps/web/routes/verify.php` | C | Didaftarkan sekali oleh A di `bootstrap/app.php` |
 | `e2e/**` | C | Tes end-to-end Playwright |
 | `services/ai/**` | B | Termasuk `services/ai/Dockerfile` |
@@ -476,46 +515,55 @@ sinora/
 ├── services/
 │   └── ai/                    # Python FastAPI + worker (B)
 ├── contracts/                 # kontrak antarkomponen (A + B), sumber kebenaran
-│   ├── README.md, CHANGELOG.md
+│   ├── README.md, CHANGELOG.md, validate.sh
 │   ├── openapi/ai-service.yaml
-│   ├── schemas/               # ai_job_request, ai_job_status, ai_result, live_messages, notula_pdf_data
+│   ├── schemas/               # ai_job_request, ai_job_status, ai_result, ai_token_claims, upload_*, live_messages, notula_pdf_data
 │   └── fixtures/              # contoh valid tiap skema (+ sample_meeting_30s.wav, dibuat B)
 ├── eval/                      # dataset, anotasi, skrip evaluasi (C)
 ├── e2e/                       # tes end-to-end Playwright (C)
-├── infra/                     # docker compose, env contoh, backup (C)
-│   ├── docker-compose.yml
-│   ├── docker-compose.gpu.yml
-│   ├── docker/web.Dockerfile
+├── infra/                     # compose dev, lingkungan mirip shared hosting, env contoh, backup (C)
+│   ├── docker-compose.yml     # profil dev dan shared-hosting-like (tanpa volume bersama)
+│   ├── docker-compose.gpu.yml # layanan AI di mesin GPU
+│   ├── docker/                # web.Dockerfile (PHP + ekstensi, tanpa Chromium/Node/ffmpeg)
 │   ├── env/.env.example
 │   └── scripts/
 └── docs/                      # SRS, SDD, ADR, panduan pengguna (C koordinator)
     ├── srs/                   # SRS .docx (resmi), SRS .md (untuk Claude Code), kebutuhan.md (indeks)
     ├── sdd/
-    ├── adr/
+    ├── adr/                   # ADR-001 stack, ADR-002 model, ADR-003 shared hosting
+    ├── mitra/                 # catatan rapat mitra (tanpa tangkapan layar dan transkrip)
+    ├── integrasi-sigap.md     # opsi integrasi ke SIGAP
     ├── roles/                 # tiga panduan ini + README cara kerja + templat CLAUDE.local.md
     └── manual/
 ```
 
-### B4. Stack dan versi (keputusan awal, dicatat di `docs/adr/`)
+### B4. Stack dan versi (ADR-001, diperbarui ADR-002 dan ADR-003)
 
 | Area | Pilihan | Alasan singkat |
 |---|---|---|
-| Web | PHP 8.3+, Laravel versi stabil terbaru, Livewire 3 + Alpine.js, Tailwind | Selaras dengan SIGAP (Laravel) dan mudah dipelihara tim teknis Brida (BT-01) |
+| Web | PHP 8.3+, Laravel versi stabil terbaru, Livewire 3 + Alpine.js, Tailwind (aset Vite dibangun sebelum rilis) | Selaras dengan SIGAP (Laravel) dan bisa dipasang di shared hosting (BT-01, ADR-003) |
+| Target deploy web | Shared hosting: PHP + MySQL, cron `schedule:run` tiap menit. **Tanpa** Node, Chromium, ffmpeg, Redis, Docker, atau GPU di host web | Infrastruktur mitra (rapat mitra 2, IS-09) |
 | Basis data | MySQL 8 | Umum dipakai aplikasi Laravel pemda; dapat diganti PostgreSQL bila SIGAP memakai PostgreSQL (IS-03) |
-| Antrean | Redis (Laravel Queue di sisi web, RQ di sisi AI) | Sederhana, satu Redis untuk keduanya dengan nama antrean berbeda |
-| PDF | `spatie/laravel-pdf` (driver Browsershot/Chromium) | Teks PDF dapat dicari (KA-08) |
-| QR | `chillerlan/php-qrcode` (keluaran SVG) | Ringan, tanpa layanan eksternal |
-| Tanda tangan | `signature_pad` (JS) | Kanvas tanda tangan (KF-14) |
-| Pemutar audio | `wavesurfer.js` | Bentuk gelombang + seek presisi untuk grounding |
-| API publik | Laravel Sanctum + `spatie/laravel-webhook-server` | Token + webhook bertanda tangan (KF-17, KF-18) |
+| Antrean, cache, sesi web | Driver `database` Laravel | Tidak ada Redis di shared hosting |
+| Antrean AI | Redis + RQ di mesin GPU (hanya layanan AI) | Worker GPU satu proses |
+| Audio | Browser mengunggah bertahap langsung ke layanan AI (kontrak 2.0); AI membuat MP3 pemutar | Tidak ada ffmpeg dan volume bersama di web |
+| PDF | `barryvdh/laravel-dompdf` | Tanpa Chromium; teks PDF dapat dicari (KA-08); templat memakai tabel |
+| QR | `chillerlan/php-qrcode` (keluaran PNG untuk DomPDF) | Ringan, tanpa layanan eksternal |
+| Tanda tangan | `signature_pad` (JS) | Kanvas tanda tangan notulis (KF-14) |
+| Pemutar audio | `wavesurfer.js` dengan sumber playback AI | Bentuk gelombang + seek presisi untuk grounding |
+| Auth browser → AI | JWT HS256 dari web (`firebase/php-jwt`), 15 menit | Browser memanggil AI langsung (B6.2) |
+| API | Laravel Sanctum, satu endpoint baca-saja (KF-17) | Webhook (KF-18) ditunda |
 | Audit | `spatie/laravel-activitylog` | KNF-08 |
-| AI service | Python 3.11, FastAPI, RQ, `uv` untuk dependensi | |
-| STT | `faster-whisper` (kandidat: large-v3, large-v3-turbo) | Lokal, cepat di GPU 12 GB |
-| Diarisasi | `pyannote.audio` (pipeline speaker-diarization versi terbaru di Hugging Face) | Unduh sekali dengan token HF, lalu jalan offline |
-| LLM | Ollama (kandidat: Qwen3.5-9B, Gemma 4 12B, SEA-LION v4 8B, kuantisasi Q4) | Structured output dengan JSON schema, bisa unload (`keep_alive: 0`) |
+| AI service | Python 3.11+, FastAPI, RQ, `uv` untuk dependensi | |
+| Pola pipeline | Diarize-then-transcribe (ADR-002) | Batas pembicara bersih untuk narasi |
+| ASR batch | `faster-whisper` + Whisper large-v3-turbo `int8_float16`; penantang Qwen3-ASR-1.7B | ADR-002, antarmuka `AsrEngine` |
+| Diarisasi | `pyannote.audio` + `speaker-diarization-community-1` | Unduh sekali dengan token HF, lalu offline |
+| VAD | Silero VAD | Gerbang hening/derau sebelum ASR, juga untuk live |
+| LLM | Ollama, Qwen3.5-9B Q4 (`think=false`, `num_ctx` 16k); penantang Gemma 4 12B, SEA-LION v4 8B | Structured output JSON schema, `keep_alive: 0` |
+| ASR live | faster-whisper `small` + Silero VAD; penantang Qwen3-ASR-0.6B | Pratinjau ringan (KF-05) |
 | Embedding | `sentence-transformers` (BGE-M3 atau multilingual-e5) di CPU | Segmentasi topik dan deduplikasi |
-| Evaluasi | `jiwer` (WER), `pyannote.metrics` (DER), `nltk` (Pk, WindowDiff) | |
-| Deploy | Docker Compose + NVIDIA Container Toolkit | KNF-26 |
+| Evaluasi | `jiwer` (WER), `pyannote.metrics` (DER), `nltk` (Pk, WindowDiff) + penilaian narasi | |
+| Deploy AI | Docker Compose + NVIDIA Container Toolkit di mesin GPU; demo lewat tunnel HTTPS | ADR-003, KNF-26 |
 
 ### B5. Konvensi Git dan PR
 
@@ -757,34 +805,36 @@ Pemetaan nama tabel ke ERD SRS: `meetings` = rapat (termasuk `participants_summa
 
 ### B7. Jadwal, milestone, dan titik tunggu
 
-Pekan mengikuti jadwal SRS (Pekan 1 dimulai 18 September 2026).
+Pekan mengikuti jadwal SRS (Pekan 1 dimulai 18 September 2026). Prioritas mengikuti revisi 0.4: **Wajib** = KF-01, 02, 03, 06, 07, 10, 12, 14, 15, 19, 24; **Tinggi** = KF-04, 08, 09, 11, 21, 22, 23; **Sedang** = KF-05, 13, 16, 17, 20. KF-18 ditunda. Jalur kritis penilaian mitra: **unggah → proses cepat → kualitas narasi → sunting → salin → PDF**.
 
 | Milestone | Pekan (tanggal) | Isi | Tanda selesai |
 |---|---|---|---|
-| **M0 Fondasi** | Pekan 2 (25 Sep s.d. 1 Okt) | Repo, CODEOWNERS, CI dasar, compose dasar, kontrak v1.0 + fixture, skeleton web dan AI, mock AI | `docker compose up` menjalankan web + mock AI; CI hijau |
-| **M1 Jalur masing-masing** | Pekan 3 s.d. 5 (2 s.d. 22 Okt) | Web: auth, rapat, rekam, unggah, dispatch ke mock, editor dari fixture. AI: CLI STT + diarisasi + ekstraksi v0. Platform: dataset, benchmark STT/diarisasi, templat PDF v0, admin | Tiap jalur didemokan terpisah |
-| **M2 Integrasi** | Pekan 6 s.d. 7 (23 Okt s.d. 5 Nov) | Web memakai AI asli; PDF end-to-end; tanda tangan | Rekaman nyata → notula PDF bertanda tangan |
-| **M3 MVP** | Pekan 8 (6 s.d. 12 Nov) | Stabilisasi + demo MVP ke mitra | Demo lulus skenario MVP |
-| **M4 Fitur lengkap** | Pekan 9 s.d. 11 (13 Nov s.d. 3 Des) | Grounding UI, pemetaan pembicara, topik, QR, live, retry, admin lengkap | Semua KF Tinggi selesai |
-| **M5 Evaluasi dan UAT** | Pekan 12 s.d. 13 (4 s.d. 17 Des) | API publik + webhook, evaluasi KNF-19 s.d. 22, UAT mitra, uji kegunaan | Laporan evaluasi + UAT |
+| **M0 Fondasi** | Pekan 2 (25 Sep s.d. 1 Okt) | Repo, CODEOWNERS, CI dasar, kontrak 2.0 + fixture, compose dev tanpa volume bersama, skeleton web dan AI, mock AI (termasuk `/v1/uploads`) | Web lokal memanggil mock AI (unggah → job → hasil); CI hijau |
+| **M1 Jalur masing-masing** | Pekan 3 s.d. 5 (2 s.d. 22 Okt) | Web: auth, rapat (KF-03), token AI, unggah langsung ke AI (KF-06), progres, editor Jalannya Rapat dari fixture, Salin Teks (KF-24). AI: modul uploads + playback, pipeline batch diarize-then-transcribe, narasi (`compose`). Platform: profil mirip shared hosting, benchmark STT/diarisasi, templat PDF DomPDF v0, admin pengguna | Tiap jalur didemokan terpisah |
+| **M2 Integrasi** | Pekan 6 s.d. 7 (23 Okt s.d. 5 Nov) | Web memakai AI asli; PDF DomPDF end-to-end; tanda tangan notulis; uji di lingkungan mirip shared hosting | Rekaman nyata → narasi → salin → PDF bertanda tangan notulis |
+| **M3 MVP + gladi** | Pekan 8 (6 s.d. 12 Nov) | Stabilisasi, demo MVP ke mitra, dan **gladi uji mitra**: unggah rekaman 60 menit, selesai ≤ 20 menit, sunting, salin, PDF. **Uji tempel:** kirim contoh teks hasil salin ke mitra, mitra menempelkannya ke kolom "Catatan Notulensi / Jalannya Rapat" di SIGAP dan mengirim balik PDF ekspornya untuk memastikan format nomor dan baris baru (IS-14) | Gladi lulus: 60 menit selesai ≤ 20 menit; teks tempel tampil benar di PDF SIGAP |
+| **M4 Fitur lengkap** | Pekan 9 s.d. 11 (13 Nov s.d. 3 Des) | Perekaman browser (KF-04), grounding, pemetaan pembicara, topik, retry, tanda tangan pimpinan opsional, transkrip live (KF-05), QR (KF-16), admin lengkap | Semua KF Tinggi selesai |
+| **M5 Evaluasi dan UAT** | Pekan 12 s.d. 13 (4 s.d. 17 Des) | API baca-saja (KF-17), evaluasi KNF-19 s.d. 22 dan kualitas narasi, UAT, uji kegunaan, **uji mitra dengan rekaman contoh**; skenario demo berakhir dengan mitra menempelkan hasil ke SIGAP di perangkatnya sendiri (tim tidak butuh akses SIGAP) | Laporan evaluasi + UAT + uji mitra |
 | **M6 Serah terima** | Pekan 14 (18 s.d. 24 Des) | Dokumentasi, manual, video, Expo | Paket serah terima |
 
-**Titik tunggu (dependensi) dan cara menghindarinya:**
+**Titik tunggu (dependensi) dan cara menghindarinya.** Tidak ada lagi ketergantungan volume bersama: web dan AI hanya terhubung lewat kontrak 2.0 (HTTP), sehingga keduanya dapat dikembangkan terhadap mock atau fixture.
 
 | # | Siapa menunggu | Menunggu apa | Kapan | Selama menunggu, kerjakan |
 |---|---|---|---|---|
-| T1 | A, B | C membuat repo, CODEOWNERS, proteksi branch | Hari 1 M0 (± 2 jam) | Pelajari kontrak, siapkan lingkungan lokal |
-| T2 | A, B, C | Rapat kesepakatan kontrak v1.0 (1 sampai 2 jam) | Hari 2 M0 | Skeleton di folder sendiri |
-| T3 | A | Mock AI dari B | Akhir M0 | Tidak perlu menunggu: A baru butuh di Pekan 4; sementara pakai fixture langsung |
+| T1 | A, B | C membuat repo, CODEOWNERS, proteksi branch | Hari 1 M0 (selesai) | - |
+| T2 | A, B, C | Pengesahan kontrak 2.0 (PR `contract-change`) | M0 | Skeleton di folder sendiri, bangun terhadap fixture 2.0 |
+| T3 | A | Mock AI dari B, termasuk `/v1/uploads`, playback, dan JWT | Akhir M0 | `Http::fake()` + fixture; unggah ke stub lokal |
 | T4 | C | Layout dasar Livewire dan model `User` dari A | Hari 3 M1 | Infra, CI, dataset |
 | T5 | C | Migrasi `published_documents` dari A (untuk halaman verifikasi) | Akhir Pekan 3 | Templat PDF dengan fixture DTO |
-| T6 | A | Templat PDF v0 dari C | Pekan 6 | Pakai templat sementara polos |
+| T6 | A | Templat PDF DomPDF v0 dari C | Pekan 5 | Templat placeholder milik A |
 | T7 | A | Pipeline AI asli dari B | Pekan 6 | Mock mode dengan fixture |
-| T8 | C | Modul ekstraksi v0 dari B (untuk benchmark LLM) | Akhir Pekan 5 | Benchmark STT dan diarisasi, anotasi data |
-| T9 | B | Laporan benchmark model dari C (ADR-002) | Akhir Pekan 6 | Pakai kandidat default di `configs/default.yaml` |
-| T10 | Semua | UAT butuh semua fitur | Pekan 12 | Tidak dapat dihindari; siapkan skenario UAT lebih awal |
+| T8 | C | Modul ekstraksi dan narasi v0 dari B (untuk benchmark LLM) | Akhir Pekan 5 | Benchmark STT dan diarisasi, anotasi data |
+| T9 | B | Laporan benchmark model dari C (finalisasi ADR-002) | Akhir Pekan 6 | Default ADR-002 di `configs/default.yaml` |
+| T10 | Semua | UAT dan uji mitra butuh semua fitur Wajib | Pekan 12 | Siapkan skenario UAT dan gladi lebih awal |
 | T11 | C | Dokumentasi API (Scribe) dari A | Pekan 13 | Manual pengguna |
 | T12 | C | Akses GPU untuk benchmark | Pekan 3 s.d. 6 | Data publik: Kaggle/Colab GPU. Data Brida: PC RTX 3060 sesuai jadwal pakai dengan B |
+| T13 | A, B | Profil compose mirip shared hosting dan `.env.example` 2.0 dari C | Akhir M0 | Jalankan web native dengan driver `database` |
+| T14 | Semua | Kesediaan mitra untuk uji tempel (IS-14) dan rekaman contoh (IS-12) | Pekan 8 | Uji tempel internal ke `textarea` biasa |
 
 **Jadwal pakai GPU (PC RTX 3060):** B memakai siang hari untuk pengembangan. C menjalankan benchmark data lokal pada malam hari lewat `tailscale ssh` atau langsung, dengan antrean skrip. Catat pemakaian di issue `gpu-schedule`.
 
