@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://sinora.local/schemas/ai_result.schema.json",
   "title": "AiResult",
+  "description": "Hasil pemrosesan (AiResult 2.0). narrative[] adalah keluaran utama untuk kolom Jalannya Rapat; items[] tetap sebagai rincian terstruktur.",
   "type": "object",
   "required": [
     "schema_version",
@@ -13,12 +14,13 @@
     "segments",
     "topics",
     "items",
+    "narrative",
     "timings_ms",
     "warnings"
   ],
   "properties": {
     "schema_version": {
-      "const": "1.0"
+      "const": "2.0"
     },
     "job_id": {
       "type": "string"
@@ -249,6 +251,69 @@
               "null"
             ],
             "format": "date"
+          },
+          "flagged": {
+            "type": "boolean"
+          },
+          "flag_reason": {
+            "enum": [
+              null,
+              "evidence_not_found",
+              "evidence_empty",
+              "new_fact_in_text"
+            ]
+          }
+        }
+      }
+    },
+    "narrative": {
+      "type": "array",
+      "description": "Paragraf Jalannya Rapat, bernomor kronologis mulai 1, bahasa baku, tanpa fakta baru. Paragraf pertama pembukaan (\"Rapat dibuka oleh ...\"), paragraf terakhir penutupan (\"Rapat ditutup ...\") jika terekam. Teks boleh memuat label pembicara SPK_n yang diganti web dengan nama hasil pemetaan.",
+      "items": {
+        "type": "object",
+        "required": [
+          "no",
+          "text",
+          "evidence",
+          "item_ids",
+          "flagged",
+          "flag_reason"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "no": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "segment_id",
+                "quote"
+              ],
+              "properties": {
+                "segment_id": {
+                  "type": "integer"
+                },
+                "quote": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "item_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^I[0-9]+$"
+            },
+            "description": "Butir items[] yang dirangkum paragraf ini; boleh kosong."
           },
           "flagged": {
             "type": "boolean"
