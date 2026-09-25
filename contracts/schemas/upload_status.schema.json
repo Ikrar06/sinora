@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sinora.local/schemas/upload_status.schema.json",
+  "title": "UploadStatus",
+  "description": "Respons semua endpoint /v1/uploads (create, GET, PUT part, complete). received_parts memungkinkan klien melanjutkan unggahan, misalnya setelah token diperbarui, tanpa mengulang bagian yang sudah diterima.",
+  "type": "object",
+  "required": [
+    "upload_id",
+    "meeting_id",
+    "status",
+    "part_size_bytes",
+    "received_parts",
+    "received_bytes",
+    "duration_ms",
+    "sha256",
+    "playback_ready",
+    "error"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "upload_id": {
+      "type": "string",
+      "pattern": "^upl_[A-Za-z0-9]+$"
+    },
+    "meeting_id": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "receiving",
+        "ready",
+        "failed",
+        "deleted"
+      ]
+    },
+    "part_size_bytes": {
+      "const": 8388608,
+      "description": "Ukuran maksimum satu bagian (8 MiB). Unggahan berkas memakai ukuran penuh kecuali bagian terakhir; perekaman browser boleh lebih kecil."
+    },
+    "received_parts": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "uniqueItems": true,
+      "description": "Nomor bagian yang sudah diterima, urut naik."
+    },
+    "received_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "duration_ms": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 14400000,
+      "description": "Diisi setelah complete berhasil (hasil ffprobe). Batas 4 jam."
+    },
+    "sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "Hash berkas gabungan, diisi setelah complete berhasil."
+    },
+    "playback_ready": {
+      "type": "boolean",
+      "description": "true setelah konversi MP3 64 kbps untuk pemutar selesai."
+    },
+    "error": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "code",
+            "message"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "enum": [
+                "audio_decode_failed",
+                "audio_too_long",
+                "parts_missing",
+                "internal"
+              ]
+            },
+            "message": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

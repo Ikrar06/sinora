@@ -1,18 +1,44 @@
 openapi: 3.1.0
 info:
   title: SINORA AI Service
-  version: 1.0.0
+  version: 2.0.0
   description: |
-    Layanan AI lokal SINORA (pemilik: Orang B, konsumen: Orang A dan C).
-    Semua permintaan dari web memakai header `Authorization: Bearer <AI_SHARED_SECRET>`.
-    Callback ke web dikirim sebagai POST ke `callback_url` dengan header
+    Layanan AI SINORA (pemilik: Orang B, konsumen: Orang A dan C). Layanan berjalan di mesin GPU
+    terpisah dari host web dan diakses lewat HTTPS. Tidak ada volume bersama dengan web: audio
+    diunggah langsung dari browser ke layanan ini dan hanya disimpan di sini.
+
+    **Autentikasi**
+    - Server ke server (web → AI): `Authorization: Bearer <AI_SHARED_SECRET>` (skema `sharedSecret`).
+    - Browser → AI: JWT HS256 yang ditandatangani web dengan `AI_SHARED_SECRET`, klaim
+      `{sub: meeting_id, scope: "upload"|"live"|"playback", exp}` (lihat
+      `schemas/ai_token_claims.schema.json`). Masa berlaku paling lama 15 menit untuk semua scope.
+      Browser meminta token baru lewat endpoint web; token kedaluwarsa dijawab `401` dengan kode
+      `token_expired`. Unggahan bertahap dilanjutkan dengan token baru tanpa mengulang bagian yang
+      sudah diterima (`GET /v1/uploads/{upload_id}` → `received_parts`).
+    - Token dikirim di header `Authorization: Bearer <jwt>`, kecuali untuk `GET .../playback` dan
+      WebSocket live yang menerima `?token=<jwt>` karena elemen `<audio>` dan WebSocket browser
+      tidak dapat mengirim header.
+    - Token live hanya diperiksa saat koneksi dibuka; sesi yang sudah berjalan tidak diputus saat token kedaluwarsa.
+
+    **CORS:** hanya origin `APP_URL` yang diizinkan. Metode `GET, POST, PUT, DELETE, OPTIONS`;
+    header `Authorization, Content-Type, Range`; header terekspos `Content-Range, Accept-Ranges,
+    Content-Length`. WebSocket live juga menolak `Origin` selain `APP_URL`.
+
+    **Callback** ke web: POST ke `callback_url` dengan header
     `X-Sinora-Signature: sha256=<HMAC-SHA256(body, AI_SHARED_SECRET)>` dan isi AiJobStatus + field `event`.
-    WebSocket transkrip live: `GET /v1/live?token=<JWT HS256>` (lihat schemas/live_messages.schema.json).
+
+    **WebSocket live:** `GET /v1/live?token=<JWT scope live>` (lihat `schemas/live_messages.schema.json`).
+
+    **Kode galat HTTP** (`error.code`, huruf kecil): `token_invalid`, `token_expired`, `token_scope`,
+    `forbidden_meeting`, `upload_not_found`, `upload_not_ready`, `upload_completed`, `part_out_of_range`,
+    `part_too_large`, `parts_missing`, `audio_decode_failed`, `audio_too_long`, `payload_too_large`,
+    `playback_not_ready`, `job_not_found`, `job_not_finished`, `job_not_failed`, `validation_error`.
+    Kode galat pekerjaan di AiJobStatus tetap huruf besar.
 servers:
   - url: http://localhost:8100
     description: Pengembangan lokal
-  - url: http://ai-api:8100
-    description: Jaringan internal Docker Compose
+  - url: https://ai.example.invalid
+    description: Contoh produksi atau demo (mesin GPU di balik HTTPS atau tunnel HTTPS)
 security:
   - sharedSecret: []
 paths:
@@ -33,9 +59,176 @@ paths:
                   mode: { enum: [real, mock] }
                   device: { enum: [cuda, cpu] }
                   version: { type: string }
+  /v1/uploads:
+    post:
+      summary: Mulai unggahan bertahap (berkas atau perekaman browser)
+      security:
+        - bearerJwt: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "../schemas/upload_create_request.schema.json" }
+            examples:
+              berkas:
+                externalValue: ../fixtures/upload_create_request.example.json
+      responses:
+        "201":
+          description: Unggahan dibuat dengan status receiving
+          content:
+            application/json:
+              schema: { $ref: "../schemas/upload_status.schema.json" }
+              examples:
+                baru:
+                  externalValue: ../fixtures/upload_status_receiving.example.json
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/uploads/{upload_id}:
+    parameters:
+      - $ref: "#/components/parameters/UploadId"
+    get:
+      summary: Status unggahan, termasuk bagian yang sudah diterima (untuk melanjutkan)
+      security:
+        - bearerJwt: []
+      responses:
+        "200":
+          description: Status saat ini
+          content:
+            application/json:
+              schema: { $ref: "../schemas/upload_status.schema.json" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Hapus audio unggahan beserta turunannya (retensi, dipanggil web)
+      description: Menghapus berkas asli, hasil normalisasi, dan MP3 pemutar. Hasil teks pekerjaan tidak ikut dihapus. Idempoten.
+      security:
+        - sharedSecret: []
+      responses:
+        "204":
+          description: Terhapus atau memang sudah tidak ada
+        "401": { $ref: "#/components/responses/Error" }
+  /v1/uploads/{upload_id}/parts/{part_no}:
+    parameters:
+      - $ref: "#/components/parameters/UploadId"
+      - name: part_no
+        in: path
+        required: true
+        schema: { type: integer, minimum: 1, maximum: 10000 }
+    put:
+      summary: Kirim satu bagian (biner, idempoten)
+      description: |
+        Bagian dikirim berurutan mulai 1. Ukuran 1 byte sampai `part_size_bytes` (8 MiB). Mengirim ulang
+        nomor yang sama sebelum complete menimpa bagian itu (aman diulang setelah putus atau token
+        diperbarui). Setelah complete, PUT ditolak `409 upload_completed`.
+      security:
+        - bearerJwt: []
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, contentMediaType: application/octet-stream }
+      responses:
+        "200":
+          description: Bagian diterima
+          content:
+            application/json:
+              schema: { $ref: "../schemas/upload_status.schema.json" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+  /v1/uploads/{upload_id}/complete:
+    parameters:
+      - $ref: "#/components/parameters/UploadId"
+    post:
+      summary: Selesaikan unggahan, gabungkan bagian, dan validasi dengan ffprobe
+      description: |
+        Menggabungkan bagian 1..total_parts, memvalidasi dengan ffprobe, menolak durasi lebih dari 4 jam,
+        dan menghitung sha256. Konversi MP3 64 kbps untuk pemutar berjalan setelahnya (`playback_ready`).
+        Idempoten: complete kedua pada unggahan ready mengembalikan status yang sama.
+      security:
+        - bearerJwt: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [total_parts]
+              additionalProperties: false
+              properties:
+                total_parts: { type: integer, minimum: 1, maximum: 10000 }
+      responses:
+        "200":
+          description: Unggahan siap diproses (status ready)
+          content:
+            application/json:
+              schema: { $ref: "../schemas/upload_status.schema.json" }
+              examples:
+                siap:
+                  externalValue: ../fixtures/upload_status_ready.example.json
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409":
+          description: Ada bagian yang belum diterima (`parts_missing`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422":
+          description: Berkas tidak dapat dibaca (`audio_decode_failed`) atau lebih dari 4 jam (`audio_too_long`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/uploads/{upload_id}/playback:
+    parameters:
+      - $ref: "#/components/parameters/UploadId"
+      - name: token
+        in: query
+        required: true
+        description: JWT scope playback
+        schema: { type: string }
+    get:
+      summary: Audio pemutar MP3 64 kbps hasil konversi AI, mendukung Range
+      security: []
+      parameters:
+        - name: Range
+          in: header
+          required: false
+          schema: { type: string, example: "bytes=0-" }
+      responses:
+        "200":
+          description: Seluruh berkas
+          headers:
+            Accept-Ranges: { schema: { const: bytes } }
+          content:
+            audio/mpeg:
+              schema: { type: string, contentMediaType: audio/mpeg }
+        "206":
+          description: Sebagian berkas sesuai Range
+          headers:
+            Content-Range: { schema: { type: string } }
+            Accept-Ranges: { schema: { const: bytes } }
+          content:
+            audio/mpeg:
+              schema: { type: string, contentMediaType: audio/mpeg }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409":
+          description: Konversi belum selesai (`playback_not_ready`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "416":
+          description: Range tidak valid
   /v1/jobs:
     post:
-      summary: Buat pekerjaan pemrosesan rekaman
+      summary: Buat pekerjaan pemrosesan dari unggahan yang sudah ready
       requestBody:
         required: true
         content:
@@ -57,6 +250,16 @@ paths:
                   status: { const: queued }
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
+        "404":
+          description: Unggahan tidak ditemukan (`upload_not_found`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: Unggahan belum ready atau milik rapat lain (`upload_not_ready`, `forbidden_meeting`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
         "422": { $ref: "#/components/responses/Error" }
   /v1/jobs/{job_id}:
     parameters:
@@ -77,7 +280,7 @@ paths:
       summary: Hasil pemrosesan (hanya jika status succeeded)
       responses:
         "200":
-          description: AiResult v1.0
+          description: AiResult 2.0
           content:
             application/json:
               schema: { $ref: "../schemas/ai_result.schema.json" }
@@ -109,12 +312,23 @@ components:
     sharedSecret:
       type: http
       scheme: bearer
+      description: AI_SHARED_SECRET, hanya dari server web
+    bearerJwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT HS256 dari web untuk browser (scope upload, live, atau playback)
   parameters:
     JobId:
       name: job_id
       in: path
       required: true
       schema: { type: string }
+    UploadId:
+      name: upload_id
+      in: path
+      required: true
+      schema: { type: string, pattern: "^upl_[A-Za-z0-9]+$" }
   schemas:
     Error:
       type: object
