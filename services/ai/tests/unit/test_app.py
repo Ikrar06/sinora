@@ -1,0 +1,69 @@
+import json
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from jsonschema import Draft202012Validator
+
+from sinora_ai import schemas
+from sinora_ai.api.main import create_app
+from sinora_ai.config import Settings
+from tests.conftest import APP_URL, CONTRACTS, make_settings, openapi
+
+
+def test_health_sesuai_openapi(client: TestClient) -> None:
+    r = client.get("/v1/health")
+    assert r.status_code == 200
+    schema = openapi()["paths"]["/v1/health"]["get"]["responses"]["200"]["content"][
+        "application/json"
+    ]["schema"]
+    Draft202012Validator(schema).validate(r.json())
+    assert r.json()["mode"] == "mock"
+    assert r.json()["device"] == "cpu"
+
+
+def test_cors_hanya_app_url(client: TestClient) -> None:
+    preflight = {
+        "Access-Control-Request-Method": "PUT",
+        "Access-Control-Request-Headers": "authorization,content-type",
+    }
+    ok = client.options("/v1/uploads/upl_x/parts/1", headers={"Origin": APP_URL, **preflight})
+    assert ok.status_code == 200
+    assert ok.headers["access-control-allow-origin"] == APP_URL
+    bad = client.options("/v1/uploads", headers={"Origin": "http://evil.test", **preflight})
+    assert "access-control-allow-origin" not in bad.headers
+    simple = client.get("/v1/health", headers={"Origin": APP_URL})
+    assert simple.headers["access-control-allow-origin"] == APP_URL
+    assert "Content-Range" in simple.headers["access-control-expose-headers"]
+
+
+def test_mode_real_belum_tersedia(tmp_path: Path) -> None:
+    with pytest.raises(RuntimeError, match="belum tersedia"):
+        create_app(make_settings(tmp_path, mode="real"))
+
+
+def test_settings_dari_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("AI_SHARED_SECRET", "s")
+    monkeypatch.setenv("APP_URL", "https://sinora.example.go.id/")
+    monkeypatch.setenv("SINORA_AI_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("SINORA_AI_MOCK_STAGE_SECONDS", "0.5")
+    cfg = Settings()
+    assert cfg.allowed_origin == "https://sinora.example.go.id"
+    assert cfg.data_dir == tmp_path
+    assert cfg.mock_stage_seconds == 0.5
+
+
+@pytest.mark.parametrize(
+    ("model", "fixture"),
+    [
+        (schemas.UploadCreateRequest, "upload_create_request.example.json"),
+        (schemas.UploadStatus, "upload_status_receiving.example.json"),
+        (schemas.UploadStatus, "upload_status_ready.example.json"),
+        (schemas.AiJobRequest, "ai_job_request.example.json"),
+        (schemas.AiJobStatus, "ai_job_status.example.json"),
+        (schemas.TokenClaims, "ai_token_claims.example.json"),
+    ],
+)
+def test_model_menerima_fixture_kontrak(model: type, fixture: str) -> None:
+    data = json.loads((CONTRACTS / "fixtures" / fixture).read_text(encoding="utf-8"))
+    model.model_validate(data)  # type: ignore[attr-defined]

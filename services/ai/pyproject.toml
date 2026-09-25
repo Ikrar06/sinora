@@ -1,0 +1,61 @@
+[project]
+name = "sinora-ai"
+version = "0.1.0"
+description = "Layanan AI SINORA: unggahan, pemrosesan rapat, dan transkrip live (kontrak 2.0)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "pydantic>=2.8",
+    "pydantic-settings>=2.4",
+    "pyjwt>=2.9",
+    "httpx>=0.27",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "pytest>=8.3",
+    "jsonschema[format]>=4.23",
+    "referencing>=0.35",
+    "pyyaml>=6.0",
+    "types-pyyaml>=6.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["sinora_ai"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.Query",
+    "sinora_ai.api.auth.jwt_header",
+]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+plugins = ["pydantic.mypy"]
+packages = ["sinora_ai"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["gpu: butuh GPU dan model asli (dilewati di CI)"]
+addopts = "-q"
+filterwarnings = [
+    "ignore::jwt.warnings.InsecureKeyLengthWarning",
+    "ignore:Using `httpx` with `starlette.testclient`",
+]
