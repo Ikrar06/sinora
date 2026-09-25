@@ -51,21 +51,24 @@ dan tugas M0 saya. Jangan menulis kode dulu.
 **Orang A · Web (contoh M0)**
 ```
 /mulai-tugas Scaffold Laravel di apps/web dengan starter kit Livewire, Tailwind, Pest, Pint, dan Larastan level 6,
-lalu buat DTO App\Pdf\NotulaPdfData sesuai contracts/schemas/notula_pdf_data.schema.json.
+driver database untuk queue/cache/session, lalu buat DTO App\Domain\Notulensi\Pdf\NotulaPdfData sesuai
+contracts/schemas/notula_pdf_data.schema.json (kontrak 2.0).
 Rujukan: ROLE_A_WEB.md A7 M0.
 ```
 
 **Orang B · AI (contoh M0)**
 ```
 /mulai-tugas Buat skeleton services/ai dengan uv, FastAPI /v1/health, dan mode mock lengkap sesuai
-contracts/openapi/ai-service.yaml: jobs, status, result dari contracts/fixtures/ai_result.example.json,
-retry, callback HMAC, dan WebSocket /v1/live dengan JWT. Rujukan: ROLE_B_AI.md R5.12 dan R8 M0.
+contracts/openapi/ai-service.yaml 2.0: uploads (parts idempoten, complete, playback), jobs, status, result dari
+contracts/fixtures/ai_result.example.json, retry, callback HMAC, JWT, CORS, dan WebSocket /v1/live.
+Rujukan: ROLE_B_AI.md R5.12 dan R8 M0.
 ```
 
 **Orang C · Platform (contoh M0)**
 ```
-/mulai-tugas Buat infra/docker-compose.yml profil dev (mysql, redis, ai-mock) dan full sesuai
-ROLE_C_PLATFORM.md C5.1 dan B6.1, beserta override GPU. Rujukan: C12 M0.
+/mulai-tugas Sesuaikan infra dengan kontrak 2.0: .env.example (AI_PUBLIC_URL, APP_URL, tanpa SINORA_DATA_DIR bersama),
+compose profil dev (mysql, ai-mock) dan shared-hosting-like, serta ci-contracts.yml yang menjalankan
+contracts/validate.sh. Rujukan: ROLE_C_PLATFORM.md C5 dan C12 M0.
 ```
 
 **Menyelesaikan tugas (semua peran)**
