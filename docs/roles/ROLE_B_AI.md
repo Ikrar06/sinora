@@ -354,24 +354,26 @@ transkrip di tests/data/. Pastikan hasil akhir lolos validasi ai_result.schema.j
 
 ### B1. Ringkasan proyek
 
-SINORA (Sistem Notulensi Rapat Otomatis) adalah aplikasi web untuk Brida Kota Makassar yang mengubah rekaman rapat luring menjadi notula dinas bertanda tangan. Alurnya: notulis membuat rapat, merekam (atau mengunggah rekaman), AI lokal mentranskripsi, melakukan diarisasi, menyusun draf notula terstruktur yang setiap butirnya tertaut ke segmen transkrip sumber, lalu notulis meninjau, pimpinan rapat menandatangani, dan sistem menerbitkan PDF dengan kode QR verifikasi.
+SINORA (Sistem Notulensi Rapat Otomatis) adalah aplikasi web untuk Brida Kota Makassar yang mengubah rekaman rapat luring menjadi notula dinas bertanda tangan. Alurnya: notulis membuat rapat, mengunggah (atau merekam) audio langsung ke layanan AI, AI lokal melakukan diarisasi lalu transkripsi, dan menyusun **narasi Jalannya Rapat** bernomor kronologis yang setiap paragrafnya tertaut ke segmen transkrip sumber, beserta rincian terstruktur. Notulis meninjau dan menyunting, lalu **menyalin teks** ke kolom "Catatan Notulensi / Jalannya Rapat" di SIGAP atau **mengekspor PDF mandiri** bertanda tangan notulis (pimpinan opsional).
 
-Acuan utama: `docs/srs/SRS_SINORA_v0.3_draf.docx` (kebutuhan KF-01 s.d. KF-23 dan KNF-01 s.d. KNF-29). Setiap tugas di panduan ini merujuk ID kebutuhan tersebut.
+Lingkup (rapat mitra 2, 25 September 2026): SIGAP sudah menangani info rapat, undangan, daftar hadir, dokumentasi, dan PDF gabungan. **SINORA hanya mengisi kolom jalannya rapat**; undangan, daftar hadir, dan dokumentasi tidak dibangun di SINORA. Web berjalan di shared hosting (ADR-003) dan layanan AI di mesin GPU terpisah lewat HTTPS. Lihat `docs/mitra/2026-09-25_rapat-mitra-2.md`.
+
+Acuan utama: `docs/srs/SRS_SINORA_v0.3_draf.docx` dengan revisi 0.4 di `docs/srs/SRS_SINORA_v0.3.md` dan `docs/srs/kebutuhan.md` (kebutuhan KF-01 s.d. KF-24 dan KNF-01 s.d. KNF-29; KF-18 ditunda). Setiap tugas di panduan ini merujuk ID kebutuhan tersebut.
 
 Prinsip yang tidak boleh dilanggar:
 
 1. **Tidak ada layanan AI pihak ketiga.** Audio, transkrip, dan notula hanya diproses di server sendiri (BT-02, KNF-01). Termasuk: jangan pakai Web Speech API browser.
-2. **Setiap butir notula wajib punya bukti** (segmen + kutipan) atau ditandai untuk dikonfirmasi notulis (KF-11, KNF-21).
-3. **AI hanya menyusun draf; manusia memutuskan.** Notula tidak bisa diajukan tanda tangan selama ada butir bertanda yang belum dikonfirmasi.
+2. **Setiap paragraf narasi dan butir notula wajib punya bukti** (segmen + kutipan persis) atau ditandai untuk dikonfirmasi notulis (KF-11, KNF-21). Tidak ada fakta baru di luar transkrip.
+3. **AI hanya menyusun draf; manusia memutuskan.** Notula tidak bisa disalin sebagai final, ditandatangani, atau diekspor selama ada paragraf atau butir bertanda yang belum dikonfirmasi.
 4. **Data rapat asli Brida tidak boleh keluar dari perangkat tim** (tidak ke Colab, tidak ke Git, tidak ke cloud).
 
 ### B2. Tim dan kepemilikan
 
 | Kode | Peran | Fokus | GitHub |
 |---|---|---|---|
-| **A** | Web Engineer | Aplikasi Laravel: autentikasi, rapat, perekaman, editor, tanda tangan, PDF, API publik | @Deryl7 |
-| **B** | AI Engineer | Layanan AI Python: transkripsi, diarisasi, segmentasi topik, ekstraksi, validasi sumber, transkrip live | @Ikrar06 |
-| **C** | Platform, Data, dan QA Engineer | Repo, Docker, CI, dataset dan evaluasi, templat PDF, halaman verifikasi, modul admin, dokumentasi, UAT | @Yanxe01 |
+| **A** | Web Engineer | Aplikasi Laravel: autentikasi, rapat, unggah dan perekaman ke AI, editor Jalannya Rapat, salin teks, tanda tangan, PDF DomPDF, API baca-saja | @Deryl7 |
+| **B** | AI Engineer | Layanan AI Python: unggah dan playback audio, diarisasi, transkripsi, segmentasi topik, ekstraksi, narasi, validasi sumber, transkrip live | @Ikrar06 |
+| **C** | Platform, Data, dan QA Engineer | Repo, lingkungan dev dan mirip shared hosting, CI, dataset dan evaluasi, templat PDF, halaman verifikasi, modul admin, dokumentasi, gladi dan UAT | @Yanxe01 |
 
 Kepemilikan path (dipaksakan lewat `.github/CODEOWNERS`):
 
@@ -383,7 +385,7 @@ Kepemilikan path (dipaksakan lewat `.github/CODEOWNERS`):
 | `apps/web/app/Livewire/Admin/**`, `apps/web/resources/views/livewire/admin/**` | C | Modul admin (UC-12, UC-13) |
 | `apps/web/app/Models/GlossaryTerm.php`, `apps/web/app/Models/AppSetting.php`, `apps/web/app/Support/Settings.php` | C | Glosarium dan pengaturan |
 | `apps/web/database/migrations/*glossary*`, `*app_settings*` | C | Migrasi milik C |
-| `apps/web/app/Console/Commands/PurgeRecordings.php` | C | Retensi audio (KNF-07) |
+| `apps/web/app/Console/Commands/PurgeRecordings.php` | C | Retensi audio (KNF-07) lewat `DELETE /v1/uploads/{id}` |
 | `apps/web/routes/admin.php`, `apps/web/routes/verify.php` | C | Didaftarkan sekali oleh A di `bootstrap/app.php` |
 | `e2e/**` | C | Tes end-to-end Playwright |
 | `services/ai/**` | B | Termasuk `services/ai/Dockerfile` |
@@ -412,46 +414,55 @@ sinora/
 ├── services/
 │   └── ai/                    # Python FastAPI + worker (B)
 ├── contracts/                 # kontrak antarkomponen (A + B), sumber kebenaran
-│   ├── README.md, CHANGELOG.md
+│   ├── README.md, CHANGELOG.md, validate.sh
 │   ├── openapi/ai-service.yaml
-│   ├── schemas/               # ai_job_request, ai_job_status, ai_result, live_messages, notula_pdf_data
+│   ├── schemas/               # ai_job_request, ai_job_status, ai_result, ai_token_claims, upload_*, live_messages, notula_pdf_data
 │   └── fixtures/              # contoh valid tiap skema (+ sample_meeting_30s.wav, dibuat B)
 ├── eval/                      # dataset, anotasi, skrip evaluasi (C)
 ├── e2e/                       # tes end-to-end Playwright (C)
-├── infra/                     # docker compose, env contoh, backup (C)
-│   ├── docker-compose.yml
-│   ├── docker-compose.gpu.yml
-│   ├── docker/web.Dockerfile
+├── infra/                     # compose dev, lingkungan mirip shared hosting, env contoh, backup (C)
+│   ├── docker-compose.yml     # profil dev dan shared-hosting-like (tanpa volume bersama)
+│   ├── docker-compose.gpu.yml # layanan AI di mesin GPU
+│   ├── docker/                # web.Dockerfile (PHP + ekstensi, tanpa Chromium/Node/ffmpeg)
 │   ├── env/.env.example
 │   └── scripts/
 └── docs/                      # SRS, SDD, ADR, panduan pengguna (C koordinator)
     ├── srs/                   # SRS .docx (resmi), SRS .md (untuk Claude Code), kebutuhan.md (indeks)
     ├── sdd/
-    ├── adr/
+    ├── adr/                   # ADR-001 stack, ADR-002 model, ADR-003 shared hosting
+    ├── mitra/                 # catatan rapat mitra (tanpa tangkapan layar dan transkrip)
+    ├── integrasi-sigap.md     # opsi integrasi ke SIGAP
     ├── roles/                 # tiga panduan ini + README cara kerja + templat CLAUDE.local.md
     └── manual/
 ```
 
-### B4. Stack dan versi (keputusan awal, dicatat di `docs/adr/`)
+### B4. Stack dan versi (ADR-001, diperbarui ADR-002 dan ADR-003)
 
 | Area | Pilihan | Alasan singkat |
 |---|---|---|
-| Web | PHP 8.3+, Laravel versi stabil terbaru, Livewire 3 + Alpine.js, Tailwind | Selaras dengan SIGAP (Laravel) dan mudah dipelihara tim teknis Brida (BT-01) |
+| Web | PHP 8.3+, Laravel versi stabil terbaru, Livewire 3 + Alpine.js, Tailwind (aset Vite dibangun sebelum rilis) | Selaras dengan SIGAP (Laravel) dan bisa dipasang di shared hosting (BT-01, ADR-003) |
+| Target deploy web | Shared hosting: PHP + MySQL, cron `schedule:run` tiap menit. **Tanpa** Node, Chromium, ffmpeg, Redis, Docker, atau GPU di host web | Infrastruktur mitra (rapat mitra 2, IS-09) |
 | Basis data | MySQL 8 | Umum dipakai aplikasi Laravel pemda; dapat diganti PostgreSQL bila SIGAP memakai PostgreSQL (IS-03) |
-| Antrean | Redis (Laravel Queue di sisi web, RQ di sisi AI) | Sederhana, satu Redis untuk keduanya dengan nama antrean berbeda |
-| PDF | `spatie/laravel-pdf` (driver Browsershot/Chromium) | Teks PDF dapat dicari (KA-08) |
-| QR | `chillerlan/php-qrcode` (keluaran SVG) | Ringan, tanpa layanan eksternal |
-| Tanda tangan | `signature_pad` (JS) | Kanvas tanda tangan (KF-14) |
-| Pemutar audio | `wavesurfer.js` | Bentuk gelombang + seek presisi untuk grounding |
-| API publik | Laravel Sanctum + `spatie/laravel-webhook-server` | Token + webhook bertanda tangan (KF-17, KF-18) |
+| Antrean, cache, sesi web | Driver `database` Laravel | Tidak ada Redis di shared hosting |
+| Antrean AI | Redis + RQ di mesin GPU (hanya layanan AI) | Worker GPU satu proses |
+| Audio | Browser mengunggah bertahap langsung ke layanan AI (kontrak 2.0); AI membuat MP3 pemutar | Tidak ada ffmpeg dan volume bersama di web |
+| PDF | `barryvdh/laravel-dompdf` | Tanpa Chromium; teks PDF dapat dicari (KA-08); templat memakai tabel |
+| QR | `chillerlan/php-qrcode` (keluaran PNG untuk DomPDF) | Ringan, tanpa layanan eksternal |
+| Tanda tangan | `signature_pad` (JS) | Kanvas tanda tangan notulis (KF-14) |
+| Pemutar audio | `wavesurfer.js` dengan sumber playback AI | Bentuk gelombang + seek presisi untuk grounding |
+| Auth browser → AI | JWT HS256 dari web (`firebase/php-jwt`), 15 menit | Browser memanggil AI langsung (B6.2) |
+| API | Laravel Sanctum, satu endpoint baca-saja (KF-17) | Webhook (KF-18) ditunda |
 | Audit | `spatie/laravel-activitylog` | KNF-08 |
-| AI service | Python 3.11, FastAPI, RQ, `uv` untuk dependensi | |
-| STT | `faster-whisper` (kandidat: large-v3, large-v3-turbo) | Lokal, cepat di GPU 12 GB |
-| Diarisasi | `pyannote.audio` (pipeline speaker-diarization versi terbaru di Hugging Face) | Unduh sekali dengan token HF, lalu jalan offline |
-| LLM | Ollama (kandidat: Qwen3.5-9B, Gemma 4 12B, SEA-LION v4 8B, kuantisasi Q4) | Structured output dengan JSON schema, bisa unload (`keep_alive: 0`) |
+| AI service | Python 3.11+, FastAPI, RQ, `uv` untuk dependensi | |
+| Pola pipeline | Diarize-then-transcribe (ADR-002) | Batas pembicara bersih untuk narasi |
+| ASR batch | `faster-whisper` + Whisper large-v3-turbo `int8_float16`; penantang Qwen3-ASR-1.7B | ADR-002, antarmuka `AsrEngine` |
+| Diarisasi | `pyannote.audio` + `speaker-diarization-community-1` | Unduh sekali dengan token HF, lalu offline |
+| VAD | Silero VAD | Gerbang hening/derau sebelum ASR, juga untuk live |
+| LLM | Ollama, Qwen3.5-9B Q4 (`think=false`, `num_ctx` 16k); penantang Gemma 4 12B, SEA-LION v4 8B | Structured output JSON schema, `keep_alive: 0` |
+| ASR live | faster-whisper `small` + Silero VAD; penantang Qwen3-ASR-0.6B | Pratinjau ringan (KF-05) |
 | Embedding | `sentence-transformers` (BGE-M3 atau multilingual-e5) di CPU | Segmentasi topik dan deduplikasi |
-| Evaluasi | `jiwer` (WER), `pyannote.metrics` (DER), `nltk` (Pk, WindowDiff) | |
-| Deploy | Docker Compose + NVIDIA Container Toolkit | KNF-26 |
+| Evaluasi | `jiwer` (WER), `pyannote.metrics` (DER), `nltk` (Pk, WindowDiff) + penilaian narasi | |
+| Deploy AI | Docker Compose + NVIDIA Container Toolkit di mesin GPU; demo lewat tunnel HTTPS | ADR-003, KNF-26 |
 
 ### B5. Konvensi Git dan PR
 
@@ -693,34 +704,36 @@ Pemetaan nama tabel ke ERD SRS: `meetings` = rapat (termasuk `participants_summa
 
 ### B7. Jadwal, milestone, dan titik tunggu
 
-Pekan mengikuti jadwal SRS (Pekan 1 dimulai 18 September 2026).
+Pekan mengikuti jadwal SRS (Pekan 1 dimulai 18 September 2026). Prioritas mengikuti revisi 0.4: **Wajib** = KF-01, 02, 03, 06, 07, 10, 12, 14, 15, 19, 24; **Tinggi** = KF-04, 08, 09, 11, 21, 22, 23; **Sedang** = KF-05, 13, 16, 17, 20. KF-18 ditunda. Jalur kritis penilaian mitra: **unggah → proses cepat → kualitas narasi → sunting → salin → PDF**.
 
 | Milestone | Pekan (tanggal) | Isi | Tanda selesai |
 |---|---|---|---|
-| **M0 Fondasi** | Pekan 2 (25 Sep s.d. 1 Okt) | Repo, CODEOWNERS, CI dasar, compose dasar, kontrak v1.0 + fixture, skeleton web dan AI, mock AI | `docker compose up` menjalankan web + mock AI; CI hijau |
-| **M1 Jalur masing-masing** | Pekan 3 s.d. 5 (2 s.d. 22 Okt) | Web: auth, rapat, rekam, unggah, dispatch ke mock, editor dari fixture. AI: CLI STT + diarisasi + ekstraksi v0. Platform: dataset, benchmark STT/diarisasi, templat PDF v0, admin | Tiap jalur didemokan terpisah |
-| **M2 Integrasi** | Pekan 6 s.d. 7 (23 Okt s.d. 5 Nov) | Web memakai AI asli; PDF end-to-end; tanda tangan | Rekaman nyata → notula PDF bertanda tangan |
-| **M3 MVP** | Pekan 8 (6 s.d. 12 Nov) | Stabilisasi + demo MVP ke mitra | Demo lulus skenario MVP |
-| **M4 Fitur lengkap** | Pekan 9 s.d. 11 (13 Nov s.d. 3 Des) | Grounding UI, pemetaan pembicara, topik, QR, live, retry, admin lengkap | Semua KF Tinggi selesai |
-| **M5 Evaluasi dan UAT** | Pekan 12 s.d. 13 (4 s.d. 17 Des) | API publik + webhook, evaluasi KNF-19 s.d. 22, UAT mitra, uji kegunaan | Laporan evaluasi + UAT |
+| **M0 Fondasi** | Pekan 2 (25 Sep s.d. 1 Okt) | Repo, CODEOWNERS, CI dasar, kontrak 2.0 + fixture, compose dev tanpa volume bersama, skeleton web dan AI, mock AI (termasuk `/v1/uploads`) | Web lokal memanggil mock AI (unggah → job → hasil); CI hijau |
+| **M1 Jalur masing-masing** | Pekan 3 s.d. 5 (2 s.d. 22 Okt) | Web: auth, rapat (KF-03), token AI, unggah langsung ke AI (KF-06), progres, editor Jalannya Rapat dari fixture, Salin Teks (KF-24). AI: modul uploads + playback, pipeline batch diarize-then-transcribe, narasi (`compose`). Platform: profil mirip shared hosting, benchmark STT/diarisasi, templat PDF DomPDF v0, admin pengguna | Tiap jalur didemokan terpisah |
+| **M2 Integrasi** | Pekan 6 s.d. 7 (23 Okt s.d. 5 Nov) | Web memakai AI asli; PDF DomPDF end-to-end; tanda tangan notulis; uji di lingkungan mirip shared hosting | Rekaman nyata → narasi → salin → PDF bertanda tangan notulis |
+| **M3 MVP + gladi** | Pekan 8 (6 s.d. 12 Nov) | Stabilisasi, demo MVP ke mitra, dan **gladi uji mitra**: unggah rekaman 60 menit, selesai ≤ 20 menit, sunting, salin, PDF. **Uji tempel:** kirim contoh teks hasil salin ke mitra, mitra menempelkannya ke kolom "Catatan Notulensi / Jalannya Rapat" di SIGAP dan mengirim balik PDF ekspornya untuk memastikan format nomor dan baris baru (IS-14) | Gladi lulus: 60 menit selesai ≤ 20 menit; teks tempel tampil benar di PDF SIGAP |
+| **M4 Fitur lengkap** | Pekan 9 s.d. 11 (13 Nov s.d. 3 Des) | Perekaman browser (KF-04), grounding, pemetaan pembicara, topik, retry, tanda tangan pimpinan opsional, transkrip live (KF-05), QR (KF-16), admin lengkap | Semua KF Tinggi selesai |
+| **M5 Evaluasi dan UAT** | Pekan 12 s.d. 13 (4 s.d. 17 Des) | API baca-saja (KF-17), evaluasi KNF-19 s.d. 22 dan kualitas narasi, UAT, uji kegunaan, **uji mitra dengan rekaman contoh**; skenario demo berakhir dengan mitra menempelkan hasil ke SIGAP di perangkatnya sendiri (tim tidak butuh akses SIGAP) | Laporan evaluasi + UAT + uji mitra |
 | **M6 Serah terima** | Pekan 14 (18 s.d. 24 Des) | Dokumentasi, manual, video, Expo | Paket serah terima |
 
-**Titik tunggu (dependensi) dan cara menghindarinya:**
+**Titik tunggu (dependensi) dan cara menghindarinya.** Tidak ada lagi ketergantungan volume bersama: web dan AI hanya terhubung lewat kontrak 2.0 (HTTP), sehingga keduanya dapat dikembangkan terhadap mock atau fixture.
 
 | # | Siapa menunggu | Menunggu apa | Kapan | Selama menunggu, kerjakan |
 |---|---|---|---|---|
-| T1 | A, B | C membuat repo, CODEOWNERS, proteksi branch | Hari 1 M0 (± 2 jam) | Pelajari kontrak, siapkan lingkungan lokal |
-| T2 | A, B, C | Rapat kesepakatan kontrak v1.0 (1 sampai 2 jam) | Hari 2 M0 | Skeleton di folder sendiri |
-| T3 | A | Mock AI dari B | Akhir M0 | Tidak perlu menunggu: A baru butuh di Pekan 4; sementara pakai fixture langsung |
+| T1 | A, B | C membuat repo, CODEOWNERS, proteksi branch | Hari 1 M0 (selesai) | - |
+| T2 | A, B, C | Pengesahan kontrak 2.0 (PR `contract-change`) | M0 | Skeleton di folder sendiri, bangun terhadap fixture 2.0 |
+| T3 | A | Mock AI dari B, termasuk `/v1/uploads`, playback, dan JWT | Akhir M0 | `Http::fake()` + fixture; unggah ke stub lokal |
 | T4 | C | Layout dasar Livewire dan model `User` dari A | Hari 3 M1 | Infra, CI, dataset |
 | T5 | C | Migrasi `published_documents` dari A (untuk halaman verifikasi) | Akhir Pekan 3 | Templat PDF dengan fixture DTO |
-| T6 | A | Templat PDF v0 dari C | Pekan 6 | Pakai templat sementara polos |
+| T6 | A | Templat PDF DomPDF v0 dari C | Pekan 5 | Templat placeholder milik A |
 | T7 | A | Pipeline AI asli dari B | Pekan 6 | Mock mode dengan fixture |
-| T8 | C | Modul ekstraksi v0 dari B (untuk benchmark LLM) | Akhir Pekan 5 | Benchmark STT dan diarisasi, anotasi data |
-| T9 | B | Laporan benchmark model dari C (ADR-002) | Akhir Pekan 6 | Pakai kandidat default di `configs/default.yaml` |
-| T10 | Semua | UAT butuh semua fitur | Pekan 12 | Tidak dapat dihindari; siapkan skenario UAT lebih awal |
+| T8 | C | Modul ekstraksi dan narasi v0 dari B (untuk benchmark LLM) | Akhir Pekan 5 | Benchmark STT dan diarisasi, anotasi data |
+| T9 | B | Laporan benchmark model dari C (finalisasi ADR-002) | Akhir Pekan 6 | Default ADR-002 di `configs/default.yaml` |
+| T10 | Semua | UAT dan uji mitra butuh semua fitur Wajib | Pekan 12 | Siapkan skenario UAT dan gladi lebih awal |
 | T11 | C | Dokumentasi API (Scribe) dari A | Pekan 13 | Manual pengguna |
 | T12 | C | Akses GPU untuk benchmark | Pekan 3 s.d. 6 | Data publik: Kaggle/Colab GPU. Data Brida: PC RTX 3060 sesuai jadwal pakai dengan B |
+| T13 | A, B | Profil compose mirip shared hosting dan `.env.example` 2.0 dari C | Akhir M0 | Jalankan web native dengan driver `database` |
+| T14 | Semua | Kesediaan mitra untuk uji tempel (IS-14) dan rekaman contoh (IS-12) | Pekan 8 | Uji tempel internal ke `textarea` biasa |
 
 **Jadwal pakai GPU (PC RTX 3060):** B memakai siang hari untuk pengembangan. C menjalankan benchmark data lokal pada malam hari lewat `tailscale ssh` atau langsung, dengan antrean skrip. Catat pemakaian di issue `gpu-schedule`.
 
