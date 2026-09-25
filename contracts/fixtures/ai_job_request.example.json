@@ -1,6 +1,6 @@
 {
   "meeting_id": "01J8Z6Q4X1ABCDEF1234567890",
-  "audio_path": "/data/recordings/01J8Z6Q4X1ABCDEF1234567890/full.webm",
+  "upload_id": "upl_01J8Z6R2M4QWERTY",
   "language": "id",
   "meeting": {
     "title": "Rapat Koordinasi Verifikasi Berkas Inovasi",
@@ -10,7 +10,8 @@
       "Kepala Bidang",
       "Sekretaris",
       "Staf Verifikasi"
-    ]
+    ],
+    "participants_summary": "Kepala Bidang dan staf verifikasi"
   },
   "glossary": [
     {

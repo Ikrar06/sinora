@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sinora.local/schemas/ai_token_claims.schema.json",
+  "title": "AiTokenClaims",
+  "description": "Klaim JWT HS256 (kunci AI_SHARED_SECRET) yang diterbitkan web untuk browser. Masa berlaku paling lama 15 menit (exp - iat <= 900) untuk semua scope; klien memperbarui token lewat endpoint web. Token kedaluwarsa dijawab 401 dengan kode token_expired.",
+  "type": "object",
+  "required": [
+    "sub",
+    "scope",
+    "exp"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "sub": {
+      "type": "string",
+      "minLength": 1,
+      "description": "meeting_id. Layanan AI menolak akses ke unggahan atau sesi milik rapat lain."
+    },
+    "scope": {
+      "enum": [
+        "upload",
+        "live",
+        "playback"
+      ]
+    },
+    "exp": {
+      "type": "integer",
+      "description": "Detik Unix."
+    },
+    "iat": {
+      "type": "integer",
+      "description": "Detik Unix, opsional tetapi disarankan."
+    }
+  }
+}

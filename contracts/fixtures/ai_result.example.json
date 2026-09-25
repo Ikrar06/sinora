@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "2.0",
   "job_id": "job_demo_001",
   "meeting_id": "01J8Z6Q4X1ABCDEF1234567890",
   "audio": {
@@ -7,7 +7,7 @@
   },
   "models": {
     "stt": "faster-whisper/large-v3-turbo",
-    "diarization": "pyannote/speaker-diarization",
+    "diarization": "pyannote/speaker-diarization-community-1",
     "llm": "ollama/qwen3.5:9b",
     "embedding": "BAAI/bge-m3"
   },
@@ -508,13 +508,190 @@
       "flag_reason": null
     }
   ],
+  "narrative": [
+    {
+      "no": 1,
+      "text": "Rapat dibuka oleh SPK_1 yang menyampaikan dua agenda, yaitu verifikasi berkas inovasi dan pembagian tim verifikator per OPD.",
+      "evidence": [
+        {
+          "segment_id": 1,
+          "quote": "Kita mulai saja rapatnya"
+        },
+        {
+          "segment_id": 2,
+          "quote": "pertama verifikasi berkas inovasi, kedua pembagian tim verifikator per OPD"
+        }
+      ],
+      "item_ids": [
+        "I1"
+      ],
+      "flagged": false,
+      "flag_reason": null
+    },
+    {
+      "no": 2,
+      "text": "SPK_1 menyampaikan bahwa penilaian indeks inovasi daerah tahun ini dibuka lebih cepat sehingga seluruh berkas perlu diperiksa di SIGAP sebelum dikirim.",
+      "evidence": [
+        {
+          "segment_id": 4,
+          "quote": "penilaian indeks inovasi daerah tahun ini dibuka lebih cepat"
+        },
+        {
+          "segment_id": 6,
+          "quote": "semua berkas harus kita cek dulu di SIGAP sebelum dikirim"
+        }
+      ],
+      "item_ids": [],
+      "flagged": false,
+      "flag_reason": null
+    },
+    {
+      "no": 3,
+      "text": "SPK_3 melaporkan masih terdapat OPD yang mengunggah SK padahal memilih peraturan daerah, dan SPK_2 menambahkan adanya video yang belum memenuhi lima unsur substansi. SPK_1 meminta keduanya dicatat dan berkas dikembalikan ke OPD yang bersangkutan.",
+      "evidence": [
+        {
+          "segment_id": 7,
+          "quote": "masih ada beberapa OPD yang unggah SK padahal pilih peraturan daerah"
+        },
+        {
+          "segment_id": 8,
+          "quote": "nanti dikembalikan ke OPD-nya"
+        },
+        {
+          "segment_id": 9,
+          "quote": "videonya belum memenuhi lima unsur substansi"
+        },
+        {
+          "segment_id": 10,
+          "quote": "itu masuk catatan juga"
+        }
+      ],
+      "item_ids": [
+        "I3"
+      ],
+      "flagged": false,
+      "flag_reason": null
+    },
+    {
+      "no": 4,
+      "text": "SPK_1 menyampaikan bahwa berkas yang masuk berjumlah 174 dan harus diverifikasi seluruhnya. SPK_2 mengusulkan perpanjangan tenggat selama satu minggu, tetapi rapat menyepakati verifikasi tetap diselesaikan paling lambat Jumat, 2 Oktober. SPK_2 akan menyiapkan daftar berkas.",
+      "evidence": [
+        {
+          "segment_id": 13,
+          "quote": "berkas yang masuk sudah seratus tujuh puluh empat"
+        },
+        {
+          "segment_id": 14,
+          "quote": "tenggatnya diperpanjang seminggu"
+        },
+        {
+          "segment_id": 15,
+          "quote": "kita tetap Jumat tanggal dua Oktober"
+        },
+        {
+          "segment_id": 17,
+          "quote": "Sepakat, ya. Jumat dua Oktober."
+        },
+        {
+          "segment_id": 18,
+          "quote": "nanti saya siapkan daftarnya"
+        }
+      ],
+      "item_ids": [
+        "I2",
+        "I6",
+        "I5",
+        "I9"
+      ],
+      "flagged": false,
+      "flag_reason": null
+    },
+    {
+      "no": 5,
+      "text": "Pada agenda kedua, SPK_3 mengusulkan verifikasi dibagi menjadi tiga tim dengan masing-masing sekitar 58 berkas, dan SPK_1 menyetujuinya. Tim verifikator membagi berkas per OPD paling lambat tanggal 25.",
+      "evidence": [
+        {
+          "segment_id": 19,
+          "quote": "Masuk ke agenda kedua, pembagian tim verifikator."
+        },
+        {
+          "segment_id": 20,
+          "quote": "dibagi tiga tim"
+        },
+        {
+          "segment_id": 21,
+          "quote": "Setuju, tiga tim."
+        },
+        {
+          "segment_id": 22,
+          "quote": "tanggal dua lima sudah terbagi"
+        }
+      ],
+      "item_ids": [
+        "I7",
+        "I8"
+      ],
+      "flagged": false,
+      "flag_reason": null
+    },
+    {
+      "no": 6,
+      "text": "SPK_2 menanyakan penanganan OPD yang berkasnya belum lengkap, dan SPK_1 mengarahkan agar admin OPD tersebut dihubungi langsung.",
+      "evidence": [
+        {
+          "segment_id": 24,
+          "quote": "kalau ada OPD yang belum lengkap, apakah kita hubungi langsung?"
+        },
+        {
+          "segment_id": 25,
+          "quote": "hubungi langsung admin OPD-nya"
+        }
+      ],
+      "item_ids": [
+        "I10"
+      ],
+      "flagged": false,
+      "flag_reason": null
+    },
+    {
+      "no": 7,
+      "text": "SPK_3 menyampaikan bahwa format laporan akan diseragamkan untuk semua OPD dan dibahas pada rapat berikutnya.",
+      "evidence": [
+        {
+          "segment_id": 26,
+          "quote": "Untuk format laporan, nanti kita bahas di rapat berikutnya saja."
+        }
+      ],
+      "item_ids": [
+        "I4"
+      ],
+      "flagged": true,
+      "flag_reason": "new_fact_in_text"
+    },
+    {
+      "no": 8,
+      "text": "Rapat ditutup oleh SPK_1 dengan ucapan terima kasih kepada seluruh peserta.",
+      "evidence": [
+        {
+          "segment_id": 28,
+          "quote": "rapat kita tutup. Terima kasih semuanya."
+        }
+      ],
+      "item_ids": [
+        "I11"
+      ],
+      "flagged": false,
+      "flag_reason": null
+    }
+  ],
   "timings_ms": {
     "normalize": 1300,
-    "transcribe": 82000,
     "diarize": 38000,
+    "transcribe": 82000,
     "clean": 6000,
     "segment": 5200,
     "extract": 71000,
+    "compose": 24000,
     "validate": 300
   },
   "warnings": []

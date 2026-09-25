@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://sinora.local/schemas/ai_job_status.schema.json",
   "title": "AiJobStatus",
+  "description": "Status pekerjaan (GET /v1/jobs/{job_id}) dan isi callback (dengan field event). Web menampilkan tahap berdasarkan nilai stage yang diterima, bukan berdasarkan urutan tetap.",
   "type": "object",
   "required": [
     "job_id",
@@ -13,6 +14,22 @@
     "started_at",
     "finished_at"
   ],
+  "$defs": {
+    "Stage": {
+      "description": "Urutan saat ini: normalize, diarize, transcribe, clean, segment, extract, compose, validate, done. Tahap dapat bertambah pada versi minor.",
+      "enum": [
+        "normalize",
+        "diarize",
+        "transcribe",
+        "clean",
+        "segment",
+        "extract",
+        "compose",
+        "validate",
+        "done"
+      ]
+    }
+  },
   "properties": {
     "event": {
       "enum": [
@@ -37,16 +54,7 @@
       ]
     },
     "stage": {
-      "enum": [
-        "normalize",
-        "transcribe",
-        "diarize",
-        "clean",
-        "segment",
-        "extract",
-        "validate",
-        "done"
-      ]
+      "$ref": "#/$defs/Stage"
     },
     "progress": {
       "type": "number",
@@ -83,16 +91,7 @@
               "type": "string"
             },
             "stage": {
-              "enum": [
-                "normalize",
-                "transcribe",
-                "diarize",
-                "clean",
-                "segment",
-                "extract",
-                "validate",
-                "done"
-              ]
+              "$ref": "#/$defs/Stage"
             }
           }
         }
