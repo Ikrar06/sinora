@@ -2,18 +2,27 @@
 
 Layanan yang menerima audio langsung dari browser, memprosesnya menjadi `AiResult` 2.0 (narasi Jalannya Rapat + rincian), dan menyediakan transkrip live. Kontrak: [`contracts/`](../../contracts/README.md) versi 2.0.0. Pemilik: Orang B. Panduan: [`docs/roles/ROLE_B_AI.md`](../../docs/roles/ROLE_B_AI.md).
 
-Saat ini hanya **mode mock** (`SINORA_AI_MODE=mock`, R5.12) yang tersedia. Pipeline asli (GPU) menyusul mulai M1.
+Status saat ini:
 
-## Menjalankan mock
+| Bagian | `SINORA_AI_MODE=mock` | `SINORA_AI_MODE=real` |
+|---|---|---|
+| `/v1/uploads` | Tanpa ffmpeg: durasi dari header WAV, playback berkas asli | **Asli**: ffprobe, MP3 64 kbps mono di latar, status tahan restart |
+| `/v1/jobs` | Mock (fixture) | Mock (fixture) + peringatan di `warnings` (`SINORA_AI_JOBS_BACKEND=mock`) |
+| `/v1/live` | Naskah tetap | Naskah tetap |
 
-Butuh [uv](https://docs.astral.sh/uv/). Python dikelola uv (`.python-version` = 3.12). Tidak butuh GPU, torch, Redis, atau ffmpeg.
+Pipeline asli (`SINORA_AI_JOBS_BACKEND=pipeline`) menyusul di B-M1-02; saat ini nilai itu membuat layanan menolak start.
+
+## Menjalankan
+
+Butuh [uv](https://docs.astral.sh/uv/). Python dikelola uv (`.python-version` = 3.12). Mode mock tidak butuh GPU, torch, Redis, atau ffmpeg. Mode real butuh `ffmpeg` dan `ffprobe` di PATH (`sudo apt install ffmpeg`); layanan menolak start jika keduanya tidak ada.
 
 ```bash
 cd services/ai
 uv sync
 export AI_SHARED_SECRET=$(openssl rand -hex 32)   # samakan dengan AI_SHARED_SECRET di .env web
 export APP_URL=http://localhost:8000              # origin web; satu-satunya origin CORS
-uv run uvicorn sinora_ai.api.main:app --port 8100
+uv run uvicorn sinora_ai.api.main:app --port 8100                         # mock
+SINORA_AI_MODE=real uv run uvicorn sinora_ai.api.main:app --port 8100     # unggahan asli
 ```
 
 Cek: `curl http://localhost:8100/v1/health` → `{"status":"ok","mode":"mock","device":"cpu","version":"0.1.0"}`.
@@ -21,22 +30,35 @@ Cek: `curl http://localhost:8100/v1/health` → `{"status":"ok","mode":"mock","d
 ### Dengan Docker
 
 ```bash
-docker build -t sinora-ai:mock --target mock services/ai
+docker build -t sinora-ai:mock --target mock services/ai            # juga default tanpa --target
+docker build -t sinora-ai:real-cpu --target real-cpu services/ai
 docker run --rm -p 127.0.0.1:8100:8100 \
   -e AI_SHARED_SECRET -e APP_URL=http://localhost:8000 \
-  -v "$PWD/contracts:/contracts:ro" \
-  sinora-ai:mock
+  -v "$PWD/contracts:/contracts:ro" -v sinora-ai-data:/var/lib/sinora-ai \
+  sinora-ai:real-cpu
 ```
 
-Image `mock` berbasis `python:3.12-slim` + uv, tanpa torch/CUDA (sekitar 240 MB). Container berjalan sebagai user non-root `sinora` (uid 10001) di port 8100 dengan `HEALTHCHECK` ke `/v1/health`. Fixture kontrak dibaca dari `/contracts` (mount baca-saja), dan data disimpan di `/var/lib/sinora-ai`. Jika web berjalan native di host, isi `callback_url` dengan `http://host.docker.internal:8000/...`. Di Linux tambahkan `--add-host host.docker.internal:host-gateway`.
+| Target | Isi | Ukuran (perkiraan) |
+|---|---|---|
+| `mock` | `python:3.12-slim` + venv, tanpa ffmpeg/torch | ±240 MB |
+| `real-cpu` | `mock` + `ffmpeg` dari apt Debian 13 (`--no-install-recommends`), `SINORA_AI_MODE=real` | ±860 MB (terukur 864 MB; ffmpeg 7.1 dan dependensinya sekitar 630 MB) |
+| `gpu` | Base CUDA runtime + model | Menyusul di B-M1-02 |
 
-**Versi GPU menyusul di Pekan 3 (R2).** Versi itu memakai target/stage terpisah (`gpu`) di `Dockerfile` yang sama, dengan base CUDA runtime, ffmpeg, dan model.
+Semua target berjalan sebagai user non-root `sinora` (uid 10001) di port 8100 dengan `HEALTHCHECK` ke `/v1/health`. Fixture kontrak dibaca dari `/contracts` (mount baca-saja), dan data disimpan di `/var/lib/sinora-ai`. Pasang volume di sana agar unggahan bertahan saat container dibuat ulang. Jika web berjalan native di host, isi `callback_url` dengan `http://host.docker.internal:8000/...`; di Linux tambahkan `--add-host host.docker.internal:host-gateway`.
+
+**Target `gpu` menyusul di B-M1-02** sebagai stage terpisah di `Dockerfile` yang sama (base CUDA runtime, ffmpeg, dan model).
+
+**Usulan optimasi ukuran `real-cpu` (belum dikerjakan):** paket ffmpeg Debian menarik banyak pustaka video dan grafis yang tidak dipakai. Ada tiga pilihan:
+- memakai build ffmpeg statis yang hanya audio (misalnya dari johnvansickle.com, diverifikasi checksum-nya), disalin ke stage akhir;
+- mengompilasi ffmpeg minimal (`--disable-everything` lalu mengaktifkan demuxer mp3/wav/ogg/matroska/mov/flac/aac, decoder yang sesuai, `libmp3lame`, dan filter `aresample`);
+- berbagi base image dengan target `gpu` agar layer ffmpeg hanya diunduh sekali.
 
 ## Variabel lingkungan
 
 | Variabel | Default | Keterangan |
 |---|---|---|
-| `SINORA_AI_MODE` | `mock` | `real` belum tersedia; layanan menolak start |
+| `SINORA_AI_MODE` | `mock` | `mock` atau `real` (unggahan asli dengan ffmpeg) |
+| `SINORA_AI_JOBS_BACKEND` | `mock` | `mock` (fixture) atau `pipeline` (belum tersedia; layanan menolak start) |
 | `AI_SHARED_SECRET` | (wajib) | Bearer server web → AI, kunci JWT HS256, dan kunci HMAC callback |
 | `APP_URL` | (wajib) | Origin web. Satu-satunya origin CORS dan `Origin` WebSocket yang diterima |
 | `SINORA_AI_DATA_DIR` | `services/ai/.data` | Berkas unggahan (hanya di mesin AI, bukan volume bersama). Docker: `/var/lib/sinora-ai` |
@@ -45,6 +67,13 @@ Image `mock` berbasis `python:3.12-slim` + uv, tanpa torch/CUDA (sekitar 240 MB)
 | `SINORA_AI_MOCK_LIVE_INTERVAL_SECONDS` | `2` | Jeda antarpesan WebSocket live mock |
 | `SINORA_AI_CALLBACK_RETRIES` | `3` | Percobaan ulang callback setelah percobaan pertama |
 | `SINORA_AI_CALLBACK_BACKOFF_SECONDS` | `0.5` | Jeda awal retry callback (berlipat dua: 0,5 → 1 → 2 detik) |
+| `SINORA_AI_FFMPEG_BIN` / `SINORA_AI_FFPROBE_BIN` | `ffmpeg` / `ffprobe` | Program yang dipanggil di mode real |
+| `SINORA_AI_PROBE_CONCURRENCY` | `2` | ffprobe (dan pengukuran durasi) yang boleh berjalan bersamaan |
+| `SINORA_AI_TRANSCODE_CONCURRENCY` | `1` | Konversi MP3 yang boleh berjalan bersamaan |
+| `SINORA_AI_PROBE_TIMEOUT_SECONDS` | `60` | Batas waktu ffprobe; lewat batas → `422 audio_decode_failed` |
+| `SINORA_AI_TRANSCODE_TIMEOUT_SECONDS` | `1800` | Batas waktu konversi MP3 dan pengukuran durasi dengan dekode penuh |
+| `SINORA_AI_UPLOAD_STALE_HOURS` | `24` | Unggahan `receiving` tanpa aktivitas selama ini dihapus seluruhnya |
+| `SINORA_AI_CLEANUP_INTERVAL_SECONDS` | `3600` | Selang tugas pembersihan (juga berjalan sekali saat layanan mulai) |
 
 ## Token uji
 
@@ -123,19 +152,47 @@ curl -s -o /dev/null -w '%{http_code}\n' -X DELETE $AI/v1/uploads/$UPLOAD_ID \
 
 **Callback:** setiap pergantian tahap mengirim `job.progress`, lalu `job.succeeded` atau `job.failed`, ke `callback_url` dengan header `X-Sinora-Signature: sha256=<HMAC-SHA256(body, AI_SHARED_SECRET)>`. Verifikasi di web dengan `hash_equals('sha256='.hash_hmac('sha256', $request->getContent(), $secret), $header)`. Callback dikirim berurutan oleh antrean per job. Jika web tidak menjawab, job tetap berjalan, dan web memakai polling status sebagai cadangan.
 
+### Mode real dengan audio contoh
+
+Jalankan server dengan `SINORA_AI_MODE=real`, lalu pakai alur di atas dengan berkas contoh rapat publik:
+
+```bash
+FILE=../../contracts/fixtures/sample_meeting_30s.wav   # 32,97 detik, 1,06 MB → 1 bagian
+# langkah 1 sampai 4 sama; complete mengembalikan duration_ms ≈ 32974 dan playback_ready false
+curl -s $AI/v1/uploads/$UPLOAD_ID -H "Authorization: Bearer $UPLOAD_TOKEN"   # ulangi sampai playback_ready true
+curl -s -D - -o /tmp/playback.mp3 "$AI/v1/uploads/$UPLOAD_ID/playback?token=$PLAY_TOKEN" | grep -i -E 'content-type|etag|last-modified'
+ffprobe -v error -show_entries stream=codec_name,channels,bit_rate -of csv=p=0 /tmp/playback.mp3   # mp3,1,64000
+```
+
+Sebelum konversi selesai, playback menjawab `409 playback_not_ready`. Pemutar web sebaiknya memeriksa `playback_ready` di `GET /v1/uploads/{id}` sebelum memasang `<audio src>`.
+
 **WebSocket live:** `ws://localhost:8100/v1/live?token=<JWT live>` dengan header `Origin` sama dengan `APP_URL`. Server mengirim `ready`, lalu `partial`/`final` dari naskah tetap. Frame biner diabaikan. `{"type":"stop"}` menutup koneksi (kode 1000).
 
-## Perilaku mode mock
+## Perilaku unggahan: mock vs real
+
+Sisi kontrak (endpoint, status, kode galat, skema respons) sama untuk kedua mode.
+
+| Hal | Mock | Real |
+|---|---|---|
+| Penyimpanan | `SINORA_AI_DATA_DIR/uploads/{upload_id}/`: `meta.json` (ditulis atomik), `parts/`, `original.bin`, `playback.mp3` (real). Status unggahan **tahan restart** di kedua mode; status job masih di memori | sama |
+| `complete` | Gabung bagian 1..`total_parts`, sha256. `409 parts_missing`, `422 part_out_of_range`, `422 validation_error` bila `size_bytes` tidak cocok | sama, lalu ffprobe |
+| `duration_ms` | Header WAV, selain itu nilai tetap **1.020.000 ms** | ffprobe. Bila header tanpa durasi (WebM dari MediaRecorder), durasi diukur dengan dekode penuh |
+| Format ditolak | Tidak diperiksa | `422 audio_decode_failed`, status `failed`: tidak dapat dibaca, tanpa stream audio, container di luar mp3/wav/ogg/webm/mp4/m4a/3gp/flac/aac, atau ffprobe melewati batas waktu |
+| Lebih dari 4 jam | `422 audio_too_long` (dari header WAV) | `422 audio_too_long` (dari ffprobe) |
+| Playback | **Penyimpangan:** berkas asli dengan `Content-Type` sesuai `mime`; `playback_ready` langsung `true` | MP3 64 kbps mono, dibuat di latar. `playback_ready: false` selama konversi (`409 playback_not_ready`), lalu `true`. Konversi yang terputus karena restart dilanjutkan otomatis |
+| Konversi gagal | - | Unggahan tetap `ready` (tetap bisa diproses job), `playback_ready: false`, `error: {code: internal, message: "Konversi audio pemutar gagal."}`, playback `409 playback_not_ready`. Layanan tidak crash; tidak dicoba ulang otomatis |
+| Header playback | `Accept-Ranges`, Range satu rentang (200/206/416), `ETag` (sha256 berkas), `Last-Modified`, `If-None-Match` → 304, `If-Range` | sama |
+| `DELETE` | Idempoten (204). Semua berkas dihapus (termasuk `playback.mp3`), `meta.json` disimpan sebagai tanda: `GET` tetap 200 dengan `status: deleted`. **DELETE saat job berjalan diizinkan** | sama; konversi yang sedang berjalan dibuang hasilnya |
+| Unggahan basi | Unggahan `receiving` tanpa aktivitas lebih dari `SINORA_AI_UPLOAD_STALE_HOURS` dihapus seluruhnya → `404 upload_not_found` | sama |
+| Batas ukuran | Bagian ≤ 8 MiB (`413 part_too_large`); total ≤ 2 GiB saat create dan saat PUT (`413 payload_too_large`, juga untuk rekaman dengan `size_bytes: null`) | sama |
+| Keamanan path | Path hanya dari `upload_id` tervalidasi (`^upl_[A-Za-z0-9]{1,64}$`) dan selalu di dalam `SINORA_AI_DATA_DIR`; `filename` klien hanya label. ffmpeg dipanggil tanpa shell dengan argumen list | sama |
+
+## Perilaku job dan live
 
 | Hal | Perilaku |
 |---|---|
-| Penyimpanan | Bagian dan berkas gabungan di `SINORA_AI_DATA_DIR/uploads/{upload_id}/`; status unggahan dan job **di memori** (hilang saat restart) |
-| `complete` | Gabung bagian 1..`total_parts`, sha256 dari berkas gabungan. `409 parts_missing` jika ada yang kurang, `422 part_out_of_range` jika ada bagian di atas `total_parts`, `422 validation_error` jika `size_bytes` tidak sama dengan byte diterima |
-| `duration_ms` | Dari header WAV bila berkas WAV. Selain itu nilai tetap **1.020.000 ms** (sama dengan fixture `ai_result`). Tidak memanggil ffprobe. WAV lebih dari 4 jam ditolak `422 audio_too_long` |
-| Playback | **Penyimpangan dari kontrak:** mengembalikan berkas asli yang diunggah dengan `Content-Type` sesuai `mime` unggahan, bukan MP3 64 kbps. `playback_ready` langsung `true` setelah complete. Range satu rentang (200/206/416) |
-| `DELETE` | Idempoten (204). Unggahan menjadi `deleted`; `GET` tetap 200 dengan `status: deleted`. **DELETE saat job berjalan diizinkan** dan job tetap selesai karena hasilnya dari fixture |
 | Job | `queued` dengan `stage: normalize`, lalu berpindah tahap sesuai kontrak (`normalize` → … → `compose` → `validate` → `done`) setiap `SINORA_AI_MOCK_STAGE_SECONDS`. `progress` = indeks tahap / 8 |
-| Hasil | `contracts/fixtures/ai_result.example.json` dengan `job_id` dan `meeting_id` diganti; isi lain (termasuk `audio.duration_ms`) tetap dari fixture |
+| Hasil | `contracts/fixtures/ai_result.example.json` dengan `job_id` dan `meeting_id` diganti. Di **mode real**, `warnings` ditambah `"Hasil contoh: pipeline asli belum tersedia"`. **Segmen, cap waktu, dan `audio.duration_ms` pada hasil contoh tidak sesuai dengan audio yang diunggah, jadi pemutaran grounding (lompat ke bukti) belum akurat** sampai pipeline asli tersedia |
 | JWT | Wajib HS256 dengan `sub` dan `exp`. `401 token_expired` jika kedaluwarsa, `401 token_invalid` jika rusak atau masa berlaku lebih dari 15 menit (`exp - iat`, atau `exp - now` + toleransi 30 detik bila tanpa `iat`), `403 token_scope` jika scope salah, `403 forbidden_meeting` jika `sub` bukan rapat pemilik unggahan |
 | Live | `Origin` selain `APP_URL` (atau tanpa `Origin`) ditolak saat handshake (HTTP 403). Token tidak valid: koneksi diterima, server mengirim `{"type":"error","code":"token_expired"|"token_scope"|"token_invalid",...}`, lalu menutup dengan kode 1008 |
 | Galat | Semua galat HTTP berbentuk `{"error":{"code","message"}}`, termasuk validasi isian (`validation_error`) dan rute tak dikenal (`not_found`) |
@@ -148,8 +205,10 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy sinora_ai && 
 
 - mypy strict untuk seluruh paket `sinora_ai`.
 - Tes memvalidasi setiap respons JSON terhadap skema di `contracts/schemas` (jsonschema, draft 2020-12) dan bentuk galat terhadap OpenAPI. Kontrak tetap sumber kebenaran, dan `sinora_ai/schemas.py` hanya cerminannya.
+- Tes unit memakai ffmpeg palsu (`FakeMedia` di `tests/conftest.py`), jadi tidak butuh ffmpeg.
+- Tes integrasi `@pytest.mark.ffmpeg` (`tests/integration/test_ffmpeg.py`) memakai ffmpeg asli dan `contracts/fixtures/sample_meeting_30s.wav`, plus varian webm/opus (dengan dan tanpa durasi), m4a/aac, ogg/opus, dan mp3 yang dibuat saat tes. Tes ini **dilewati otomatis** jika `ffmpeg` atau `ffprobe` tidak ada, dan ikut berjalan di `pytest -m "not gpu"` jika ada. Jalankan khusus: `uv run pytest -m ffmpeg`.
 - Tes GPU (M1 dan seterusnya) ditandai `@pytest.mark.gpu` dan dilewati di CI.
-- Jangan meng-commit audio, model, atau `.data/`. Tes membuat WAV sintetis saat berjalan.
+- Jangan meng-commit audio, model, atau `.data/`. Satu-satunya audio di repo adalah `contracts/fixtures/sample_meeting_30s.wav`; tes lain membuat audio saat berjalan.
 
 ## Struktur
 
@@ -161,16 +220,21 @@ sinora_ai/
 ├── callback.py          # HMAC-SHA256 + retry
 ├── devtoken.py          # JWT uji untuk pengembangan
 ├── api/                 # main (CORS, lifespan), auth, routes_uploads, routes_jobs, routes_live
-├── uploads/             # store (bagian atomik, gabung, sha256), ranges
+├── uploads/             # store, meta (JSON atomik), paths, media (ffprobe/ffmpeg), processor
+│                        # (mock/ffmpeg), playback (Range/ETag), cleanup, ranges
 └── mock/                # jobs, fixtures, probe, live_script
 ```
 
 ## Catatan kontrak (kandidat 2.1)
 
-Hal yang belum diatur kontrak 2.0 dan untuk sementara diputuskan di mock seperti tertulis di atas. Semuanya dicatat di issue "Kontrak 2.1: catatan dari implementasi mock".
+Hal yang belum diatur kontrak 2.0 dan untuk sementara diputuskan seperti tertulis di atas. Semuanya dicatat di issue #7 "Kontrak 2.1: catatan dari implementasi mock".
 
 1. Kode galat untuk `size_bytes` yang tidak sama dengan byte diterima saat `complete`. Mock memakai `422 validation_error`; usulan: `size_mismatch`.
 2. Kode penutupan WebSocket dan urutan pesan error sebelum menutup. Mock: handshake 403 untuk `Origin` salah; untuk token salah, pesan `error` lalu kode 1008.
 3. `DELETE /v1/uploads/{id}` saat job berjalan. Mock mengizinkannya dan job tetap selesai. Mode asli perlu keputusan: tolak `409`, atau tunda penghapusan sampai job selesai.
 4. `GET /v1/uploads/{id}` untuk unggahan yang sudah dihapus. Mock menjawab 200 dengan `status: deleted`.
 5. Jumlah dan jeda retry callback. Mock: 1 + 3 percobaan, jeda 0,5 → 1 → 2 detik, timeout 5 detik.
+6. Konversi playback yang gagal belum punya kode sendiri. Real: unggahan tetap `ready`, `error.code: internal`, playback `409 playback_not_ready`.
+7. Format tidak didukung belum punya kode sendiri. Real memakai `422 audio_decode_failed`; usulan: `audio_unsupported_format`.
+8. `ETag`, `Last-Modified`, `If-None-Match`, dan `If-Range` pada playback belum disebut di OpenAPI (tambahan aditif).
+9. Unggahan basi yang dihapus otomatis menjawab `404 upload_not_found`; kontrak belum menyebut masa kedaluwarsa unggahan `receiving`.
