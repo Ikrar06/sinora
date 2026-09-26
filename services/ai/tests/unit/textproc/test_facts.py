@@ -302,3 +302,8 @@ def test_nama_dengan_partikel_logat_di_bukti() -> None:
 
 def test_salah_satu_tidak_dianggap_fakta_baru() -> None:
     assert find_new_facts("Salah satu kegiatan ditunda.", ["kegiatan ditunda"]) == []
+
+
+def test_nama_dengan_partikel_logat_lain_di_bukti() -> None:
+    assert find_new_facts("Rapat di Gowa", ["nanti di gowapi"]) == []
+    assert find_new_facts("Rapat di Gowa", ["di gowamo saja"]) == []

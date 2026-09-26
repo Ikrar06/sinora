@@ -170,3 +170,14 @@ def test_scorer_bisa_diganti() -> None:
 
     res = correct_terms("bapekka", [GlossaryEntry("Bappeda")], scorer=SelaluCocok())
     assert res.text == "Bappeda"
+
+
+def test_partikel_dan_sapaan_logat_tidak_jadi_istilah() -> None:
+    glos = [
+        GlossaryEntry("Pale"),
+        GlossaryEntry("Meiki"),
+        GlossaryEntry("Deang"),
+        GlossaryEntry("Tawwaf"),
+    ]
+    text = "iyo pale, meki kita pergi daeng, tawwa"
+    assert correct_terms(text, glos).text == text

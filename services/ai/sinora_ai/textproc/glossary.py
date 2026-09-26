@@ -17,13 +17,13 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from sinora_ai.textproc.fuzzy import Scorer, resolve_scorer
+from sinora_ai.textproc.makassar import ALL_DIALECT_WORDS
 from sinora_ai.textproc.text import Token, normalize, tokenize
 
-# Kata umum dan partikel logat Makassar yang tidak boleh berubah menjadi istilah glosarium.
-DEFAULT_EXCEPTIONS: frozenset[str] = frozenset(
+# Kata umum dan kata logat Makassar (partikel, seruan, sapaan) yang tidak boleh berubah menjadi
+# istilah glosarium.
+DEFAULT_EXCEPTIONS: frozenset[str] = ALL_DIALECT_WORDS | frozenset(
     {
-        # partikel dan sapaan logat Makassar
-        "iye", "iya", "ji", "mi", "ki", "di", "toh", "tawwa", "kodong", "ededeh", "sallang",
         # kata fungsi dan kata umum rapat
         "ada", "adalah", "akan", "atau", "bahwa", "baik", "bapak", "belum", "bisa", "dalam",
         "dan", "dari", "dengan", "harus", "ibu", "ini", "itu", "juga", "kami", "karena", "kita",

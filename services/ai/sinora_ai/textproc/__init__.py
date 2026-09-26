@@ -1,5 +1,13 @@
 """Algoritme teks murni untuk pipeline (tanpa model, tanpa I/O). Lihat README.md di folder ini."""
 
+from sinora_ai.textproc.clean import (
+    CleanConfig,
+    CleanResult,
+    Edit,
+    RulesResult,
+    clean_rules,
+    clean_text,
+)
 from sinora_ai.textproc.evidence import (
     BlockValidation,
     Evidence,
@@ -24,6 +32,13 @@ from sinora_ai.textproc.glossary import (
     GlossaryResult,
     correct_terms,
 )
+from sinora_ai.textproc.makassar import (
+    ADDRESS_TERMS,
+    FILLERS,
+    INTERJECTIONS,
+    PARTICLE_MEANINGS,
+    PARTICLES,
+)
 from sinora_ai.textproc.text import normalize
 from sinora_ai.textproc.turns import (
     Chunk,
@@ -36,14 +51,22 @@ from sinora_ai.textproc.turns import (
 )
 
 __all__ = [
+    "ADDRESS_TERMS",
     "DEFAULT_EXCEPTIONS",
     "DEFAULT_SCORER",
+    "FILLERS",
+    "INTERJECTIONS",
+    "PARTICLES",
+    "PARTICLE_MEANINGS",
     "BlockValidation",
     "Chunk",
     "ChunkConfig",
     "ChunkResult",
+    "CleanConfig",
+    "CleanResult",
     "Correction",
     "DifflibScorer",
+    "Edit",
     "Evidence",
     "EvidenceCheck",
     "EvidenceConfig",
@@ -56,6 +79,7 @@ __all__ = [
     "GlossaryConfig",
     "GlossaryEntry",
     "GlossaryResult",
+    "RulesResult",
     "Scorer",
     "Segment",
     "SegmentLike",
@@ -64,6 +88,8 @@ __all__ = [
     "Turn",
     "build_chunks",
     "check_evidence",
+    "clean_rules",
+    "clean_text",
     "correct_terms",
     "extract_facts",
     "find_new_facts",

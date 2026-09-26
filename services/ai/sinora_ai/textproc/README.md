@@ -9,6 +9,8 @@ dipanggil dari mana pun.
 | Modul | Fungsi utama | Tahap pipeline | Rujukan |
 |---|---|---|---|
 | `turns.py` | `build_chunks` | `transcribe` (`chunks.py`), sebelum gerbang VAD dan ASR | R5.3, ADR-002 |
+| `clean.py` | `clean_rules`, `clean_text` | `clean` | R5.4 |
+| `makassar.py` | leksikon logat Makassar | `clean`, `glossary`, `facts` | R5.4 |
 | `glossary.py` | `correct_terms` | `clean` | R5.4 |
 | `facts.py` | `extract_facts`, `find_new_facts` | `compose` (cek fakta baru), `clean` opsional LLM | R5.7, R5.4 |
 | `evidence.py` | `check_evidence`, `validate_block` | `validate` | R5.8 |
@@ -37,6 +39,43 @@ Giliran bertumpuk antarpembicara tetap menjadi potongan masing-masing; tumpang t
 membatasi padding. Audio sangat pendek (semua giliran < `min_duration_ms`) menghasilkan
 `chunks == ()`, dan pemanggil bertanggung jawab memberi peringatan.
 
+## `clean.clean_rules(text, config=None)` dan `clean.clean_text(text_raw, glossary=(), ...)`
+
+`clean_rules` menjalankan aturan R5.4 dan mengembalikan `RulesResult(text, edits)`; setiap `Edit`
+(`kind` = `filler`/`repeat`/`particle`, `original`, `replacement`, `start`, `end`) memakai posisi
+di teks masukan untuk audit. `clean_text` = aturan lalu `correct_terms`, menghasilkan
+`CleanResult(text, rules_text, edits, corrections)`; posisi `corrections` mengacu ke `rules_text`.
+
+1. Pengisi (`ee`, `eh`, `em`, `hmm`, dan bentuk panjangnya) dibuang di mana pun.
+2. Pengulangan beruntun: n-gram 2 sampai 3 kata dan kata yang diulang ≥ 3 kali menjadi sekali;
+   kata fungsi/partikel/seruan yang diulang dua kali menjadi sekali; kata isi yang diulang dua
+   kali menjadi bentuk ulang ("baik baik" → "baik-baik").
+3. Partikel logat dibuang **hanya bila berdiri sendiri di akhir klausa** dan klausanya berisi kata
+   lain: "sudah dikirim mi." → "sudah dikirim.", tetapi "duduk di kursi", "laporan ji sudah
+   masuk", "sudahmi", dan "selesaikan, toh?" tidak berubah.
+4. Seruan bermakna (iye, iyo, tawwa, kodong, ededeh) dan sapaan (daeng, karaeng, ammak, puang)
+   tidak dibuang.
+
+| `CleanConfig` | Default | Arti |
+|---|---|---|
+| `remove_fillers` | `True` | Buang kata pengisi |
+| `collapse_repeats` | `True` | Satukan pengulangan beruntun |
+| `reduplicate_pairs` | `True` | Kata isi yang diulang dua kali menjadi bentuk ulang bertanda hubung |
+| `strip_clause_particles` | `True` | Buang partikel logat di akhir klausa |
+| `particles`, `fillers`, `function_words` | dari `makassar.py` dan `DEFAULT_FUNCTION_WORDS` | Daftar kata |
+
+### Leksikon logat Makassar (`makassar.py`)
+
+| Kelompok | Kata | Perlakuan |
+|---|---|---|
+| Partikel (`PARTICLES`) | mi, ji, pi, ki, ta, ko, ka, mo, di', toh, kah, pale/ple, jki, jaki, jako, meki, maki, mako, moko, piki, tongji/tonji, tommi | Dibuang hanya di akhir klausa; tidak pernah dikoreksi glosarium |
+| Seruan (`INTERJECTIONS`) | iye, iyo, iya, tawwa, kodong, ededeh, ededede, adede | Dipertahankan |
+| Sapaan (`ADDRESS_TERMS`) | daeng, karaeng, ammak, puang | Dipertahankan |
+
+Makna tiap partikel ada di `PARTICLE_MEANINGS`. Daftar disusun dari tulisan tentang partikel
+dialek Makassar (Terminal Mojok, GNFI, KabarMakassar, Kompasiana, kajian partikel mi/ji/pi) dan
+perlu dikonfirmasi penutur asli di tim sebelum ditambah.
+
 ## `glossary.correct_terms(text, glossary, config=None, scorer=None) -> GlossaryResult`
 
 Koreksi istilah pasca-ASR terhadap `GlossaryEntry(term, variants)`. N-gram 1 sampai 3 kata
@@ -50,7 +89,7 @@ bertumpuk dipilih menurut skor, lalu panjang, lalu posisi. Hasil: `text` terkore
 | `threshold` | 85.0 | Skor minimal (0 sampai 100) |
 | `max_ngram` | 3 | Panjang n-gram maksimal untuk fuzzy |
 | `min_length` | 4 | Huruf minimal (tanpa spasi) agar boleh dikoreksi lewat kemiripan |
-| `exceptions` | `DEFAULT_EXCEPTIONS` | Kata umum dan partikel logat Makassar (`iye`, `ji`, `mi`, `di`, `toh`, ...) yang tidak dikoreksi |
+| `exceptions` | `DEFAULT_EXCEPTIONS` | Kata umum ditambah seluruh leksikon logat Makassar (`makassar.ALL_DIALECT_WORDS`) yang tidak dikoreksi |
 
 Varian yang tercantum selalu diganti bila cocok persis, termasuk yang lebih panjang dari
 `max_ngram` kata ("es i pe de" → "SIPD").
