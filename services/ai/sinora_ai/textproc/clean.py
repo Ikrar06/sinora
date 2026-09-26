@@ -7,11 +7,17 @@ Urutan `clean_rules`:
    - n-gram 2 sampai 3 kata yang diulang ("kita harus kita harus") → sekali;
    - kata yang diulang tiga kali atau lebih → sekali;
    - kata fungsi, partikel, atau seruan yang diulang dua kali ("saya saya") → sekali;
-   - kata isi yang diulang dua kali ("baik baik") → bentuk ulang bertanda hubung ("baik-baik"),
-     karena bisa bermakna reduplikasi. Matikan dengan `reduplicate_pairs=False`.
-3. **Partikel logat** (`makassar.PARTICLES`: ji, mi, pi, ki, toh, di', pale, ...) dibuang **hanya
-   bila berdiri sendiri di akhir klausa** (sebelum `.,!?;:`, baris baru, atau akhir teks). Partikel
-   yang menempel ("sudahmi") atau di tengah klausa ("duduk di kursi") tidak disentuh.
+   - kata isi yang diulang dua kali **dipisah spasi** ("baik baik") → bentuk ulang bertanda hubung
+     ("baik-baik"), karena bisa bermakna reduplikasi. Matikan dengan `reduplicate_pairs=False`.
+     Bila dipisah koma ("sepakat, sepakat") cukup dibuang satu, tanpa tanda hubung.
+   - **Angka tidak pernah digabung atau direduplikasi** (digit dan kata bilangan dari
+     `facts.NUMBER_WORDS`): "nol nol nol satu" dan "nomor dua dua tiga" dibiarkan, begitu pula
+     n-gram yang memuat angka.
+3. **Partikel logat** (`makassar.PARTICLES`: ji, mi, pi, ki, toh, pale, mami, ..., dan `di'`)
+   dibuang **hanya bila berdiri sendiri di akhir klausa** (sebelum `.,!?;:`, baris baru, atau akhir
+   teks). Partikel yang menempel ("sudahmi") atau di tengah klausa tidak disentuh. `di'` hanya
+   dikenali dengan apostrof, jadi kata depan "di" tidak pernah dibuang ("ada di, eh, ruang rapat").
+   `ka`, `ko`, `ta`, dan `kah` tidak dibuang (`makassar.KEPT_PARTICLES`).
 4. Rapikan spasi dan tanda baca yang tertinggal.
 
 `clean_text` menjalankan aturan lalu koreksi glosarium (`glossary.correct_terms`).
@@ -26,6 +32,7 @@ from dataclasses import dataclass, field
 from itertools import pairwise
 from typing import Literal
 
+from sinora_ai.textproc.facts import is_number_token
 from sinora_ai.textproc.fuzzy import Scorer
 from sinora_ai.textproc.glossary import Correction, GlossaryConfig, GlossaryEntry, correct_terms
 from sinora_ai.textproc.makassar import FILLERS, INTERJECTIONS, PARTICLES
@@ -46,6 +53,7 @@ _TOKEN_RE = re.compile(r"[^\W_]+(?:[-'\u2019][^\W_]+)*['\u2019]?")
 _FILLER_RE = re.compile(r"e+h*m*|h+m+|m{2,}")
 _CLAUSE_PUNCT_RE = re.compile(r"[.,!?;:\n]")
 _REPEAT_GAP_RE = re.compile(r"[\s,…]*")
+_SPACE_GAP_RE = re.compile(r"\s+")
 
 
 @dataclass(frozen=True)
@@ -133,6 +141,12 @@ def _base(word: str) -> str:
     return word.casefold().rstrip("'\u2019")
 
 
+def _is_particle(tok: _Tok, particles: frozenset[str]) -> bool:
+    """`di'` hanya dengan apostrof; partikel lain dengan atau tanpa apostrof."""
+    raw = tok.text.casefold().replace("\u2019", "'")
+    return raw in particles or (tok.low in particles and tok.low + "'" not in particles)
+
+
 def _is_filler(low: str, cfg: CleanConfig) -> bool:
     return low in cfg.fillers or _FILLER_RE.fullmatch(low) is not None
 
@@ -157,8 +171,10 @@ def _collapse_repeats(
             first = [toks[i] for i in idx[k : k + n]]
             second = [toks[i] for i in idx[k + n : k + 2 * n]]
             chain = first + second
-            if [t.low for t in first] == [t.low for t in second] and all(
-                _joinable(text, x, y) for x, y in pairwise(chain)
+            if (
+                [t.low for t in first] == [t.low for t in second]
+                and not any(is_number_token(t.low) for t in first)
+                and all(_joinable(text, x, y) for x, y in pairwise(chain))
             ):
                 start, end = first[-1].end, second[-1].end
                 edits.append(Edit("repeat", text[start:end], "", start, end))
@@ -178,11 +194,15 @@ def _collapse_repeats(
             and _joinable(text, toks[run[-1]], toks[idx[k + len(run)]])
         ):
             run.append(idx[k + len(run)])
+        if len(run) > 1 and is_number_token(toks[run[0]].low):
+            k += len(run)  # angka yang diulang adalah bagian dari angka itu sendiri
+            continue
         if len(run) > 1:
             head, last = toks[run[0]], toks[run[-1]]
             word = head.low
             simple = word in cfg.function_words or word in cfg.particles or word in INTERJECTIONS
-            if len(run) == 2 and cfg.reduplicate_pairs and not simple:
+            spaced = _SPACE_GAP_RE.fullmatch(text[head.end : last.start]) is not None
+            if len(run) == 2 and cfg.reduplicate_pairs and not simple and spaced:
                 replacement = f"{head.text}-{last.text}"
                 edits.append(
                     Edit("repeat", text[head.start : last.end], replacement, head.start, last.end)
@@ -205,7 +225,7 @@ def _strip_particles(
         idx = _kept(removed)
         for pos, i in enumerate(idx):
             t = toks[i]
-            if t.low not in cfg.particles:
+            if not _is_particle(t, cfg.particles):
                 continue
             nxt = toks[idx[pos + 1]] if pos + 1 < len(idx) else None
             gap = text[t.end : nxt.start] if nxt is not None else text[t.end :]

@@ -29,13 +29,12 @@ def test_teks_kosong() -> None:
     assert assess_chunk("  ...  ", 1000).reasons == ("teks kosong",)
 
 
-@pytest.mark.parametrize(
-    "text", ["Terima kasih.", "Baik, terima kasih, Pak.", "Iya.", "Oke.", "Selamat pagi, Bu"]
-)
-def test_frasa_umum_pada_potongan_pendek_sendiri_dibuang(text: str) -> None:
-    v = assess_chunk(text, 800, standalone=True)
+@pytest.mark.parametrize("text", ["Terima kasih.", "Baik, terima kasih, Pak.", "Selamat pagi, Bu"])
+def test_frasa_sopan_pendek_dibuang_bila_sinyal_audio_lemah(text: str) -> None:
+    v = assess_chunk(text, 800, standalone=True, speech_ratio=0.05)
     assert v.drop
-    assert "frasa umum" in v.reasons[-1]
+    assert "sinyal audio lemah" in v.reasons[-1]
+    assert assess_chunk(text, 800, no_speech_prob=0.9).drop
 
 
 def test_frasa_umum_dibiarkan_bila_panjang_atau_ditempel() -> None:

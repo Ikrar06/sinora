@@ -3,11 +3,16 @@
 Sumber: tulisan populer dan kajian tentang partikel dialek Makassar (lihat README). Daftar ini
 sengaja konservatif; tambahkan kata hanya bila sudah dipastikan penutur asli di tim.
 
-Tiga kelompok:
+Kelompok:
 
-- `PARTICLES`: partikel/klitik yang berdiri sendiri di akhir klausa ("sudah mi.", "iya toh?").
-  Tahap `clean` hanya membuangnya bila **berdiri sendiri di akhir klausa**, tidak pernah bila
-  menempel ("sudahmi") atau di tengah klausa (kata depan "di" tetap aman).
+- `PARTICLES`: partikel yang boleh dibuang tahap `clean` bila **berdiri sendiri di akhir klausa**
+  ("sudah mi.", "iya toh?"), tidak pernah bila menempel ("sudahmi") atau di tengah klausa.
+  Penanda 'ya' di akhir kalimat hanya dikenali dalam bentuk `di'` (dengan apostrof), sehingga kata
+  depan "di" tidak pernah dibuang, termasuk "di, eh, ruang rapat".
+- `KEPT_PARTICLES`: partikel yang **tidak dibuang** karena bisa berfungsi sebagai penanya atau
+  sapaan (ka, ko, ta) atau partikel baku (kah). Keputusan penutur asli di tim (B).
+- `CLITICS`: semua partikel tanpa apostrof, untuk mengenali akhiran yang menempel pada kata
+  ("Makassarji", "Gowapi") di `facts` dan `dates`.
 - `INTERJECTIONS`: seruan dan jawaban bermakna (iye, iyo, tawwa, kodong, ededeh). Tidak dibuang
   karena membawa makna (setuju, kagum, iba, mengeluh) dan bisa dikutip sebagai bukti.
 - `ADDRESS_TERMS`: sapaan khas (daeng, ammak) yang tidak boleh dikoreksi menjadi istilah glosarium.
@@ -25,7 +30,7 @@ PARTICLE_MEANINGS: dict[str, str] = {
     "ko": "sapaan akrab 'kamu'; perintah",
     "ka": "penegas diri 'saya'; penanya",
     "mo": "'saja', '-lah'",
-    "di": "penegas 'ya' di akhir kalimat (di'), bukan kata depan",
+    "di'": "penegas 'ya' di akhir kalimat; hanya dengan apostrof, bukan kata depan di",
     "toh": "'kan'",
     "kah": "penanya",
     "pale": "'kalau begitu'",
@@ -41,8 +46,12 @@ PARTICLE_MEANINGS: dict[str, str] = {
     "tongji": "'juga kok'",
     "tonji": "'juga kok'",
     "tommi": "'juga sudah'",
+    "mami": "'saja sudah', penegas (mi + penegas)",
 }
-PARTICLES: frozenset[str] = frozenset(PARTICLE_MEANINGS)
+# Tidak dibuang: bisa berfungsi sebagai penanya atau sapaan ("ka?" = "apa?"), atau partikel baku.
+KEPT_PARTICLES: frozenset[str] = frozenset({"ka", "ko", "ta", "kah"})
+PARTICLES: frozenset[str] = frozenset(PARTICLE_MEANINGS) - KEPT_PARTICLES
+CLITICS: frozenset[str] = frozenset(p.rstrip("'") for p in PARTICLE_MEANINGS)
 
 INTERJECTIONS: frozenset[str] = frozenset(
     {"iye", "iyo", "iya", "tawwa", "kodong", "ededeh", "ededede", "adede", "adedeh"}
@@ -50,9 +59,13 @@ INTERJECTIONS: frozenset[str] = frozenset(
 
 ADDRESS_TERMS: frozenset[str] = frozenset({"daeng", "karaeng", "ammak", "puang"})
 
-# Kata pengisi (bukan logat) yang dibuang di mana pun posisinya.
+# Kata pengisi (bukan logat) yang dibuang di mana pun posisinya. "anu" sengaja tidak termasuk
+# karena kadang menggantikan kata yang dimaksud.
 FILLERS: frozenset[str] = frozenset(
-    {"e", "ee", "eee", "eh", "ehm", "em", "emm", "hm", "hmm", "hmmm", "mm", "mmm"}
-)
+    {
+        "e", "ee", "eee", "eh", "ehm", "em", "emm", "hm", "hmm", "hmmm", "mm", "mmm",
+        "um", "umm", "uh", "uhm",
+    }
+)  # fmt: skip
 
-ALL_DIALECT_WORDS: frozenset[str] = PARTICLES | INTERJECTIONS | ADDRESS_TERMS
+ALL_DIALECT_WORDS: frozenset[str] = CLITICS | INTERJECTIONS | ADDRESS_TERMS

@@ -46,8 +46,10 @@ from sinora_ai.textproc.hallucination import (
 )
 from sinora_ai.textproc.makassar import (
     ADDRESS_TERMS,
+    CLITICS,
     FILLERS,
     INTERJECTIONS,
+    KEPT_PARTICLES,
     PARTICLE_MEANINGS,
     PARTICLES,
 )
@@ -113,10 +115,12 @@ from sinora_ai.textproc.windows import (
 
 __all__ = [
     "ADDRESS_TERMS",
+    "CLITICS",
     "DEFAULT_EXCEPTIONS",
     "DEFAULT_SCORER",
     "FILLERS",
     "INTERJECTIONS",
+    "KEPT_PARTICLES",
     "PARTICLES",
     "PARTICLE_MEANINGS",
     "AssembledNarrative",

@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from typing import Literal
 
-from sinora_ai.textproc.makassar import PARTICLES
+from sinora_ai.textproc.makassar import CLITICS
 from sinora_ai.textproc.text import normalize
 
 FactKind = Literal["number", "date", "time", "name"]
@@ -39,6 +39,14 @@ SCALES: dict[str, int] = {
 SE_SCALES: dict[str, int] = {
     "seribu": 10**3, "sejuta": 10**6, "semiliar": 10**9, "semilyar": 10**9, "setriliun": 10**12,
 }  # fmt: skip
+# Semua kata bilangan yang dikenali `extract_facts`; dipakai `clean` agar angka yang diucapkan
+# berulang ("nol nol nol satu") tidak dianggap gagap.
+NUMBER_WORDS: frozenset[str] = (
+    frozenset(UNITS)
+    | frozenset(SCALES)
+    | frozenset(SE_SCALES)
+    | frozenset({"sepuluh", "sebelas", "seratus", "setengah", "belas", "puluh", "ratus", "koma"})
+)
 MONTHS: dict[str, int] = {
     "januari": 1, "februari": 2, "pebruari": 2, "maret": 3, "april": 4, "mei": 5, "juni": 6,
     "juli": 7, "agustus": 8, "september": 9, "oktober": 10, "november": 11, "nopember": 11,
@@ -57,7 +65,7 @@ DEFAULT_NAME_IGNORE: frozenset[str] = frozenset(
     {"bapak", "ibu", "pak", "bu", "bpk", "saudara", "saudari", "sdr", "sdri", "rp"}
 )
 # Akhiran yang boleh menempel pada nama di bukti ("Makassarji", "Bridanya", "Gowapi").
-NAME_SUFFIXES: tuple[str, ...] = ("nya", "lah", "kah", "pun", *sorted(PARTICLES))
+NAME_SUFFIXES: tuple[str, ...] = ("nya", "lah", "kah", "pun", *sorted(CLITICS))
 
 _TOKEN_RE = re.compile(r"SPK_\d+|\d+(?:[.,:/-]\d+)*|[^\W\d_]+(?:[-'\u2019][^\W\d_]+)*")
 _SPEAKER_RE = re.compile(r"SPK_\d+")
@@ -93,6 +101,11 @@ class _Tok:
 
 
 # ---------- ekstraksi ----------
+
+
+def is_number_token(word: str) -> bool:
+    """Token angka: mengandung digit, atau kata bilangan ("dua", "puluh", "seribu")."""
+    return any(ch.isdigit() for ch in word) or word.casefold() in NUMBER_WORDS
 
 
 def extract_facts(text: str, config: FactConfig | None = None) -> list[Fact]:

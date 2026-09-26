@@ -34,7 +34,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from sinora_ai.textproc.facts import extract_facts
-from sinora_ai.textproc.makassar import PARTICLES
+from sinora_ai.textproc.makassar import CLITICS
 from sinora_ai.textproc.text import normalize
 
 WEEKDAYS: dict[str, int] = {
@@ -222,4 +222,4 @@ def _assignee_spoken(
     if not words:
         return False
     vocab = {w for t in evidence_texts for w in normalize(t).split()}
-    return all(w in vocab or any(w + p in vocab for p in PARTICLES) for w in words)
+    return all(w in vocab or any(w + p in vocab for p in CLITICS) for w in words)

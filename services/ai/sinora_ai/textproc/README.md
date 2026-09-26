@@ -49,13 +49,37 @@ membatasi padding. Audio sangat pendek (semua giliran < `min_duration_ms`) mengh
 ## `hallucination.assess_chunk(text, duration_ms, standalone=True, ...)`
 
 Filter halusinasi ASR per potongan, pelengkap gerbang VAD dan syarat sebelum
-`short_segments: merge` boleh jadi default (ADR-002). Potongan dibuang bila: teks kosong; memuat
-frasa khas halusinasi ("terima kasih telah menonton", "subtitle oleh", "jangan lupa subscribe");
-`no_speech_prob` > 0,6 dan `avg_logprob` < -1,0; rasio kompresi zlib > 2,4 (pengulangan); lebih
-dari 6 kata per detik; atau potongan pendek (< 2 detik) yang berdiri sendiri dan hanya berisi frasa
-umum ("terima kasih", "baik", "iya", "oke"). Frasa umum pada potongan panjang atau yang ditempel
-ke giliran lain (`standalone=False`) dibiarkan. Semua ambang ada di `HallucinationConfig` dan
-perlu dikalibrasi C dengan data berlabel.
+`short_segments: merge` boleh jadi default (ADR-002). Hasil: `Verdict(drop, reasons, flags)`.
+`reasons` menjelaskan alasan pembuangan, dan `flags` berisi penanda tanpa membuang yang diteruskan
+pipeline ke `warnings`.
+
+Potongan dibuang bila:
+- teks kosong;
+- memuat frasa khas halusinasi ("terima kasih telah menonton", "subtitle oleh", "jangan lupa
+  subscribe"), **hanya bila** potongannya pendek (< `blocklist_short_ms`, 5 detik) atau frasa itu
+  mencakup ≥ `blocklist_majority` (50%) kata potongan. Kalimat rapat panjang yang kebetulan
+  memuatnya hanya ditandai;
+- `no_speech_prob` > 0,6 dan `avg_logprob` < -1,0;
+- rasio kompresi zlib > 2,4 (pengulangan);
+- lebih dari 6 kata per detik.
+
+**Frasa sopan pada potongan pendek yang berdiri sendiri** (< 2 detik: "terima kasih", "makasih",
+"mohon maaf", "selamat pagi", ...) hanya dibuang bila ada **sinyal audio lemah**. Tanpa sinyal,
+potongan dibiarkan dan diberi penanda di `flags`. Kata persetujuan ("iya", "ya", "oke", "baik",
+"sip") tidak termasuk, karena jawaban singkat peserta adalah bukti kesepakatan (audit T-03).
+
+| Parameter opsional | Arti |
+|---|---|
+| `no_speech_prob` | Skor Whisper; > `no_speech_threshold` (0,6) = sinyal lemah |
+| `speech_ratio` | Rasio ucapan VAD pada potongan (0..1); < `min_speech_ratio` (0,2) = sinyal lemah |
+| `position_ratio` | Awal potongan dibagi durasi rapat (0..1). Pada `closing_tail` akhir (10%), frasa sopan tidak pernah dibuang |
+| `previous_text` | Teks potongan sebelumnya. Bila memuat penanda penutupan (`closing_markers`: akhiri, tutup, penutup; juga di dalam kata seperti "ditutup"), frasa sopan tidak pernah dibuang |
+
+Frasa sopan pada potongan panjang atau yang ditempel ke giliran lain (`standalone=False`)
+dibiarkan. **Semua ambang di `HallucinationConfig`** (`short_ms`, `no_speech_threshold`,
+`min_speech_ratio`, `closing_tail`, `blocklist_short_ms`, `blocklist_majority`, dan lainnya)
+**adalah nilai awal dan perlu dikalibrasi bersama C** dengan data berlabel sebelum
+`short_segments: merge` dijadikan default.
 
 ## `speakers`: label, waktu bicara, sampel, nomor segmen
 
@@ -75,13 +99,19 @@ perlu dikalibrasi C dengan data berlabel.
 di teks masukan untuk audit. `clean_text` = aturan lalu `correct_terms`, menghasilkan
 `CleanResult(text, rules_text, edits, corrections)`; posisi `corrections` mengacu ke `rules_text`.
 
-1. Pengisi (`ee`, `eh`, `em`, `hmm`, dan bentuk panjangnya) dibuang di mana pun.
+1. Pengisi (`ee`, `eh`, `em`, `hmm`, `um`, `uh`, dan bentuk panjangnya) dibuang di mana pun.
+   "anu" tidak dibuang karena kadang menggantikan kata yang dimaksud.
 2. Pengulangan beruntun: n-gram 2 sampai 3 kata dan kata yang diulang ≥ 3 kali menjadi sekali;
-   kata fungsi/partikel/seruan yang diulang dua kali menjadi sekali; kata isi yang diulang dua
-   kali menjadi bentuk ulang ("baik baik" → "baik-baik").
-3. Partikel logat dibuang **hanya bila berdiri sendiri di akhir klausa** dan klausanya berisi kata
-   lain: "sudah dikirim mi." → "sudah dikirim.", tetapi "duduk di kursi", "laporan ji sudah
-   masuk", "sudahmi", dan "selesaikan, toh?" tidak berubah.
+   kata fungsi/partikel/seruan yang diulang dua kali menjadi sekali. Kata isi yang diulang dua kali
+   **dipisah spasi** menjadi bentuk ulang ("baik baik" → "baik-baik"); bila **dipisah koma**
+   cukup dibuang satu tanpa tanda hubung ("sepakat, sepakat" → "sepakat").
+   **Angka tidak pernah digabung atau direduplikasi** (digit dan kata bilangan,
+   `facts.NUMBER_WORDS`/`is_number_token`): "nol nol nol satu" dan "nomor dua dua tiga" tetap.
+3. Partikel logat (`makassar.PARTICLES`) dibuang **hanya bila berdiri sendiri di akhir klausa**
+   dan klausanya berisi kata lain: "sudah dikirim mi." → "sudah dikirim.", tetapi "laporan ji
+   sudah masuk", "sudahmi", dan "selesaikan, toh?" (partikel sendirian) tidak berubah. Kata depan
+   "di" **tidak pernah** dibuang, termasuk "ada di, eh, ruang rapat"; partikel penegas hanya
+   dikenali dalam bentuk `di'`. `ka`, `ko`, `ta`, dan `kah` tidak dibuang.
 4. Seruan bermakna (iye, iyo, tawwa, kodong, ededeh) dan sapaan (daeng, karaeng, ammak, puang)
    tidak dibuang.
 
@@ -97,9 +127,12 @@ di teks masukan untuk audit. `clean_text` = aturan lalu `correct_terms`, menghas
 
 | Kelompok | Kata | Perlakuan |
 |---|---|---|
-| Partikel (`PARTICLES`) | mi, ji, pi, ki, ta, ko, ka, mo, di', toh, kah, pale/ple, jki, jaki, jako, meki, maki, mako, moko, piki, tongji/tonji, tommi | Dibuang hanya di akhir klausa; tidak pernah dikoreksi glosarium |
+| Partikel dibuang (`PARTICLES`) | mi, ji, pi, ki, mo, toh, pale/ple, mami, di' (dengan apostrof), jki, jaki, jako, meki, maki, mako, moko, piki, tongji/tonji, tommi | Dibuang hanya di akhir klausa; tidak pernah dikoreksi glosarium |
+| Partikel dipertahankan (`KEPT_PARTICLES`) | ka, ko, ta, kah | Tidak dibuang: bisa berfungsi sebagai penanya atau sapaan (keputusan penutur asli di tim) |
+| Semua partikel tanpa apostrof (`CLITICS`) | gabungan dua baris di atas | Dipakai `facts` dan `dates` untuk akhiran yang menempel ("Makassarji", "Gowapi") |
 | Seruan (`INTERJECTIONS`) | iye, iyo, iya, tawwa, kodong, ededeh, ededede, adede | Dipertahankan |
 | Sapaan (`ADDRESS_TERMS`) | daeng, karaeng, ammak, puang | Dipertahankan |
+| Pengisi (`FILLERS`) | e, ee, eh, ehm, em, hm, mm, um, umm, uh, uhm, dan bentuk panjangnya | Dibuang di mana pun ("anu" tidak termasuk) |
 
 Makna tiap partikel ada di `PARTICLE_MEANINGS`. Daftar disusun dari tulisan tentang partikel
 dialek Makassar (Terminal Mojok, GNFI, KabarMakassar, Kompasiana, kajian partikel mi/ji/pi) dan
@@ -119,9 +152,19 @@ bertumpuk dipilih menurut skor, lalu panjang, lalu posisi. Hasil: `text` terkore
 | `max_ngram` | 3 | Panjang n-gram maksimal untuk fuzzy |
 | `min_length` | 4 | Huruf minimal (tanpa spasi) agar boleh dikoreksi lewat kemiripan |
 | `exceptions` | `DEFAULT_EXCEPTIONS` | Kata umum ditambah seluruh leksikon logat Makassar (`makassar.ALL_DIALECT_WORDS`) yang tidak dikoreksi |
+| `standard_words` | `DEFAULT_STANDARD_WORDS` | Kata baku yang dekat dengan istilah (notulen, notulis, notula, notulensi, verifikasi/verifikator, inovasi/inovator, laporan/pelapor): tidak pernah diganti lewat kemiripan menjadi istilah lain |
 
 Varian yang tercantum selalu diganti bila cocok persis, termasuk yang lebih panjang dari
-`max_ngram` kata ("es i pe de" → "SIPD").
+`max_ngram` kata ("es i pe de" → "SIPD"), dan juga mengalahkan `standard_words` (glosarium dengan
+varian `notulen` untuk `notulensi` tetap mengganti).
+
+Pengaman lain (audit S-05):
+- **Setiap token n-gram harus ikut cocok.** N-gram lebih dari satu kata ditolak bila token
+  tepinya kata tugas atau partikel (`EDGE_WORDS`, misalnya "sih", "kan", "dong", dan leksikon
+  logat), atau bila membuang token tepi tidak menurunkan skor. Jadi "notulen sih" tidak menjadi
+  "notulensi", sedangkan "kelar avel" → "Laravel" dan "e planing" → "e-Planning" tetap.
+- **Huruf kapital awal dipertahankan**: "Nutulensi rapat" → "Notulensi rapat" (bentuk baku
+  berhuruf kecil). Bentuk baku yang memang berhuruf besar ("SIGAP") tetap dipakai apa adanya.
 
 ## `windows`: jendela untuk `extract`
 
