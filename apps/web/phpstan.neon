@@ -1,0 +1,15 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - vendor/nesbot/carbon/extension.neon
+
+parameters:
+    paths:
+        - app/
+        - bootstrap/app.php
+        - config/
+        - database/
+        - routes/
+
+    # ROLE_A_WEB.md A7 M0: level 6. (Starter kit datang dengan level 7 secara
+    # bawaan; turunkan sesuai rencana M0, bisa dinaikkan lagi belakangan.)
+    level: 6
