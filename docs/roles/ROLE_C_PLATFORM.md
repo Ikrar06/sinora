@@ -331,7 +331,7 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 | Dokumen | Pekan | Isi | Kontributor |
 |---|---|---|---|
 | `docs/sdd/` (SDD) | 3 s.d. 4 | Arsitektur (web shared hosting + AI GPU), desain DB (dari A), desain AI (dari B), infra (kamu), keputusan | Kamu koordinator |
-| `docs/adr/` | berjalan | ADR-001 stack, ADR-002 model (finalisasi benchmark), ADR-003 deploy shared hosting, ADR-004 basis data, ADR-005 transkrip live | Semua |
+| `docs/adr/` | berjalan | ADR-001 stack, ADR-002 model (finalisasi benchmark), ADR-003 deploy shared hosting, ADR-004 versi stack web, ADR-005 basis data, ADR-006 transkrip live | Semua |
 | `docs/mitra/` | berjalan | Catatan rapat mitra (tanpa tangkapan layar dan transkrip, karena repo publik) | Semua |
 | `docs/integrasi-sigap.md` | berjalan | Opsi integrasi SIGAP | A, B, kamu |
 | `docs/srs/` | Pekan 3 | **Buat ulang `.docx` ke versi 0.4** dari revisi di `SRS_SINORA_v0.3.md` dan `kebutuhan.md`, lalu ganti nama berkas `.md` ke `v0.4` dan perbarui rujukannya | Kamu |
@@ -537,11 +537,11 @@ sinora/
     └── manual/
 ```
 
-### B4. Stack dan versi (ADR-001, diperbarui ADR-002 dan ADR-003)
+### B4. Stack dan versi (ADR-001, diperbarui ADR-002, ADR-003, dan ADR-004)
 
 | Area | Pilihan | Alasan singkat |
 |---|---|---|
-| Web | PHP 8.3+, Laravel versi stabil terbaru, Livewire 3 + Alpine.js, Tailwind (aset Vite dibangun sebelum rilis) | Selaras dengan SIGAP (Laravel) dan bisa dipasang di shared hosting (BT-01, ADR-003) |
+| Web | PHP 8.3+ (platform dikunci 8.3), Laravel 13, Livewire 4 + Flux 2 (tier gratis) + Alpine.js, Tailwind 4, Fortify (registrasi mandiri, verifikasi email, dan passkey dimatikan); starter kit resmi Livewire; aset Vite dibangun sebelum rilis | Selaras dengan SIGAP (Laravel) dan bisa dipasang di shared hosting (BT-01, ADR-003, ADR-004) |
 | Target deploy web | Shared hosting: PHP + MySQL, cron `schedule:run` tiap menit. **Tanpa** Node, Chromium, ffmpeg, Redis, Docker, atau GPU di host web | Infrastruktur mitra (rapat mitra 2, IS-09) |
 | Basis data | MySQL 8 | Umum dipakai aplikasi Laravel pemda; dapat diganti PostgreSQL bila SIGAP memakai PostgreSQL (IS-03) |
 | Antrean, cache, sesi web | Driver `database` Laravel | Tidak ada Redis di shared hosting |

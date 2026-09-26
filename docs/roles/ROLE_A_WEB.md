@@ -492,11 +492,11 @@ sinora/
     └── manual/
 ```
 
-### B4. Stack dan versi (ADR-001, diperbarui ADR-002 dan ADR-003)
+### B4. Stack dan versi (ADR-001, diperbarui ADR-002, ADR-003, dan ADR-004)
 
 | Area | Pilihan | Alasan singkat |
 |---|---|---|
-| Web | PHP 8.3+, Laravel versi stabil terbaru, Livewire 3 + Alpine.js, Tailwind (aset Vite dibangun sebelum rilis) | Selaras dengan SIGAP (Laravel) dan bisa dipasang di shared hosting (BT-01, ADR-003) |
+| Web | PHP 8.3+ (platform dikunci 8.3), Laravel 13, Livewire 4 + Flux 2 (tier gratis) + Alpine.js, Tailwind 4, Fortify (registrasi mandiri, verifikasi email, dan passkey dimatikan); starter kit resmi Livewire; aset Vite dibangun sebelum rilis | Selaras dengan SIGAP (Laravel) dan bisa dipasang di shared hosting (BT-01, ADR-003, ADR-004) |
 | Target deploy web | Shared hosting: PHP + MySQL, cron `schedule:run` tiap menit. **Tanpa** Node, Chromium, ffmpeg, Redis, Docker, atau GPU di host web | Infrastruktur mitra (rapat mitra 2, IS-09) |
 | Basis data | MySQL 8 | Umum dipakai aplikasi Laravel pemda; dapat diganti PostgreSQL bila SIGAP memakai PostgreSQL (IS-03) |
 | Antrean, cache, sesi web | Driver `database` Laravel | Tidak ada Redis di shared hosting |
