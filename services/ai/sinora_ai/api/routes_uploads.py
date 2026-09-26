@@ -19,7 +19,7 @@ from sinora_ai.api.auth import (
 from sinora_ai.api.deps import jobs_dep, processor_dep, uploads_dep
 from sinora_ai.config import MAX_DURATION_MS, PART_SIZE_BYTES, Settings
 from sinora_ai.errors import ApiError
-from sinora_ai.mock.jobs import MockJobRunner
+from sinora_ai.jobs.backend import JobBackend
 from sinora_ai.schemas import TokenClaims, UploadCompleteRequest, UploadCreateRequest, UploadStatus
 from sinora_ai.uploads.media import MediaError
 from sinora_ai.uploads.meta import UploadMeta
@@ -149,14 +149,13 @@ async def playback(
 async def delete_upload(
     upload_id: str,
     store: UploadStore = Depends(uploads_dep),
-    runner: MockJobRunner = Depends(jobs_dep),
-    processor: AudioProcessor = Depends(processor_dep),
+    backend: JobBackend = Depends(jobs_dep),
 ) -> Response:
     if not is_valid_upload_id(upload_id):
         raise ApiError(404, "upload_not_found", "Unggahan tidak ditemukan.")
-    if upload_id in runner.uploads_in_use():
+    if upload_id in backend.uploads_in_use():
         raise ApiError(409, "upload_in_use", "Unggahan masih dipakai pekerjaan yang berjalan.")
     async with store.lock(upload_id):
         store.delete_files(upload_id)
-    processor.forget_upload(upload_id)
+    backend.forget_upload(upload_id)
     return Response(status_code=204)
