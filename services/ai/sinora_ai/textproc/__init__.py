@@ -39,6 +39,15 @@ from sinora_ai.textproc.makassar import (
     PARTICLE_MEANINGS,
     PARTICLES,
 )
+from sinora_ai.textproc.speakers import (
+    SampleConfig,
+    SpeakerSummary,
+    TranscriptSegment,
+    relabel_turns,
+    renumber_segments,
+    speaker_labels,
+    speaker_summaries,
+)
 from sinora_ai.textproc.text import normalize
 from sinora_ai.textproc.turns import (
     Chunk,
@@ -80,11 +89,14 @@ __all__ = [
     "GlossaryEntry",
     "GlossaryResult",
     "RulesResult",
+    "SampleConfig",
     "Scorer",
     "Segment",
     "SegmentLike",
     "ShortSegmentPolicy",
     "Span",
+    "SpeakerSummary",
+    "TranscriptSegment",
     "Turn",
     "build_chunks",
     "check_evidence",
@@ -95,5 +107,9 @@ __all__ = [
     "find_new_facts",
     "index_segments",
     "normalize",
+    "relabel_turns",
+    "renumber_segments",
+    "speaker_labels",
+    "speaker_summaries",
     "validate_block",
 ]
