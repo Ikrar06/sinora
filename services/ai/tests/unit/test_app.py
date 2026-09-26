@@ -37,9 +37,14 @@ def test_cors_hanya_app_url(client: TestClient) -> None:
     assert "Content-Range" in simple.headers["access-control-expose-headers"]
 
 
-def test_mode_real_belum_tersedia(tmp_path: Path) -> None:
-    with pytest.raises(RuntimeError, match="belum tersedia"):
-        create_app(make_settings(tmp_path, mode="real"))
+def test_backend_pipeline_belum_tersedia(tmp_path: Path) -> None:
+    with pytest.raises(RuntimeError, match="SINORA_AI_JOBS_BACKEND=pipeline belum tersedia"):
+        create_app(make_settings(tmp_path, jobs_backend="pipeline"))
+
+
+def test_mode_real_butuh_ffmpeg(tmp_path: Path) -> None:
+    with pytest.raises(RuntimeError, match="butuh ffmpeg-tidak-ada"):
+        create_app(make_settings(tmp_path, mode="real", ffmpeg_bin="ffmpeg-tidak-ada"))
 
 
 def test_settings_dari_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

@@ -53,7 +53,10 @@ packages = ["sinora_ai"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["gpu: butuh GPU dan model asli (dilewati di CI)"]
+markers = [
+    "gpu: butuh GPU dan model asli (dilewati di CI)",
+    "ffmpeg: butuh ffmpeg dan ffprobe asli (dilewati otomatis jika tidak ada)",
+]
 addopts = "-q"
 filterwarnings = [
     "ignore::jwt.warnings.InsecureKeyLengthWarning",

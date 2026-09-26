@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
 import json
+import shutil
 import threading
 import time
 import wave
@@ -23,6 +25,7 @@ from referencing import Registry, Resource
 
 from sinora_ai.api.main import create_app
 from sinora_ai.config import DEFAULT_CONTRACTS_DIR, Settings
+from sinora_ai.uploads.media import CommandResult, CommandRunner, CommandTimeout
 
 SECRET = "rahasia-uji-" + "0" * 52
 APP_URL = "http://localhost:8000"
@@ -172,10 +175,11 @@ def app_client(
     tmp_path: Path,
     recorder: CallbackRecorder,
     callback_transport: httpx.AsyncBaseTransport | None = None,
+    command_runner: CommandRunner | None = None,
     **overrides: Any,
 ) -> Iterator[TestClient]:
     transport = callback_transport or httpx.MockTransport(recorder.handler)
-    app = create_app(make_settings(tmp_path, **overrides), transport)
+    app = create_app(make_settings(tmp_path, **overrides), transport, command_runner)
     with TestClient(app) as test_client:
         yield test_client
 
@@ -195,34 +199,131 @@ def wait_for(predicate: Callable[[], bool], timeout: float = 5.0) -> None:
     raise AssertionError("kondisi tidak tercapai dalam batas waktu")
 
 
+def upload_parts(
+    client: TestClient,
+    data: bytes,
+    meeting: str = MEETING,
+    parts: int = 3,
+    mime: str = "audio/wav",
+    filename: str = "rapat.wav",
+) -> str:
+    """create → PUT semua bagian. Mengembalikan upload_id (status receiving)."""
+    headers = bearer(make_token(sub=meeting))
+    created = client.post(
+        "/v1/uploads",
+        json={"meeting_id": meeting, "filename": filename, "mime": mime, "size_bytes": len(data)},
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    upload_id: str = created.json()["upload_id"]
+    for no, chunk in enumerate(split(data, parts), start=1):
+        r = client.put(f"/v1/uploads/{upload_id}/parts/{no}", content=chunk, headers=headers)
+        assert r.status_code == 200, r.text
+    return upload_id
+
+
+def complete(client: TestClient, upload_id: str, total: int, meeting: str = MEETING) -> Any:
+    return client.post(
+        f"/v1/uploads/{upload_id}/complete",
+        json={"total_parts": total},
+        headers=bearer(make_token(sub=meeting)),
+    )
+
+
 def upload_ready(
     client: TestClient, data: bytes | None = None, meeting: str = MEETING, parts: int = 3
 ) -> dict[str, Any]:
     """Alur lengkap create → PUT → complete. Mengembalikan UploadStatus ready."""
     payload = wav_bytes() if data is None else data
-    headers = bearer(make_token(sub=meeting))
-    created = client.post(
-        "/v1/uploads",
-        json={
-            "meeting_id": meeting,
-            "filename": "rapat.wav",
-            "mime": "audio/wav",
-            "size_bytes": len(payload),
-        },
-        headers=headers,
-    )
-    assert created.status_code == 201, created.text
-    upload_id = created.json()["upload_id"]
-    chunks = split(payload, parts)
-    for no, chunk in enumerate(chunks, start=1):
-        r = client.put(f"/v1/uploads/{upload_id}/parts/{no}", content=chunk, headers=headers)
-        assert r.status_code == 200, r.text
-    done = client.post(
-        f"/v1/uploads/{upload_id}/complete", json={"total_parts": len(chunks)}, headers=headers
-    )
+    upload_id = upload_parts(client, payload, meeting, parts)
+    done = complete(client, upload_id, len(split(payload, parts)), meeting)
     assert done.status_code == 200, done.text
     result: dict[str, Any] = done.json()
     return result
+
+
+def upload_status(client: TestClient, upload_id: str, meeting: str = MEETING) -> dict[str, Any]:
+    r = client.get(f"/v1/uploads/{upload_id}", headers=bearer(make_token(sub=meeting)))
+    assert r.status_code == 200, r.text
+    body: dict[str, Any] = r.json()
+    validate_contract(body, "upload_status.schema.json")
+    return body
+
+
+def playback_url(upload_id: str, meeting: str = MEETING) -> str:
+    return f"/v1/uploads/{upload_id}/playback?token={make_token(scope='playback', sub=meeting)}"
+
+
+# ---------- ffmpeg palsu ----------
+
+FAKE_MP3 = b"ID3\x03\x00" + bytes(range(256)) * 40
+WAV_PROBE: dict[str, Any] = {
+    "format": {"format_name": "wav", "duration": "32.973500"},
+    "streams": [{"codec_type": "audio", "codec_name": "pcm_s16le"}],
+}
+
+
+@dataclass
+class FakeMedia:
+    """CommandRunner palsu: ffprobe, pengukuran durasi, dan konversi MP3 tanpa ffmpeg asli."""
+
+    probe: dict[str, Any] | None = field(default_factory=lambda: json.loads(json.dumps(WAV_PROBE)))
+    probe_stdout: bytes | None = None
+    probe_rc: int = 0
+    measure_stdout: bytes = b"out_time_us=4200000\nprogress=continue\nout_time_us=5000000\n"
+    measure_rc: int = 0
+    transcode_rc: int = 0
+    timeout_for: set[str] = field(default_factory=set)
+    delay: float = 0.0
+    gate: threading.Event | None = None
+    calls: list[list[str]] = field(default_factory=list)
+    active: int = 0
+    max_active: int = 0
+
+    @staticmethod
+    def kind(argv: list[str]) -> str:
+        if argv[0].endswith("ffprobe"):
+            return "probe"
+        return "measure" if "-progress" in argv else "transcode"
+
+    async def run(self, argv: Any, timeout: float) -> CommandResult:
+        args = list(argv)
+        self.calls.append(args)
+        self.active += 1
+        self.max_active = max(self.max_active, self.active)
+        try:
+            kind = self.kind(args)
+            if kind in self.timeout_for:
+                raise CommandTimeout(f"{args[0]} melewati batas {timeout:g} detik")
+            if self.delay:
+                await asyncio.sleep(self.delay)
+            if kind == "probe":
+                out = self.probe_stdout
+                if out is None:
+                    out = json.dumps(self.probe).encode()
+                return CommandResult(self.probe_rc, out, b"")
+            if kind == "measure":
+                return CommandResult(self.measure_rc, self.measure_stdout, b"")
+            while self.gate is not None and not self.gate.is_set():
+                await asyncio.sleep(0.005)  # dapat dibatalkan saat aplikasi ditutup
+            if self.transcode_rc == 0:
+                Path(args[-1]).write_bytes(FAKE_MP3)
+            return CommandResult(self.transcode_rc, b"", b"galat palsu")
+        finally:
+            self.active -= 1
+
+
+def has_ffmpeg() -> bool:
+    return shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    if has_ffmpeg():
+        return
+    skip = pytest.mark.skip(reason="ffmpeg/ffprobe tidak ditemukan")
+    for item in items:
+        if "ffmpeg" in item.keywords:
+            item.add_marker(skip)
 
 
 def job_request(upload_id: str, title: str = "Rapat Koordinasi", **over: Any) -> dict[str, Any]:

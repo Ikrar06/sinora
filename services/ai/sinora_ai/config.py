@@ -45,6 +45,29 @@ class Settings(BaseSettings):
     callback_backoff_seconds: float = Field(
         default=0.5, ge=0, validation_alias=_env("SINORA_AI_CALLBACK_BACKOFF_SECONDS")
     )
+    jobs_backend: Literal["mock", "pipeline"] = Field(
+        default="mock", validation_alias=_env("SINORA_AI_JOBS_BACKEND")
+    )
+    ffmpeg_bin: str = Field(default="ffmpeg", validation_alias=_env("SINORA_AI_FFMPEG_BIN"))
+    ffprobe_bin: str = Field(default="ffprobe", validation_alias=_env("SINORA_AI_FFPROBE_BIN"))
+    probe_concurrency: int = Field(
+        default=2, ge=1, validation_alias=_env("SINORA_AI_PROBE_CONCURRENCY")
+    )
+    transcode_concurrency: int = Field(
+        default=1, ge=1, validation_alias=_env("SINORA_AI_TRANSCODE_CONCURRENCY")
+    )
+    probe_timeout_seconds: float = Field(
+        default=60.0, gt=0, validation_alias=_env("SINORA_AI_PROBE_TIMEOUT_SECONDS")
+    )
+    transcode_timeout_seconds: float = Field(
+        default=1800.0, gt=0, validation_alias=_env("SINORA_AI_TRANSCODE_TIMEOUT_SECONDS")
+    )
+    upload_stale_hours: float = Field(
+        default=24.0, gt=0, validation_alias=_env("SINORA_AI_UPLOAD_STALE_HOURS")
+    )
+    cleanup_interval_seconds: float = Field(
+        default=3600.0, gt=0, validation_alias=_env("SINORA_AI_CLEANUP_INTERVAL_SECONDS")
+    )
 
     @property
     def allowed_origin(self) -> str:

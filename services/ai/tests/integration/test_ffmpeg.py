@@ -1,0 +1,135 @@
+"""Integrasi dengan ffmpeg/ffprobe asli memakai contracts/fixtures/sample_meeting_30s.wav.
+
+Dilewati otomatis jika ffmpeg atau ffprobe tidak ada. Jalankan: uv run pytest -m ffmpeg
+"""
+
+import hashlib
+import json
+import subprocess
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from tests.conftest import (
+    CONTRACTS,
+    CallbackRecorder,
+    app_client,
+    complete,
+    playback_url,
+    upload_parts,
+    upload_status,
+    validate_contract,
+    validate_error,
+    wait_for,
+)
+
+pytestmark = pytest.mark.ffmpeg
+
+SAMPLE = CONTRACTS / "fixtures" / "sample_meeting_30s.wav"
+SAMPLE_MS = 32_974
+
+
+def _ffmpeg(*args: str) -> None:
+    subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", *args], check=True, timeout=120)
+
+
+def _ffprobe(path: Path) -> dict[str, Any]:
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-print_format", "json", "-show_format", "-show_streams",
+         str(path)],
+        check=True, capture_output=True, timeout=60,
+    ).stdout  # fmt: skip
+    info: dict[str, Any] = json.loads(out)
+    return info
+
+
+@pytest.fixture
+def real(tmp_path: Path) -> Iterator[TestClient]:
+    with app_client(tmp_path, CallbackRecorder(), mode="real") as client:
+        yield client
+
+
+def _ready(client: TestClient, data: bytes, mime: str, parts: int = 2) -> dict[str, Any]:
+    upload_id = upload_parts(client, data, parts=parts, mime=mime)
+    r = complete(client, upload_id, parts)
+    assert r.status_code == 200, r.text
+    validate_contract(r.json(), "upload_status.schema.json")
+    body: dict[str, Any] = r.json()
+    return body
+
+
+def test_sample_wav_dua_bagian(real: TestClient, tmp_path: Path) -> None:
+    data = SAMPLE.read_bytes()
+    body = _ready(real, data, "audio/wav", parts=2)
+    assert body["status"] == "ready"
+    assert abs(body["duration_ms"] - SAMPLE_MS) <= 50
+    assert body["sha256"] == hashlib.sha256(data).hexdigest()
+    assert body["received_parts"] == [1, 2]
+
+    upload_id = body["upload_id"]
+    wait_for(lambda: upload_status(real, upload_id)["playback_ready"], timeout=60)
+    full = real.get(playback_url(upload_id))
+    assert full.status_code == 200
+    assert full.headers["content-type"] == "audio/mpeg"
+    assert full.headers["etag"] == f'"{hashlib.sha256(full.content).hexdigest()}"'
+    mp3 = tmp_path / "playback.mp3"
+    mp3.write_bytes(full.content)
+    info = _ffprobe(mp3)
+    stream = info["streams"][0]
+    assert stream["codec_name"] == "mp3"
+    assert stream["channels"] == 1
+    assert 60_000 <= int(stream["bit_rate"]) <= 68_000
+    assert abs(float(info["format"]["duration"]) * 1000 - SAMPLE_MS) <= 200
+
+    part = real.get(playback_url(upload_id), headers={"Range": "bytes=1000-1999"})
+    assert part.status_code == 206
+    assert part.content == full.content[1000:2000]
+    assert part.headers["content-range"] == f"bytes 1000-1999/{len(full.content)}"
+
+
+@pytest.mark.parametrize(
+    ("ext", "mime", "args"),
+    [
+        ("webm", "audio/webm;codecs=opus", ["-c:a", "libopus", "-b:a", "32k", "-f", "webm"]),
+        # WebM tanpa durasi di header, seperti hasil MediaRecorder Chrome
+        ("webm", "audio/webm;codecs=opus", ["-c:a", "libopus", "-f", "webm", "-live", "1"]),
+        ("m4a", "audio/mp4", ["-c:a", "aac", "-b:a", "48k", "-f", "ipod"]),
+        ("ogg", "audio/ogg;codecs=opus", ["-c:a", "libopus", "-f", "ogg"]),
+        ("mp3", "audio/mpeg", ["-c:a", "libmp3lame", "-b:a", "48k", "-f", "mp3"]),
+    ],
+    ids=["webm-opus", "webm-tanpa-durasi", "m4a-aac", "ogg-opus", "mp3"],
+)
+def test_format_browser_dan_hp(
+    real: TestClient, tmp_path: Path, ext: str, mime: str, args: list[str]
+) -> None:
+    target = tmp_path / f"sample.{ext}"
+    _ffmpeg("-i", str(SAMPLE), *args, str(target))
+    body = _ready(real, target.read_bytes(), mime)
+    assert abs(body["duration_ms"] - SAMPLE_MS) <= 150, body["duration_ms"]
+    wait_for(lambda: upload_status(real, body["upload_id"])["playback_ready"], timeout=60)
+
+
+def test_teks_bernama_wav_ditolak(real: TestClient) -> None:
+    upload_id = upload_parts(real, b"ini bukan audio\n" * 100, parts=1)
+    r = complete(real, upload_id, 1)
+    validate_error(r, 422, "audio_decode_failed")
+    assert upload_status(real, upload_id)["status"] == "failed"
+
+
+def test_gambar_tanpa_audio_ditolak(real: TestClient, tmp_path: Path) -> None:
+    image = tmp_path / "gambar.png"
+    _ffmpeg("-f", "lavfi", "-i", "color=c=red:s=32x32", "-frames:v", "1", str(image))
+    upload_id = upload_parts(real, image.read_bytes(), parts=1, mime="video/mp4")
+    validate_error(complete(real, upload_id, 1), 422, "audio_decode_failed")
+
+
+def test_video_tanpa_audio_ditolak(real: TestClient, tmp_path: Path) -> None:
+    video = tmp_path / "video.mp4"
+    _ffmpeg("-f", "lavfi", "-i", "color=c=blue:s=64x64:d=1", "-c:v", "mpeg4", str(video))
+    upload_id = upload_parts(real, video.read_bytes(), parts=1, mime="video/mp4")
+    r = complete(real, upload_id, 1)
+    validate_error(r, 422, "audio_decode_failed")
+    assert "tidak berisi audio" in r.json()["error"]["message"]
