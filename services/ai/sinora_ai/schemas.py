@@ -6,9 +6,9 @@ Kontrak tetap sumber kebenaran.
 from __future__ import annotations
 
 from datetime import date
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Stage = Literal[
     "normalize",
@@ -75,7 +75,9 @@ class UploadCreateRequest(_Strict):
 
 
 class UploadError(_Strict):
-    code: Literal["audio_decode_failed", "audio_too_long", "parts_missing", "internal"]
+    code: Literal[
+        "audio_decode_failed", "audio_too_long", "parts_missing", "size_mismatch", "internal"
+    ]
     message: str
 
 
@@ -116,17 +118,35 @@ class JobOptions(_Strict):
 
 class AiJobRequest(_Strict):
     meeting_id: str = Field(min_length=1)
-    upload_id: str = Field(pattern=UPLOAD_ID_PATTERN)
+    upload_id: str | None = Field(default=None, pattern=UPLOAD_ID_PATTERN)
+    upload_ids: list[Annotated[str, Field(pattern=UPLOAD_ID_PATTERN)]] | None = Field(
+        default=None, min_length=1, max_length=50
+    )
     language: Literal["id"]
     meeting: MeetingInfo
     glossary: list[GlossaryTerm]
     options: JobOptions
     callback_url: str = Field(min_length=1)
 
+    @model_validator(mode="after")
+    def _one_source(self) -> AiJobRequest:
+        if (self.upload_id is None) == (self.upload_ids is None):
+            raise ValueError("isi tepat salah satu dari upload_id atau upload_ids")
+        if self.upload_ids is not None and len(set(self.upload_ids)) != len(self.upload_ids):
+            raise ValueError("upload_ids tidak boleh berisi unggahan yang sama dua kali")
+        return self
+
+    def sources(self) -> list[str]:
+        """Unggahan berurutan (kontrak 2.1: upload_id tunggal atau upload_ids)."""
+        if self.upload_ids is not None:
+            return list(self.upload_ids)
+        assert self.upload_id is not None
+        return [self.upload_id]
+
 
 class JobCreated(_Strict):
     job_id: str
-    status: Literal["queued"] = "queued"
+    status: JobState = "queued"
 
 
 class JobError(_Strict):
@@ -144,3 +164,5 @@ class AiJobStatus(_Strict):
     error: JobError | None
     started_at: str | None
     finished_at: str | None
+    updated_at: str
+    seq: int = Field(ge=1)

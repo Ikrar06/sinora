@@ -82,7 +82,7 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         sender = CallbackSender(
-            cfg.shared_secret,
+            cfg.callback_secret,
             cfg.callback_retries,
             cfg.callback_backoff_seconds,
             transport=callback_transport,
@@ -112,7 +112,14 @@ def create_app(
         CORSMiddleware,
         allow_origins=[cfg.allowed_origin],
         allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type", "Range", "If-Range", "If-None-Match"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "Range",
+            "If-Range",
+            "If-None-Match",
+            "Idempotency-Key",
+        ],
         expose_headers=[
             "Content-Range",
             "Accept-Ranges",
@@ -129,6 +136,7 @@ def create_app(
 
     app.include_router(routes_uploads.router)
     app.include_router(routes_jobs.router)
+    app.include_router(routes_jobs.public_router)
     app.include_router(routes_live.router)
     return app
 

@@ -58,7 +58,7 @@ async def live(ws: WebSocket) -> None:
         return
     await ws.accept()
     try:
-        claims = decode_token(ws.query_params.get("token", ""), settings.shared_secret)
+        claims = decode_token(ws.query_params.get("token", ""), settings.jwt_secret)
         check_scope(claims, "live")
     except ApiError as exc:
         await ws.send_json({"type": "error", "code": exc.code, "message": exc.message})

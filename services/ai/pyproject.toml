@@ -43,6 +43,7 @@ extend-immutable-calls = [
     "fastapi.Depends",
     "fastapi.Query",
     "sinora_ai.api.auth.jwt_header",
+    "sinora_ai.api.auth.jwt_or_api_key",
 ]
 
 [tool.mypy]

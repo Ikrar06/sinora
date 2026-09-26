@@ -154,6 +154,22 @@ class Media:
             raise MediaError("audio_decode_failed", "Durasi audio tidak dapat ditentukan.")
         return last
 
+    async def concat_mp3(self, sources: list[Path], dst: Path) -> None:
+        """Gabungkan beberapa berkas audio berurutan lewat dekode (filter concat, bukan sambung
+        byte) menjadi MP3 64 kbps mono. Dipakai pemutar job multi-unggahan (kontrak 2.1)."""
+        argv = [self._ffmpeg, "-nostdin", "-v", "error", "-y"]
+        for src in sources:
+            argv += ["-i", str(src)]
+        streams = "".join(f"[{i}:a:0]" for i in range(len(sources)))
+        argv += [
+            "-filter_complex", f"{streams}concat=n={len(sources)}:v=0:a=1[a]",
+            "-map", "[a]", "-ac", "1", "-c:a", "libmp3lame", "-b:a", PLAYBACK_BITRATE,
+            "-f", "mp3", str(dst),
+        ]  # fmt: skip
+        result = await self._run(self._transcode_sem, argv, self._transcode_timeout, "internal")
+        if result.returncode != 0 or not dst.exists() or dst.stat().st_size == 0:
+            raise MediaError("internal", "Penggabungan audio pemutar gagal.")
+
     async def transcode_mp3(self, src: Path, dst: Path) -> None:
         """MP3 64 kbps mono untuk pemutar (R5.0)."""
         argv = [

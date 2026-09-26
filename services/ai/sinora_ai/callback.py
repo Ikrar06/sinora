@@ -1,4 +1,8 @@
-"""Callback bertanda tangan HMAC-SHA256 ke web (B6.2). Best effort dengan retry sederhana."""
+"""Callback bertanda tangan ke web (kontrak 2.1, B6.2). Best effort dengan retry sederhana.
+
+Header `X-Sinora-Timestamp` (detik Unix, dihitung ulang setiap percobaan) dan
+`X-Sinora-Signature: sha256=<HMAC-SHA256(timestamp + "." + body, AI_CALLBACK_SECRET)>`.
+"""
 
 from __future__ import annotations
 
@@ -7,6 +11,8 @@ import hashlib
 import hmac
 import json
 import logging
+import time
+from collections.abc import Callable
 from typing import Any
 
 import httpx
@@ -14,11 +20,12 @@ import httpx
 log = logging.getLogger(__name__)
 
 SIGNATURE_HEADER = "X-Sinora-Signature"
+TIMESTAMP_HEADER = "X-Sinora-Timestamp"
 
 
-def sign(body: bytes, secret: str) -> str:
-    digest = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
-    return f"sha256={digest}"
+def sign(timestamp: str, body: bytes, secret: str) -> str:
+    digest = hmac.new(secret.encode(), timestamp.encode() + b"." + body, hashlib.sha256)
+    return f"sha256={digest.hexdigest()}"
 
 
 def encode(payload: dict[str, Any]) -> bytes:
@@ -33,8 +40,10 @@ class CallbackSender:
         backoff_seconds: float,
         transport: httpx.AsyncBaseTransport | None = None,
         timeout_seconds: float = 5.0,
+        clock: Callable[[], float] = time.time,
     ) -> None:
         self._secret = secret
+        self._clock = clock
         self._retries = retries
         self._backoff = backoff_seconds
         self._client = httpx.AsyncClient(transport=transport, timeout=timeout_seconds)
@@ -42,8 +51,13 @@ class CallbackSender:
     async def send(self, url: str, payload: dict[str, Any]) -> bool:
         """Kirim callback. Mengembalikan True jika web menjawab 2xx pada salah satu percobaan."""
         body = encode(payload)
-        headers = {"Content-Type": "application/json", SIGNATURE_HEADER: sign(body, self._secret)}
         for attempt in range(self._retries + 1):
+            timestamp = str(int(self._clock()))
+            headers = {
+                "Content-Type": "application/json",
+                TIMESTAMP_HEADER: timestamp,
+                SIGNATURE_HEADER: sign(timestamp, body, self._secret),
+            }
             try:
                 response = await self._client.post(url, content=body, headers=headers)
                 if response.is_success:

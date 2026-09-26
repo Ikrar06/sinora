@@ -6,7 +6,8 @@
 #
 #   docker build -t sinora-ai:mock --target mock services/ai
 #   docker build -t sinora-ai:real-cpu --target real-cpu services/ai
-#   docker run --rm -p 127.0.0.1:8100:8100 -e AI_SHARED_SECRET=... -e APP_URL=http://localhost:8000 \
+#   docker run --rm -p 127.0.0.1:8100:8100 -e AI_API_KEY=... -e AI_JWT_SECRET=... \
+#     -e AI_CALLBACK_SECRET=... -e APP_URL=http://localhost:8000 \
 #     -v "$PWD/contracts:/contracts:ro" sinora-ai:mock
 
 FROM python:3.12-slim AS build
