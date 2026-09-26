@@ -7,6 +7,7 @@ Header `X-Sinora-Timestamp` (detik Unix, dihitung ulang setiap percobaan) dan
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import hashlib
 import hmac
 import json
@@ -72,3 +73,43 @@ class CallbackSender:
 
     async def aclose(self) -> None:
         await self._client.aclose()
+
+
+class CallbackQueue:
+    """Antrean callback per job, dikirim berurutan oleh satu kurir agar tahap tidak menunggu web.
+
+    `put` dipanggil dari event loop; `drain` menunggu antrean kosong (dengan batas waktu) sebelum
+    proses berakhir, misalnya di akhir job worker.
+    """
+
+    def __init__(self, sender: CallbackSender) -> None:
+        self._sender = sender
+        self._outbox: asyncio.Queue[tuple[str, dict[str, Any]]] = asyncio.Queue()
+        self._courier: asyncio.Task[None] | None = None
+
+    def put(self, url: str, payload: dict[str, Any]) -> None:
+        self._outbox.put_nowait((url, payload))
+        if self._courier is None or self._courier.done():
+            self._courier = asyncio.create_task(self._deliver())
+
+    async def _deliver(self) -> None:
+        while not self._outbox.empty():
+            url, payload = self._outbox.get_nowait()
+            await self._sender.send(url, payload)
+
+    async def drain(self, timeout: float) -> bool:
+        """True bila semua callback sudah dicoba dalam batas waktu."""
+        if self._courier is None:
+            return True
+        try:
+            await asyncio.wait_for(asyncio.shield(self._courier), timeout)
+        except TimeoutError:
+            log.warning("callback belum terkirim semua setelah %s detik", timeout)
+            return False
+        return self._outbox.empty()
+
+    async def aclose(self) -> None:
+        if self._courier is not None and not self._courier.done():
+            self._courier.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await self._courier

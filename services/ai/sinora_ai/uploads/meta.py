@@ -72,6 +72,16 @@ class JsonMetaRepo:
     def save(self, meta: UploadMeta) -> None:
         write_json_atomic(self._paths.meta(meta.upload_id), meta.to_dict())
 
+    def load(self, upload_id: str) -> UploadMeta | None:
+        """Baca meta satu unggahan langsung dari disk (dipakai worker di proses lain)."""
+        if not is_valid_upload_id(upload_id):
+            return None
+        path = self._paths.meta(upload_id)
+        try:
+            return UploadMeta.from_dict(json.loads(path.read_text(encoding="utf-8")))
+        except (OSError, ValueError, TypeError):
+            return None
+
     def load_all(self) -> list[UploadMeta]:
         result: list[UploadMeta] = []
         for folder in sorted(self._paths.root.iterdir()):
