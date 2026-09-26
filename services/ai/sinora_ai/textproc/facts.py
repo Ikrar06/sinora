@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from typing import Literal
 
+from sinora_ai.textproc.makassar import PARTICLES
 from sinora_ai.textproc.text import normalize
 
 FactKind = Literal["number", "date", "time", "name"]
@@ -55,8 +56,8 @@ DAY_PARTS = frozenset({"pagi", "siang", "sore", "petang", "malam"})
 DEFAULT_NAME_IGNORE: frozenset[str] = frozenset(
     {"bapak", "ibu", "pak", "bu", "bpk", "saudara", "saudari", "sdr", "sdri", "rp"}
 )
-# Akhiran yang boleh menempel pada nama di bukti ("Makassarji", "Bridanya").
-NAME_SUFFIXES = ("nya", "lah", "kah", "pun", "ji", "mi", "ki", "ta")
+# Akhiran yang boleh menempel pada nama di bukti ("Makassarji", "Bridanya", "Gowapi").
+NAME_SUFFIXES: tuple[str, ...] = ("nya", "lah", "kah", "pun", *sorted(PARTICLES))
 
 _TOKEN_RE = re.compile(r"SPK_\d+|\d+(?:[.,:/-]\d+)*|[^\W\d_]+(?:[-'\u2019][^\W\d_]+)*")
 _SPEAKER_RE = re.compile(r"SPK_\d+")
