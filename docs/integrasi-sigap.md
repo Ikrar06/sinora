@@ -29,9 +29,9 @@ Format teks: daftar bernomor polos (`1. ...` per baris). Kecocokan dengan kolom 
 
 SIGAP (Laravel) menambah tombol "Unggah rekaman" di formulir notulensi, lalu memakai API layanan AI yang sama dengan yang dipakai web SINORA:
 
-1. Server SIGAP menerbitkan JWT `upload` (HS256, `AI_SHARED_SECRET`) untuk browser.
+1. Server SIGAP menerbitkan JWT `upload` (HS256, `AI_JWT_SECRET`) untuk browser, dan memanggil AI dengan Bearer `AI_API_KEY`.
 2. Browser mengunggah rekaman bertahap ke `/v1/uploads` di layanan AI.
-3. Server SIGAP memanggil `POST /v1/jobs`, menerima callback atau melakukan polling, lalu mengambil `AiResult` 2.0 dan mengisi kolom jalannya rapat dari `narrative[]` untuk ditinjau operator.
+3. Server SIGAP memanggil `POST /v1/jobs`, menerima callback (diverifikasi dengan `AI_CALLBACK_SECRET`) atau melakukan polling, lalu mengambil `AiResult` 2.0 dan mengisi kolom jalannya rapat dari `narrative[]` untuk ditinjau operator.
 
 | Kelebihan | Kekurangan |
 |---|---|

@@ -8,7 +8,7 @@ paths:
 - Python 3.11+, dependensi dengan `uv`. Lint `ruff`, tipe `mypy` (strict untuk `schemas.py` dan `pipeline/`), tes `pytest`; tes yang butuh GPU diberi `@pytest.mark.gpu`.
 - Tidak ada panggilan jaringan ke layanan AI eksternal. LLM lewat Ollama lokal; model Whisper, pyannote, dan embedding dari cache lokal (`HF_HUB_OFFLINE=1`).
 - Layanan berjalan di mesin GPU terpisah dari web (ADR-003), tanpa volume bersama. Audio, MP3 pemutar, checkpoint, dan hasil hanya di `SINORA_AI_DATA_DIR`. CORS dan `Origin` WebSocket hanya `APP_URL`.
-- Setiap tahap pipeline menulis checkpoint `<SINORA_AI_DATA_DIR>/results/{job_id}/stage_<nama>.json` dan bisa dilanjutkan dari checkpoint.
+- Setiap tahap pipeline menulis checkpoint `<SINORA_AI_DATA_DIR>/jobs/{job_id}/stage_<nama>.json` (R5) dan bisa dilanjutkan dari checkpoint.
 - Pola diarize-then-transcribe (ADR-002). Tanpa konteks antar-potongan (`condition_on_previous_text=false`, tanpa `initial_prompt` teks sebelumnya); gerbang Silero VAD dan energi sebelum ASR.
 - Glosarium tidak dipakai sebagai prompt ASR; koreksi istilah di tahap `clean` tanpa menambah fakta.
 - Lepas VRAM setelah setiap tahap (`del`, `gc.collect()`, `torch.cuda.empty_cache()`, Ollama `keep_alive: 0`). Worker hanya satu proses.
