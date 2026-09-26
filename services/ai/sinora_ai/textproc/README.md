@@ -15,6 +15,8 @@ dipanggil dari mana pun.
 | `glossary.py` | `correct_terms` | `clean` | R5.4 |
 | `windows.py` | `build_windows`, `format_segments`, `clip_quote` | `extract` | R5.6 |
 | `dates.py` | `find_spoken_dates`, `guard_item_fields` | `extract`, `validate` | R5.6, B6.4 |
+| `merge.py` | `dedup_items`, `assign_topics`, `number_items` | `merge` | R5.7 |
+| `narrative.py` | `assemble_narrative`, `find_opening`, `find_closing`, `check_narrative` | `compose`, `validate` | R5.7, R5.8 |
 | `facts.py` | `extract_facts`, `find_new_facts` | `compose` (cek fakta baru), `clean` opsional LLM | R5.7, R5.4 |
 | `evidence.py` | `check_evidence`, `validate_block` | `validate` | R5.8 |
 | `fuzzy.py` | `Scorer`, `DifflibScorer` | dipakai `glossary` dan `evidence` | |
@@ -129,6 +131,29 @@ sebagai hari bila didahului "hari". Ungkapan kabur ("secepatnya", "bulan depan")
 mengosongkan nilai yang tidak diucapkan (B6.4) dan mengembalikan peringatan untuk `warnings[]`:
 `due_date` harus sama dengan salah satu tanggal yang diucapkan di bukti; `assignee` berupa
 `SPK_n` harus pembicara segmen bukti, selain itu setiap katanya harus ada di teks bukti.
+
+## `merge`: deduplikasi, topik, nomor butir
+
+- `dedup_items(items, threshold=0.9, scorer=None)`: butir `DraftItem` dengan `section` sama dan
+  kemiripan teks ≥ `threshold` disatukan; bukti digabung tanpa duplikat, pembicara digabung.
+  `assignee`/`due_date` diambil dari butir pertama yang mengisinya; bila dua butir mengisi nilai
+  berbeda, nilai dikosongkan dan dicatat di `warnings`. `merged_from` mencatat asal tiap butir.
+- `assign_topics(items, topics, segment_starts)`: `topic_id` dari topik yang memuat waktu segmen
+  bukti paling awal (di luar semua topik: topik terakhir yang sudah dimulai; tanpa bukti: `None`).
+- `number_items(items, segment_starts)`: urut kronologis (tanpa bukti di akhir) lalu id `I1..In`.
+
+## `narrative`: perakitan dan pemeriksaan `narrative[]`
+
+- `assemble_narrative(parts, segment_starts, valid_item_ids)`: gabungkan paragraf per topik,
+  urutkan kronologis menurut segmen bukti paling awal (paragraf tanpa bukti ikut paragraf
+  sebelumnya di bagiannya), nomori 1..n, buang `item_ids` yang tidak ada (dengan peringatan).
+- `find_opening(segments, within_ms=8 menit)` / `find_closing(segments, within_ms=5 menit)`: id
+  segmen yang benar-benar berisi pembukaan ("rapat ini saya buka", "assalamualaikum",
+  "bismillah") atau penutupan ("rapat kita tutup", "kita cukupkan", "wassalamualaikum",
+  "terima kasih atas kehadiran"). Dipakai compose untuk memutuskan boleh tidaknya paragraf
+  "Rapat dibuka ..." dan "Rapat ditutup ...".
+- `check_narrative(...)`: daftar masalah untuk `validate`: nomor tidak 1..n, tidak kronologis,
+  `item_ids` tidak valid, paragraf pembuka/penutup tanpa rekaman.
 
 ## `facts.extract_facts(text, config=None)` dan `facts.find_new_facts(text, evidence_texts, config=None)`
 
