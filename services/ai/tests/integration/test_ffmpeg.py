@@ -133,3 +133,28 @@ def test_video_tanpa_audio_ditolak(real: TestClient, tmp_path: Path) -> None:
     r = complete(real, upload_id, 1)
     validate_error(r, 422, "audio_decode_failed")
     assert "tidak berisi audio" in r.json()["error"]["message"]
+
+
+def test_pemutar_job_gabungan_dua_unggahan(real: TestClient, tmp_path: Path) -> None:
+    """Kontrak 2.1: upload_ids digabung dengan dekode menjadi satu MP3 per job."""
+    from tests.conftest import API_HEADERS, job_request, make_token
+
+    wav = SAMPLE.read_bytes()
+    webm = tmp_path / "lanjutan.webm"
+    _ffmpeg("-i", str(SAMPLE), "-c:a", "libopus", "-f", "webm", "-live", "1", str(webm))
+    ids = [
+        _ready(real, wav, "audio/wav")["upload_id"],
+        _ready(real, webm.read_bytes(), "audio/webm;codecs=opus")["upload_id"],
+    ]
+    body = job_request(ids[0])
+    del body["upload_id"]
+    body["upload_ids"] = ids
+    job_id = real.post("/v1/jobs", json=body, headers=API_HEADERS).json()["job_id"]
+    url = f"/v1/jobs/{job_id}/playback?token={make_token(scope='playback')}"
+    wait_for(lambda: real.get(url).status_code == 200, timeout=60)
+    mp3 = tmp_path / "gabungan.mp3"
+    mp3.write_bytes(real.get(url).content)
+    info = _ffprobe(mp3)
+    assert info["streams"][0]["codec_name"] == "mp3"
+    assert info["streams"][0]["channels"] == 1
+    assert abs(float(info["format"]["duration"]) * 1000 - 2 * SAMPLE_MS) <= 400

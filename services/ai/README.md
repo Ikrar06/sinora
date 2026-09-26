@@ -1,6 +1,6 @@
 # sinora-ai · layanan AI SINORA
 
-Layanan yang menerima audio langsung dari browser, memprosesnya menjadi `AiResult` 2.0 (narasi Jalannya Rapat + rincian), dan menyediakan transkrip live. Kontrak: [`contracts/`](../../contracts/README.md) versi 2.0.0. Pemilik: Orang B. Panduan: [`docs/roles/ROLE_B_AI.md`](../../docs/roles/ROLE_B_AI.md).
+Layanan yang menerima audio langsung dari browser, memprosesnya menjadi `AiResult` 2.0 (narasi Jalannya Rapat + rincian), dan menyediakan transkrip live. Kontrak: [`contracts/`](../../contracts/README.md) versi 2.1.0. Pemilik: Orang B. Panduan: [`docs/roles/ROLE_B_AI.md`](../../docs/roles/ROLE_B_AI.md).
 
 Status saat ini:
 
@@ -19,7 +19,10 @@ Butuh [uv](https://docs.astral.sh/uv/). Python dikelola uv (`.python-version` = 
 ```bash
 cd services/ai
 uv sync
-export AI_SHARED_SECRET=$(openssl rand -hex 32)   # samakan dengan AI_SHARED_SECRET di .env web
+# Tiga rahasia terpisah (kontrak 2.1); samakan nilainya dengan .env web
+export AI_API_KEY=$(openssl rand -hex 32)          # Bearer server web → AI
+export AI_JWT_SECRET=$(openssl rand -hex 32)       # kunci JWT token browser
+export AI_CALLBACK_SECRET=$(openssl rand -hex 32)  # kunci HMAC callback AI → web
 export APP_URL=http://localhost:8000              # origin web; satu-satunya origin CORS
 uv run uvicorn sinora_ai.api.main:app --port 8100                         # mock
 SINORA_AI_MODE=real uv run uvicorn sinora_ai.api.main:app --port 8100     # unggahan asli
@@ -33,7 +36,7 @@ Cek: `curl http://localhost:8100/v1/health` → `{"status":"ok","mode":"mock","d
 docker build -t sinora-ai:mock --target mock services/ai            # juga default tanpa --target
 docker build -t sinora-ai:real-cpu --target real-cpu services/ai
 docker run --rm -p 127.0.0.1:8100:8100 \
-  -e AI_SHARED_SECRET -e APP_URL=http://localhost:8000 \
+  -e AI_API_KEY -e AI_JWT_SECRET -e AI_CALLBACK_SECRET -e APP_URL=http://localhost:8000 \
   -v "$PWD/contracts:/contracts:ro" -v sinora-ai-data:/var/lib/sinora-ai \
   sinora-ai:real-cpu
 ```
@@ -59,7 +62,9 @@ Semua target berjalan sebagai user non-root `sinora` (uid 10001) di port 8100 de
 |---|---|---|
 | `SINORA_AI_MODE` | `mock` | `mock` atau `real` (unggahan asli dengan ffmpeg) |
 | `SINORA_AI_JOBS_BACKEND` | `mock` | `mock` (fixture) atau `pipeline` (belum tersedia; layanan menolak start) |
-| `AI_SHARED_SECRET` | (wajib) | Bearer server web → AI, kunci JWT HS256, dan kunci HMAC callback |
+| `AI_API_KEY` | (wajib) | Bearer server web → AI (kontrak 2.1) |
+| `AI_JWT_SECRET` | (wajib) | Kunci HS256 token browser (upload, playback, live) |
+| `AI_CALLBACK_SECRET` | (wajib) | Kunci HMAC callback AI → web |
 | `APP_URL` | (wajib) | Origin web. Satu-satunya origin CORS dan `Origin` WebSocket yang diterima |
 | `SINORA_AI_DATA_DIR` | `services/ai/.data` | Berkas unggahan (hanya di mesin AI, bukan volume bersama). Docker: `/var/lib/sinora-ai` |
 | `SINORA_AI_CONTRACTS_DIR` | `contracts/` di repo | Sumber fixture hasil mock. Docker: `/contracts` |
@@ -85,11 +90,11 @@ uv run python -m sinora_ai.devtoken playback 01J8Z6Q4X1ABCDEF1234567890
 uv run python -m sinora_ai.devtoken live     01J8Z6Q4X1ABCDEF1234567890 --ttl 60
 ```
 
-Klaimnya `{sub: meeting_id, scope, iat, exp}` (HS256, kunci `AI_SHARED_SECRET`), sama dengan `contracts/schemas/ai_token_claims.schema.json`. Padanan PHP di web: `JWT::encode([...], $secret, 'HS256')` dari `firebase/php-jwt`.
+Klaimnya `{sub: meeting_id, scope, iat, exp}` (HS256, kunci `AI_JWT_SECRET`), sama dengan `contracts/schemas/ai_token_claims.schema.json`. Padanan PHP di web: `JWT::encode([...], $secret, 'HS256')` dari `firebase/php-jwt`.
 
 ## Alur lengkap dengan curl
 
-Jalankan dari `services/ai` dengan `AI_SHARED_SECRET` yang sama dengan server.
+Jalankan dari `services/ai` dengan `AI_API_KEY` dan `AI_JWT_SECRET` yang sama dengan server.
 
 ```bash
 AI=http://localhost:8100
@@ -127,9 +132,10 @@ curl -s -X POST $AI/v1/uploads/$UPLOAD_ID/complete \
 curl -s -o /dev/null -w '%{http_code} %header{content-range}\n' -H 'Range: bytes=0-1023' \
   "$AI/v1/uploads/$UPLOAD_ID/playback?token=$PLAY_TOKEN"
 
-# 6. Buat job (server web, AI_SHARED_SECRET)
+# 6. Buat job (server web, AI_API_KEY). Idempotency-Key: kirim ulang aman, tidak membuat job baru
 JOB_ID=$(curl -s -X POST $AI/v1/jobs \
-  -H "Authorization: Bearer $AI_SHARED_SECRET" -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $AI_API_KEY" -H 'Content-Type: application/json' \
+  -H "Idempotency-Key: rapat-$MEETING-1" \
   -d "{\"meeting_id\":\"$MEETING\",\"upload_id\":\"$UPLOAD_ID\",\"language\":\"id\",
        \"meeting\":{\"title\":\"Rapat Uji\",\"date\":\"2026-09-26\",\"agenda\":null,
                    \"participants\":null,\"participants_summary\":null},
@@ -138,19 +144,37 @@ JOB_ID=$(curl -s -X POST $AI/v1/jobs \
   | python3 -c 'import sys,json; print(json.load(sys.stdin)["job_id"])')
 
 # 7. Status (polling cadangan callback); ulangi sampai status succeeded (±24 detik dengan default 3 detik per tahap)
-curl -s $AI/v1/jobs/$JOB_ID -H "Authorization: Bearer $AI_SHARED_SECRET"
+curl -s $AI/v1/jobs/$JOB_ID -H "Authorization: Bearer $AI_API_KEY"
 
-# 8. Hasil AiResult 2.0
-curl -s $AI/v1/jobs/$JOB_ID/result -H "Authorization: Bearer $AI_SHARED_SECRET"
+# 8. Hasil AiResult 2.0, dan pemutar per job untuk editor (cap waktu segmen mengacu ke audio ini)
+curl -s -o /dev/null -w '%{http_code} %header{content-range}\n' -H 'Range: bytes=0-1023' \
+  "$AI/v1/jobs/$JOB_ID/playback?token=$PLAY_TOKEN"
+curl -s $AI/v1/jobs/$JOB_ID/result -H "Authorization: Bearer $AI_API_KEY"
 
 # 9. Retensi: hapus audio (hasil teks tetap)
 curl -s -o /dev/null -w '%{http_code}\n' -X DELETE $AI/v1/uploads/$UPLOAD_ID \
-  -H "Authorization: Bearer $AI_SHARED_SECRET"
+  -H "Authorization: Bearer $AI_API_KEY"
 ```
 
 **Menguji kegagalan dan retry:** buat job dengan judul rapat berawalan `[fail]`, misalnya `"title":"[fail] Rapat Uji"`. Percobaan pertama gagal di tahap `extract` dengan `LLM_UNAVAILABLE` dan mengirim callback `job.failed`. `POST /v1/jobs/$JOB_ID/retry` melanjutkan dari `extract` sampai `succeeded`.
 
-**Callback:** setiap pergantian tahap mengirim `job.progress`, lalu `job.succeeded` atau `job.failed`, ke `callback_url` dengan header `X-Sinora-Signature: sha256=<HMAC-SHA256(body, AI_SHARED_SECRET)>`. Verifikasi di web dengan `hash_equals('sha256='.hash_hmac('sha256', $request->getContent(), $secret), $header)`. Callback dikirim berurutan oleh antrean per job. Jika web tidak menjawab, job tetap berjalan, dan web memakai polling status sebagai cadangan.
+**Callback (kontrak 2.1):** setiap pergantian tahap mengirim `job.progress`, lalu `job.succeeded` atau `job.failed`, ke `callback_url` dengan header:
+
+- `X-Sinora-Timestamp`: detik Unix, dihitung ulang setiap percobaan;
+- `X-Sinora-Signature`: `sha256=<HMAC-SHA256(timestamp + "." + body_mentah, AI_CALLBACK_SECRET)>`.
+
+Verifikasi di web (tolak bila selisih waktu lebih dari 5 menit):
+
+```php
+$ts = $request->header('X-Sinora-Timestamp');
+$expected = 'sha256='.hash_hmac('sha256', $ts.'.'.$request->getContent(), config('sinora.ai_callback_secret'));
+abort_unless(ctype_digit((string) $ts) && abs(time() - (int) $ts) <= 300
+    && hash_equals($expected, (string) $request->header('X-Sinora-Signature')), 401);
+```
+
+Vektor uji: `contracts/fixtures/ai_callback_signed.example.json`. Setiap status membawa `seq` (naik per job, termasuk lintas retry) dan `updated_at`; abaikan status dengan `seq` lebih kecil atau sama dengan yang terakhir diproses. Callback dikirim berurutan oleh antrean per job. Jika web tidak menjawab, job tetap berjalan, dan web memakai polling status sebagai cadangan.
+
+**Beberapa unggahan per job:** kirim `upload_ids: [...]` berurutan sebagai pengganti `upload_id`. Total durasi paling lama 4 jam. Pemutar editor memakai `GET /v1/jobs/{job_id}/playback?token=<JWT playback>` (mode real: MP3 gabungan hasil dekode; mode mock: berkas asli unggahan pertama).
 
 ### Mode real dengan audio contoh
 
@@ -175,14 +199,14 @@ Sisi kontrak (endpoint, status, kode galat, skema respons) sama untuk kedua mode
 | Hal | Mock | Real |
 |---|---|---|
 | Penyimpanan | `SINORA_AI_DATA_DIR/uploads/{upload_id}/`: `meta.json` (ditulis atomik), `parts/`, `original.bin`, `playback.mp3` (real). Status unggahan **tahan restart** di kedua mode; status job masih di memori | sama |
-| `complete` | Gabung bagian 1..`total_parts`, sha256. `409 parts_missing`, `422 part_out_of_range`, `422 validation_error` bila `size_bytes` tidak cocok | sama, lalu ffprobe |
+| `complete` | Gabung bagian 1..`total_parts`, sha256. `409 parts_missing`, `422 part_out_of_range`, `422 size_mismatch` bila `size_bytes` tidak cocok (unggahan tetap `receiving`) | sama, lalu ffprobe |
 | `duration_ms` | Header WAV, selain itu nilai tetap **1.020.000 ms** | ffprobe. Bila header tanpa durasi (WebM dari MediaRecorder), durasi diukur dengan dekode penuh |
 | Format ditolak | Tidak diperiksa | `422 audio_decode_failed`, status `failed`: tidak dapat dibaca, tanpa stream audio, container di luar mp3/wav/ogg/webm/mp4/m4a/3gp/flac/aac, atau ffprobe melewati batas waktu |
 | Lebih dari 4 jam | `422 audio_too_long` (dari header WAV) | `422 audio_too_long` (dari ffprobe) |
 | Playback | **Penyimpangan:** berkas asli dengan `Content-Type` sesuai `mime`; `playback_ready` langsung `true` | MP3 64 kbps mono, dibuat di latar. `playback_ready: false` selama konversi (`409 playback_not_ready`), lalu `true`. Konversi yang terputus karena restart dilanjutkan otomatis |
 | Konversi gagal | - | Unggahan tetap `ready` (tetap bisa diproses job), `playback_ready: false`, `error: {code: internal, message: "Konversi audio pemutar gagal."}`, playback `409 playback_not_ready`. Layanan tidak crash; tidak dicoba ulang otomatis |
 | Header playback | `Accept-Ranges`, Range satu rentang (200/206/416), `ETag` (sha256 berkas), `Last-Modified`, `If-None-Match` → 304, `If-Range` | sama |
-| `DELETE` | Idempoten (204). Semua berkas dihapus (termasuk `playback.mp3`), `meta.json` disimpan sebagai tanda: `GET` tetap 200 dengan `status: deleted`. **DELETE saat job berjalan diizinkan** | sama; konversi yang sedang berjalan dibuang hasilnya |
+| `DELETE` | Idempoten (204). Semua berkas dihapus (termasuk `playback.mp3`), `meta.json` disimpan sebagai tanda. `GET` tetap 200 dengan `status: deleted`, `received_parts: []`, `received_bytes: 0`, `duration_ms` dan `sha256` tetap. PUT, complete, dan playback: `409 upload_deleted`. **Selama dipakai job `queued`/`running`: `409 upload_in_use`** | sama; konversi yang sedang berjalan dan pemutar gabungan job yang memuat unggahan itu ikut dibuang |
 | Unggahan basi | Unggahan `receiving` tanpa aktivitas lebih dari `SINORA_AI_UPLOAD_STALE_HOURS` dihapus seluruhnya → `404 upload_not_found` | sama |
 | Batas ukuran | Bagian ≤ 8 MiB (`413 part_too_large`); total ≤ 2 GiB saat create dan saat PUT (`413 payload_too_large`, juga untuk rekaman dengan `size_bytes: null`) | sama |
 | Keamanan path | Path hanya dari `upload_id` tervalidasi (`^upl_[A-Za-z0-9]{1,64}$`) dan selalu di dalam `SINORA_AI_DATA_DIR`; `filename` klien hanya label. ffmpeg dipanggil tanpa shell dengan argumen list | sama |
@@ -215,7 +239,7 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy sinora_ai && 
 ```
 sinora_ai/
 ├── config.py            # Settings dari env (nama sesuai kontrak B6.1)
-├── schemas.py           # model Pydantic cerminan kontrak 2.0
+├── schemas.py           # model Pydantic cerminan kontrak 2.1
 ├── errors.py            # ApiError → {"error":{code,message}}
 ├── callback.py          # HMAC-SHA256 + retry
 ├── devtoken.py          # JWT uji untuk pengembangan
@@ -225,16 +249,16 @@ sinora_ai/
 └── mock/                # jobs, fixtures, probe, live_script
 ```
 
-## Catatan kontrak (kandidat 2.1)
+## Catatan kontrak
 
-Hal yang belum diatur kontrak 2.0 dan untuk sementara diputuskan seperti tertulis di atas. Semuanya dicatat di issue #7 "Kontrak 2.1: catatan dari implementasi mock".
+Butir issue #7 yang sudah menjadi kontrak 2.1 dan diimplementasikan di sini: `size_mismatch`, `upload_in_use`, unggahan terhapus (`upload_deleted`), `seq`/`updated_at`, `upload_ids` dan pemutar per job, `Idempotency-Key`, Bearer server di `GET /v1/uploads/{id}`, retry dengan `job_id` sama, callback bertimestamp, dan tiga rahasia terpisah.
 
-1. Kode galat untuk `size_bytes` yang tidak sama dengan byte diterima saat `complete`. Mock memakai `422 validation_error`; usulan: `size_mismatch`.
-2. Kode penutupan WebSocket dan urutan pesan error sebelum menutup. Mock: handshake 403 untuk `Origin` salah; untuk token salah, pesan `error` lalu kode 1008.
-3. `DELETE /v1/uploads/{id}` saat job berjalan. Mock mengizinkannya dan job tetap selesai. Mode asli perlu keputusan: tolak `409`, atau tunda penghapusan sampai job selesai.
-4. `GET /v1/uploads/{id}` untuk unggahan yang sudah dihapus. Mock menjawab 200 dengan `status: deleted`.
-5. Jumlah dan jeda retry callback. Mock: 1 + 3 percobaan, jeda 0,5 → 1 → 2 detik, timeout 5 detik.
-6. Konversi playback yang gagal belum punya kode sendiri. Real: unggahan tetap `ready`, `error.code: internal`, playback `409 playback_not_ready`.
-7. Format tidak didukung belum punya kode sendiri. Real memakai `422 audio_decode_failed`; usulan: `audio_unsupported_format`.
-8. `ETag`, `Last-Modified`, `If-None-Match`, dan `If-Range` pada playback belum disebut di OpenAPI (tambahan aditif).
-9. Unggahan basi yang dihapus otomatis menjawab `404 upload_not_found`; kontrak belum menyebut masa kedaluwarsa unggahan `receiving`.
+Belum diatur kontrak; perilaku sementara seperti tertulis di atas:
+
+1. Kode penutupan WebSocket dan urutan pesan error sebelum menutup. Handshake 403 untuk `Origin` salah; untuk token salah, pesan `error` lalu kode 1008.
+2. Jumlah dan jeda retry callback: 1 + 3 percobaan, jeda 0,5 → 1 → 2 detik, timeout 5 detik.
+3. Konversi playback yang gagal belum punya kode sendiri. Real: unggahan tetap `ready`, `error.code: internal`, playback `409 playback_not_ready`.
+4. Format tidak didukung belum punya kode sendiri. Real memakai `422 audio_decode_failed`.
+5. `ETag`, `Last-Modified`, `If-None-Match`, dan `If-Range` pada playback belum disebut di OpenAPI (CORS sudah mengeksposnya).
+6. Unggahan basi yang dihapus otomatis menjawab `404 upload_not_found`.
+7. `Idempotency-Key` di backend mock disimpan di memori (hilang saat restart); backend pipeline (B-M1-02) menyimpannya di disk.

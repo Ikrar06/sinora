@@ -1,4 +1,4 @@
-"""Konfigurasi dari variabel lingkungan (nama mengikuti kontrak 2.0, B6.1)."""
+"""Konfigurasi dari variabel lingkungan (nama mengikuti kontrak 2.1, B6.1)."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ PART_SIZE_BYTES = 8 * 1024 * 1024
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024
 MAX_DURATION_MS = 4 * 60 * 60 * 1000
 JWT_MAX_TTL_S = 900
+IDEMPOTENCY_TTL_S = 24 * 3600
 
 
 def _env(name: str) -> AliasChoices:
@@ -27,7 +28,13 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(extra="ignore", populate_by_name=True)
 
     mode: Literal["mock", "real"] = Field(default="mock", validation_alias=_env("SINORA_AI_MODE"))
-    shared_secret: str = Field(min_length=1, validation_alias=_env("AI_SHARED_SECRET"))
+    # Kontrak 2.1: tiga rahasia terpisah (AI_SHARED_SECRET dihapus).
+    api_key: str = Field(min_length=1, validation_alias=_env("AI_API_KEY"))
+    """Bearer server web → AI."""
+    jwt_secret: str = Field(min_length=1, validation_alias=_env("AI_JWT_SECRET"))
+    """Kunci HS256 token browser → AI."""
+    callback_secret: str = Field(min_length=1, validation_alias=_env("AI_CALLBACK_SECRET"))
+    """Kunci HMAC callback AI → web."""
     app_url: str = Field(min_length=1, validation_alias=_env("APP_URL"))
     data_dir: Path = Field(default=DEFAULT_DATA_DIR, validation_alias=_env("SINORA_AI_DATA_DIR"))
     contracts_dir: Path = Field(

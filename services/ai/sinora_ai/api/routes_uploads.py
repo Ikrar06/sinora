@@ -12,27 +12,31 @@ from sinora_ai.api.auth import (
     check_scope,
     decode_token,
     jwt_header,
-    require_secret,
+    jwt_or_api_key,
+    require_api_key,
     settings_dep,
 )
-from sinora_ai.api.deps import processor_dep, uploads_dep
+from sinora_ai.api.deps import jobs_dep, processor_dep, uploads_dep
 from sinora_ai.config import MAX_DURATION_MS, PART_SIZE_BYTES, Settings
 from sinora_ai.errors import ApiError
+from sinora_ai.mock.jobs import MockJobRunner
 from sinora_ai.schemas import TokenClaims, UploadCompleteRequest, UploadCreateRequest, UploadStatus
 from sinora_ai.uploads.media import MediaError
 from sinora_ai.uploads.meta import UploadMeta
 from sinora_ai.uploads.paths import is_valid_upload_id
 from sinora_ai.uploads.playback import serve_file
 from sinora_ai.uploads.processor import PLAYBACK_FAILED_MESSAGE, AudioProcessor
-from sinora_ai.uploads.store import UploadStore
+from sinora_ai.uploads.store import UploadStore, ensure_not_deleted
 
 router = APIRouter(prefix="/v1/uploads", tags=["uploads"])
 MAX_PART_NO = 10000
 
 
-def _owned(store: UploadStore, upload_id: str, claims: TokenClaims) -> UploadMeta:
+def _owned(store: UploadStore, upload_id: str, claims: TokenClaims | None) -> UploadMeta:
+    """Unggahan milik rapat pada token; `claims=None` berarti server web (AI_API_KEY)."""
     meta = store.get(upload_id)
-    check_meeting(claims, meta.meeting_id)
+    if claims is not None:
+        check_meeting(claims, meta.meeting_id)
     return meta
 
 
@@ -49,7 +53,7 @@ async def create_upload(
 @router.get("/{upload_id}", response_model=UploadStatus)
 async def get_upload(
     upload_id: str,
-    claims: TokenClaims = Depends(jwt_header("upload")),
+    claims: TokenClaims | None = Depends(jwt_or_api_key("upload")),
     store: UploadStore = Depends(uploads_dep),
 ) -> UploadStatus:
     return store.to_status(_owned(store, upload_id, claims))
@@ -91,10 +95,11 @@ async def complete_upload(
 ) -> UploadStatus:
     meta = _owned(store, upload_id, claims)
     async with store.lock(upload_id):
+        ensure_not_deleted(meta)
         if meta.status == "ready":
             return store.to_status(meta)
         if meta.status != "receiving":
-            raise ApiError(409, "upload_completed", "Unggahan sudah gagal atau dihapus.")
+            raise ApiError(409, "upload_completed", "Unggahan sudah gagal.")
         await store.assemble(meta, body.total_parts)
         try:
             duration = await processor.probe_duration_ms(store.paths.original(upload_id))
@@ -120,9 +125,10 @@ async def playback(
     store: UploadStore = Depends(uploads_dep),
     processor: AudioProcessor = Depends(processor_dep),
 ) -> Response:
-    claims = decode_token(token, settings.shared_secret)
+    claims = decode_token(token, settings.jwt_secret)
     check_scope(claims, "playback")
     meta = _owned(store, upload_id, claims)
+    ensure_not_deleted(meta)
     path, media_type = processor.playback_source(meta)
     if meta.status != "ready" or meta.playback != "ready" or not path.exists():
         message = (
@@ -135,11 +141,22 @@ async def playback(
 
 
 @router.delete(
-    "/{upload_id}", status_code=204, response_class=Response, dependencies=[Depends(require_secret)]
+    "/{upload_id}",
+    status_code=204,
+    response_class=Response,
+    dependencies=[Depends(require_api_key)],
 )
-async def delete_upload(upload_id: str, store: UploadStore = Depends(uploads_dep)) -> Response:
+async def delete_upload(
+    upload_id: str,
+    store: UploadStore = Depends(uploads_dep),
+    runner: MockJobRunner = Depends(jobs_dep),
+    processor: AudioProcessor = Depends(processor_dep),
+) -> Response:
     if not is_valid_upload_id(upload_id):
         raise ApiError(404, "upload_not_found", "Unggahan tidak ditemukan.")
+    if upload_id in runner.uploads_in_use():
+        raise ApiError(409, "upload_in_use", "Unggahan masih dipakai pekerjaan yang berjalan.")
     async with store.lock(upload_id):
         store.delete_files(upload_id)
+    processor.forget_upload(upload_id)
     return Response(status_code=204)

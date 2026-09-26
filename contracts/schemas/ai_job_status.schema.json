@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://sinora.local/schemas/ai_job_status.schema.json",
   "title": "AiJobStatus",
-  "description": "Status pekerjaan (GET /v1/jobs/{job_id}) dan isi callback (dengan field event). Web menampilkan tahap berdasarkan nilai stage yang diterima, bukan berdasarkan urutan tetap.",
+  "description": "Status pekerjaan (GET /v1/jobs/{job_id}) dan isi callback (dengan field event). Web menampilkan tahap berdasarkan nilai stage yang diterima, bukan berdasarkan urutan tetap. Web mengabaikan status dengan seq lebih kecil atau sama dengan seq terakhir yang sudah diproses untuk job yang sama (callback basi atau tertukar urutan).",
   "type": "object",
   "required": [
     "job_id",
@@ -12,7 +12,9 @@
     "progress",
     "error",
     "started_at",
-    "finished_at"
+    "finished_at",
+    "updated_at",
+    "seq"
   ],
   "$defs": {
     "Stage": {
@@ -110,6 +112,16 @@
         "null"
       ],
       "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Waktu perubahan status terakhir (2.1)."
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Nomor urut perubahan status, naik per job termasuk lintas retry (2.1)."
     }
   }
 }

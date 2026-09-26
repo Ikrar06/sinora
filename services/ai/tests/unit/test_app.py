@@ -48,7 +48,9 @@ def test_mode_real_butuh_ffmpeg(tmp_path: Path) -> None:
 
 
 def test_settings_dari_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setenv("AI_SHARED_SECRET", "s")
+    monkeypatch.setenv("AI_API_KEY", "k")
+    monkeypatch.setenv("AI_JWT_SECRET", "j")
+    monkeypatch.setenv("AI_CALLBACK_SECRET", "c")
     monkeypatch.setenv("APP_URL", "https://sinora.example.go.id/")
     monkeypatch.setenv("SINORA_AI_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SINORA_AI_MOCK_STAGE_SECONDS", "0.5")

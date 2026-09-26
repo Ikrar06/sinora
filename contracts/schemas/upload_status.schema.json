@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://sinora.local/schemas/upload_status.schema.json",
   "title": "UploadStatus",
-  "description": "Respons semua endpoint /v1/uploads (create, GET, PUT part, complete). received_parts memungkinkan klien melanjutkan unggahan, misalnya setelah token diperbarui, tanpa mengulang bagian yang sudah diterima.",
+  "description": "Respons semua endpoint /v1/uploads (create, GET, PUT part, complete). received_parts memungkinkan klien melanjutkan unggahan, misalnya setelah token diperbarui, tanpa mengulang bagian yang sudah diterima. Unggahan terhapus (status deleted): received_parts [] dan received_bytes 0, sedangkan duration_ms dan sha256 tetap diisi untuk audit.",
   "type": "object",
   "required": [
     "upload_id",
@@ -89,8 +89,10 @@
                 "audio_decode_failed",
                 "audio_too_long",
                 "parts_missing",
+                "size_mismatch",
                 "internal"
-              ]
+              ],
+              "description": "size_mismatch: byte yang diterima tidak sama dengan size_bytes saat complete (2.1)."
             },
             "message": {
               "type": "string"
@@ -99,5 +101,32 @@
         }
       ]
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "deleted"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "received_parts": {
+            "maxItems": 0
+          },
+          "received_bytes": {
+            "const": 0
+          },
+          "playback_ready": {
+            "const": false
+          }
+        }
+      }
+    }
+  ]
 }

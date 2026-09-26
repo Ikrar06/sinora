@@ -31,7 +31,7 @@ Pilihan 2.
 - Tidak ada Redis di host web.
 
 **Layanan AI:**
-- Berjalan di mesin GPU dan diakses lewat HTTPS. CORS hanya `APP_URL`. Browser memakai JWT 15 menit dari web; web memakai `AI_SHARED_SECRET`.
+- Berjalan di mesin GPU dan diakses lewat HTTPS. CORS hanya `APP_URL`. Browser memakai JWT 15 menit dari web; web memakai `AI_SHARED_SECRET`. *(Diperbarui kontrak 2.1: rahasia dipisah menjadi `AI_API_KEY` untuk Bearer server, `AI_JWT_SECRET` untuk token browser, dan `AI_CALLBACK_SECRET` untuk HMAC callback.)*
 - **Produksi:** server GPU milik mitra atau sewa dengan pusat data di Indonesia (IS-10).
 - **Demo dan pengembangan:** PC RTX 3060 milik tim, diekspos lewat tunnel HTTPS.
 - Audio, checkpoint, dan hasil antara hanya disimpan di sisi AI; retensi lewat `DELETE /v1/uploads/{id}` yang dipanggil web.

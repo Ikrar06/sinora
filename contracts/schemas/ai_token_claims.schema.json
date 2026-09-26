@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://sinora.local/schemas/ai_token_claims.schema.json",
   "title": "AiTokenClaims",
-  "description": "Klaim JWT HS256 (kunci AI_SHARED_SECRET) yang diterbitkan web untuk browser. Masa berlaku paling lama 15 menit (exp - iat <= 900) untuk semua scope; klien memperbarui token lewat endpoint web. Token kedaluwarsa dijawab 401 dengan kode token_expired.",
+  "description": "Klaim JWT HS256 (kunci AI_JWT_SECRET) yang diterbitkan web untuk browser. Masa berlaku paling lama 15 menit (exp - iat <= 900) untuk semua scope; klien memperbarui token lewat endpoint web. Token kedaluwarsa dijawab 401 dengan kode token_expired.",
   "type": "object",
   "required": [
     "sub",

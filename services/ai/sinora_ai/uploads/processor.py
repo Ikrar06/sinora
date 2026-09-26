@@ -8,6 +8,7 @@ import logging
 from pathlib import Path
 from typing import Protocol
 
+from sinora_ai.errors import ApiError
 from sinora_ai.mock.probe import probe_duration_ms
 from sinora_ai.uploads.media import Media, MediaError
 from sinora_ai.uploads.meta import UploadMeta
@@ -16,6 +17,13 @@ from sinora_ai.uploads.store import UploadStore, file_sha256
 log = logging.getLogger(__name__)
 
 PLAYBACK_FAILED_MESSAGE = "Konversi audio pemutar gagal."
+NOT_READY_MESSAGE = "Audio pemutar belum siap. Coba lagi sebentar."
+
+
+def _job_sources_usable(metas: list[UploadMeta]) -> None:
+    for meta in metas:
+        if meta.status == "deleted":
+            raise ApiError(409, "upload_deleted", "Salah satu unggahan pekerjaan sudah dihapus.")
 
 
 class AudioProcessor(Protocol):
@@ -33,6 +41,20 @@ class AudioProcessor(Protocol):
 
     def resume(self) -> None:
         """Lanjutkan konversi yang terputus (saat layanan mulai)."""
+        ...
+
+    def prepare_job_playback(self, job_id: str, metas: list[UploadMeta]) -> None:
+        """Siapkan pemutar gabungan job (kontrak 2.1, `upload_ids`)."""
+        ...
+
+    def job_playback_source(
+        self, job_id: str, metas: list[UploadMeta]
+    ) -> tuple[Path, str, str | None]:
+        """(berkas, Content-Type, ETag) pemutar job; `409 playback_not_ready`/`upload_deleted`."""
+        ...
+
+    def forget_upload(self, upload_id: str) -> None:
+        """Retensi: hapus pemutar gabungan job yang memuat unggahan ini."""
         ...
 
     async def aclose(self) -> None: ...
@@ -57,6 +79,23 @@ class MockProcessor:
     def resume(self) -> None:
         return None
 
+    def prepare_job_playback(self, job_id: str, metas: list[UploadMeta]) -> None:
+        return None
+
+    def job_playback_source(
+        self, job_id: str, metas: list[UploadMeta]
+    ) -> tuple[Path, str, str | None]:
+        # Penyimpangan mock: tanpa ffmpeg, pemutar job = berkas asli unggahan pertama.
+        _job_sources_usable(metas)
+        first = metas[0]
+        path, media_type = self.playback_source(first)
+        if first.status != "ready" or not path.exists():
+            raise ApiError(409, "playback_not_ready", NOT_READY_MESSAGE)
+        return path, media_type, first.sha256
+
+    def forget_upload(self, upload_id: str) -> None:
+        return None
+
     async def aclose(self) -> None:
         return None
 
@@ -68,6 +107,9 @@ class FfmpegProcessor:
         self._store = store
         self._media = media
         self._tasks: set[asyncio.Task[None]] = set()
+        self._jobs_root = store.paths.root.parent / "jobs"
+        # job_id -> [status, etag, upload_ids] untuk pemutar gabungan (job multi-unggahan)
+        self._job_playback: dict[str, tuple[str, str | None, tuple[str, ...]]] = {}
 
     async def probe_duration_ms(self, path: Path) -> int:
         return await self._media.probe_duration_ms(path)
@@ -88,6 +130,68 @@ class FfmpegProcessor:
                 log.info("melanjutkan konversi playback %s", meta.upload_id)
                 self.start_playback(meta)
                 self._store.save(meta)
+
+    def _job_file(self, job_id: str) -> Path:
+        return self._jobs_root / job_id / "playback.mp3"
+
+    def prepare_job_playback(self, job_id: str, metas: list[UploadMeta]) -> None:
+        if len(metas) < 2:
+            return  # satu unggahan: pemutar unggahan itu sendiri
+        ids = tuple(m.upload_id for m in metas)
+        self._job_playback[job_id] = ("pending", None, ids)
+        task = asyncio.create_task(self._concat(job_id, metas))
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+
+    async def _concat(self, job_id: str, metas: list[UploadMeta]) -> None:
+        ids = tuple(m.upload_id for m in metas)
+        dst = self._job_file(job_id)
+        tmp = dst.with_name(".playback.tmp.mp3")
+        try:
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            sources = [self._store.paths.original(m.upload_id) for m in metas]
+            await self._media.concat_mp3(sources, tmp)
+            etag = await asyncio.to_thread(file_sha256, tmp)
+            if job_id not in self._job_playback:  # unggahan dihapus selama penggabungan
+                tmp.unlink(missing_ok=True)
+                return
+            tmp.replace(dst)
+            self._job_playback[job_id] = ("ready", etag, ids)
+        except asyncio.CancelledError:
+            tmp.unlink(missing_ok=True)
+            raise
+        except Exception:
+            log.exception("penggabungan pemutar job %s gagal", job_id)
+            tmp.unlink(missing_ok=True)
+            if job_id in self._job_playback:
+                self._job_playback[job_id] = ("failed", None, ids)
+
+    def job_playback_source(
+        self, job_id: str, metas: list[UploadMeta]
+    ) -> tuple[Path, str, str | None]:
+        _job_sources_usable(metas)
+        if len(metas) == 1:
+            meta = metas[0]
+            path = self._store.paths.playback(meta.upload_id)
+            if meta.status != "ready" or meta.playback != "ready" or not path.exists():
+                failed = meta.playback == "failed"
+                message = PLAYBACK_FAILED_MESSAGE if failed else NOT_READY_MESSAGE
+                raise ApiError(409, "playback_not_ready", message)
+            return path, "audio/mpeg", meta.playback_etag
+        state, etag, _ = self._job_playback.get(job_id, ("pending", None, ()))
+        path = self._job_file(job_id)
+        if state != "ready" or not path.exists():
+            message = (
+                "Penggabungan audio pemutar gagal." if state == "failed" else NOT_READY_MESSAGE
+            )
+            raise ApiError(409, "playback_not_ready", message)
+        return path, "audio/mpeg", etag
+
+    def forget_upload(self, upload_id: str) -> None:
+        for job_id, (_, _, ids) in list(self._job_playback.items()):
+            if upload_id in ids:
+                self._job_playback.pop(job_id, None)
+                self._job_file(job_id).unlink(missing_ok=True)
 
     async def _convert(self, meta: UploadMeta) -> None:
         upload_id = meta.upload_id

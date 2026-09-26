@@ -58,6 +58,11 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def ensure_not_deleted(meta: UploadMeta) -> None:
+    if meta.status == "deleted":
+        raise ApiError(409, "upload_deleted", "Unggahan sudah dihapus.")
+
+
 class UploadStore:
     def __init__(self, data_dir: Path) -> None:
         self.paths = UploadPaths(data_dir)
@@ -95,7 +100,9 @@ class UploadStore:
         return found
 
     def received(self, meta: UploadMeta) -> tuple[list[int], int]:
-        """(nomor bagian urut naik, total byte); beku setelah complete."""
+        """(nomor bagian urut naik, total byte); beku setelah complete, kosong bila terhapus."""
+        if meta.status == "deleted":
+            return [], 0
         if meta.received_parts is not None:
             return sorted(meta.received_parts), meta.received_bytes or 0
         found = self.scan_parts(meta.upload_id)
@@ -151,8 +158,9 @@ class UploadStore:
         if len(data) > PART_SIZE_BYTES:
             raise ApiError(413, "part_too_large", "Bagian melebihi 8 MiB.")
         async with self.lock(meta.upload_id):
+            ensure_not_deleted(meta)
             if meta.status != "receiving":
-                raise ApiError(409, "upload_completed", "Unggahan sudah diselesaikan atau dihapus.")
+                raise ApiError(409, "upload_completed", "Unggahan sudah diselesaikan.")
             parts = self.scan_parts(meta.upload_id)
             total = sum(parts.values()) - parts.get(part_no, 0) + len(data)
             if total > MAX_UPLOAD_BYTES:
@@ -176,7 +184,7 @@ class UploadStore:
         if meta.size_bytes is not None and received != meta.size_bytes:
             raise ApiError(
                 422,
-                "validation_error",
+                "size_mismatch",
                 f"Ukuran diterima {received} byte, size_bytes {meta.size_bytes}.",
             )
         sources = [self.paths.part(meta.upload_id, n) for n in range(1, total_parts + 1)]

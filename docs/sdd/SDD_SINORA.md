@@ -27,7 +27,7 @@ Mengikuti SRS bagian 1.3. Tambahan: *shared hosting* (hosting PHP + MySQL tanpa 
 Alur utama (UC-04 → UC-05 → UC-07 → UC-09):
 
 1. Peramban meminta JWT `upload` (15 menit) ke web, lalu mengunggah audio bertahap ke `AI_PUBLIC_URL/v1/uploads`.
-2. Web mengirim `POST /v1/jobs` (bearer `AI_SHARED_SECRET`); AI memproses dan mengirim callback HMAC. Scheduler web melakukan polling sebagai cadangan.
+2. Web mengirim `POST /v1/jobs` (Bearer `AI_API_KEY`); AI memproses dan mengirim callback HMAC bertimestamp (`AI_CALLBACK_SECRET`). Scheduler web melakukan polling sebagai cadangan.
 3. Web mengambil `AiResult` 2.0, menyimpannya di MySQL, dan menampilkan narasi beserta bukti.
 4. Notulis menyunting, menyalin teks, menandatangani; web merender PDF dengan DomPDF.
 
@@ -70,7 +70,7 @@ Meniru halaman notula SIGAP (catatan rapat mitra 2 bagian 5) dengan kop mandiri;
 PHP 8.3 dan MySQL saja. Tanpa Redis, Node, Chromium, ffmpeg, Docker, atau proses yang terus hidup. Antrean, cache, dan sesi driver `database`; cron `schedule:run` tiap menit; aset Vite dibangun sebelum rilis. Batas unggah PHP kecil tidak menjadi masalah karena audio tidak melewati web.
 
 ### 8.3 Konfigurasi dan rahasia
-Variabel di `infra/env/.env.example` (B6.1). `AI_SHARED_SECRET` dipakai untuk bearer web → AI, HMAC callback, dan JWT peramban → AI. `APP_URL` adalah satu-satunya origin CORS layanan AI. Rahasia dibuat `infra/scripts/gen-secrets.sh` dan tidak pernah di-commit.
+Variabel di `infra/env/.env.example` (B6.1). Sejak kontrak 2.1 ada tiga rahasia terpisah: `AI_API_KEY` (Bearer web → AI), `AI_JWT_SECRET` (JWT peramban → AI), dan `AI_CALLBACK_SECRET` (HMAC callback AI → web). `APP_URL` adalah satu-satunya origin CORS layanan AI. Rahasia dibuat `infra/scripts/gen-secrets.sh` dan tidak pernah di-commit.
 
 ### 8.4 Penyimpanan
 | Data | Lokasi | Akses |

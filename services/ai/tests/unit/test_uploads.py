@@ -6,8 +6,8 @@ from fastapi.testclient import TestClient
 from sinora_ai.config import PART_SIZE_BYTES
 from sinora_ai.mock.probe import FALLBACK_DURATION_MS
 from tests.conftest import (
+    API_HEADERS,
     MEETING,
-    SECRET_HEADERS,
     bearer,
     make_token,
     split,
@@ -127,7 +127,13 @@ def test_ukuran_tidak_cocok(client: TestClient) -> None:
     upload_id = _create(client, 10)
     client.put(f"/v1/uploads/{upload_id}/parts/1", content=b"abc", headers=UP)
     r = client.post(f"/v1/uploads/{upload_id}/complete", json={"total_parts": 1}, headers=UP)
-    validate_error(r, 422, "validation_error")
+    validate_error(r, 422, "size_mismatch")
+    # Unggahan tetap receiving: bagian yang salah bisa dikirim ulang lalu complete lagi.
+    status = client.get(f"/v1/uploads/{upload_id}", headers=UP).json()
+    assert status["status"] == "receiving"
+    client.put(f"/v1/uploads/{upload_id}/parts/1", content=b"0123456789", headers=UP)
+    ok = client.post(f"/v1/uploads/{upload_id}/complete", json={"total_parts": 1}, headers=UP)
+    assert ok.json()["status"] == "ready"
 
 
 def test_bagian_terlalu_besar(client: TestClient) -> None:
@@ -255,18 +261,28 @@ def test_playback_belum_siap_dan_scope(client: TestClient) -> None:
 def test_delete_idempoten(client: TestClient) -> None:
     upload = upload_ready(client)
     uid = upload["upload_id"]
-    assert client.delete(f"/v1/uploads/{uid}", headers=SECRET_HEADERS).status_code == 204
-    assert client.delete(f"/v1/uploads/{uid}", headers=SECRET_HEADERS).status_code == 204
+    assert client.delete(f"/v1/uploads/{uid}", headers=API_HEADERS).status_code == 204
+    assert client.delete(f"/v1/uploads/{uid}", headers=API_HEADERS).status_code == 204
     status = client.get(f"/v1/uploads/{uid}", headers=UP).json()
     validate_contract(status, "upload_status.schema.json")
+    # Kontrak 2.1: bagian kosong, durasi dan sha256 tetap untuk audit.
     assert status["status"] == "deleted"
+    assert status["received_parts"] == []
+    assert status["received_bytes"] == 0
+    assert status["duration_ms"] == upload["duration_ms"]
+    assert status["sha256"] == upload["sha256"]
+    assert status["playback_ready"] is False
     token = make_token(scope="playback")
+    validate_error(client.get(f"/v1/uploads/{uid}/playback?token={token}"), 409, "upload_deleted")
     validate_error(
-        client.get(f"/v1/uploads/{uid}/playback?token={token}"), 409, "playback_not_ready"
+        client.put(f"/v1/uploads/{uid}/parts/1", content=b"x", headers=UP), 409, "upload_deleted"
     )
-    assert (
-        client.delete("/v1/uploads/upl_TidakPernahAda", headers=SECRET_HEADERS).status_code == 204
+    validate_error(
+        client.post(f"/v1/uploads/{uid}/complete", json={"total_parts": 1}, headers=UP),
+        409,
+        "upload_deleted",
     )
+    assert client.delete("/v1/uploads/upl_TidakPernahAda", headers=API_HEADERS).status_code == 204
 
 
 def test_delete_butuh_secret(client: TestClient) -> None:

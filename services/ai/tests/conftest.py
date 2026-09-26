@@ -27,7 +27,10 @@ from sinora_ai.api.main import create_app
 from sinora_ai.config import DEFAULT_CONTRACTS_DIR, Settings
 from sinora_ai.uploads.media import CommandResult, CommandRunner, CommandTimeout
 
-SECRET = "rahasia-uji-" + "0" * 52
+# Kontrak 2.1: tiga rahasia terpisah.
+JWT_SECRET = "rahasia-jwt-uji-" + "0" * 48
+API_KEY = "kunci-api-uji-" + "1" * 50
+CALLBACK_SECRET = "rahasia-callback-uji-" + "2" * 43
 APP_URL = "http://localhost:8000"
 MEETING = "01J8Z6Q4X1ABCDEF1234567890"
 OTHER_MEETING = "01J8Z6Q4X1ZZZZZZZZZZZZZZZZ"
@@ -87,7 +90,7 @@ def make_token(
     ttl: int = 900,
     iat_offset: int = 0,
     include_iat: bool = True,
-    secret: str = SECRET,
+    secret: str = JWT_SECRET,
 ) -> str:
     now = int(time.time()) + iat_offset
     claims: dict[str, Any] = {"sub": sub, "scope": scope, "exp": now + ttl}
@@ -100,7 +103,7 @@ def bearer(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-SECRET_HEADERS = bearer(SECRET)
+API_HEADERS = bearer(API_KEY)
 
 
 # ---------- audio ----------
@@ -152,7 +155,9 @@ class CallbackRecorder:
 def make_settings(tmp_path: Path, **overrides: Any) -> Settings:
     values: dict[str, Any] = {
         "mode": "mock",
-        "shared_secret": SECRET,
+        "api_key": API_KEY,
+        "jwt_secret": JWT_SECRET,
+        "callback_secret": CALLBACK_SECRET,
         "app_url": APP_URL,
         "data_dir": tmp_path / "data",
         "contracts_dir": CONTRACTS,

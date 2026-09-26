@@ -1,4 +1,6 @@
-"""Autentikasi: bearer AI_SHARED_SECRET (server web) dan JWT HS256 (browser), B6.2."""
+"""Autentikasi kontrak 2.1 (B6.2): Bearer `AI_API_KEY` dari server web, JWT HS256 (`AI_JWT_SECRET`)
+dari browser. `401 token_expired` hanya untuk JWT yang sah tetapi kedaluwarsa; selain itu
+`401 token_invalid`."""
 
 from __future__ import annotations
 
@@ -72,14 +74,34 @@ def jwt_header(scope: Scope) -> Callable[..., TokenClaims]:
     """Dependensi FastAPI: JWT dari header Authorization dengan scope tertentu."""
 
     def dependency(request: Request, settings: Settings = Depends(settings_dep)) -> TokenClaims:
-        claims = decode_token(_bearer(request), settings.shared_secret)
+        claims = decode_token(_bearer(request), settings.jwt_secret)
         check_scope(claims, scope)
         return claims
 
     return dependency
 
 
-def require_secret(request: Request, settings: Settings = Depends(settings_dep)) -> None:
-    """Dependensi FastAPI: bearer AI_SHARED_SECRET dari server web."""
-    if not hmac.compare_digest(_bearer(request).encode(), settings.shared_secret.encode()):
-        raise ApiError(401, "token_invalid", "Rahasia bersama tidak cocok.")
+def _is_api_key(value: str, settings: Settings) -> bool:
+    return hmac.compare_digest(value.encode(), settings.api_key.encode())
+
+
+def require_api_key(request: Request, settings: Settings = Depends(settings_dep)) -> None:
+    """Dependensi FastAPI: Bearer AI_API_KEY dari server web."""
+    if not _is_api_key(_bearer(request), settings):
+        raise ApiError(401, "token_invalid", "Kunci API server tidak cocok.")
+
+
+def jwt_or_api_key(scope: Scope) -> Callable[..., TokenClaims | None]:
+    """Dependensi FastAPI: Bearer AI_API_KEY (server, hasil None) atau JWT dengan scope tertentu."""
+
+    def dependency(
+        request: Request, settings: Settings = Depends(settings_dep)
+    ) -> TokenClaims | None:
+        value = _bearer(request)
+        if _is_api_key(value, settings):
+            return None
+        claims = decode_token(value, settings.jwt_secret)
+        check_scope(claims, scope)
+        return claims
+
+    return dependency

@@ -1,6 +1,6 @@
 """Pembuat JWT uji untuk pengembangan. Di produksi, web yang menerbitkan token.
 
-Pemakaian: AI_SHARED_SECRET=... uv run python -m sinora_ai.devtoken upload <meeting_id> [--ttl 900]
+Pemakaian: AI_JWT_SECRET=... uv run python -m sinora_ai.devtoken upload <meeting_id> [--ttl 900]
 """
 
 from __future__ import annotations
@@ -28,9 +28,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("meeting_id")
     parser.add_argument("--ttl", type=int, default=JWT_MAX_TTL_S, help="detik, maks 900")
     args = parser.parse_args(argv)
-    secret = os.environ.get("AI_SHARED_SECRET", "")
+    secret = os.environ.get("AI_JWT_SECRET", "")
     if not secret:
-        print("AI_SHARED_SECRET belum di-set.", file=sys.stderr)
+        print("AI_JWT_SECRET belum di-set.", file=sys.stderr)
         return 2
     if not 0 < args.ttl <= JWT_MAX_TTL_S:
         print("--ttl harus 1 sampai 900 detik.", file=sys.stderr)

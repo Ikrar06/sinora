@@ -7,5 +7,7 @@
   "error": null,
   "started_at": "2026-09-21T08:01:02Z",
   "finished_at": "2026-09-21T08:04:32Z",
+  "updated_at": "2026-09-21T08:04:32Z",
+  "seq": 9,
   "event": "job.succeeded"
 }

@@ -1,0 +1,10 @@
+{
+  "description": "Vektor uji tanda tangan callback 2.1. signature = HMAC-SHA256(timestamp + \".\" + body, callback_secret). body adalah body HTTP mentah persis (byte UTF-8), bukan JSON yang diserialisasi ulang.",
+  "callback_secret": "contoh-rahasia-callback-jangan-dipakai-di-produksi",
+  "headers": {
+    "Content-Type": "application/json",
+    "X-Sinora-Timestamp": "1790326800",
+    "X-Sinora-Signature": "sha256=23c8488afa3cdb2e784160cf5948e9f1c85a098999bcd8bf49584e0ab38002de"
+  },
+  "body": "{\"job_id\":\"job_demo_001\",\"meeting_id\":\"01J8Z6Q4X1ABCDEF1234567890\",\"status\":\"succeeded\",\"stage\":\"done\",\"progress\":1.0,\"error\":null,\"started_at\":\"2026-09-21T08:01:02Z\",\"finished_at\":\"2026-09-21T08:04:32Z\",\"updated_at\":\"2026-09-21T08:04:32Z\",\"seq\":9,\"event\":\"job.succeeded\"}"
+}
