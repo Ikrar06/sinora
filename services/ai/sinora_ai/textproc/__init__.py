@@ -8,6 +8,12 @@ from sinora_ai.textproc.clean import (
     clean_rules,
     clean_text,
 )
+from sinora_ai.textproc.dates import (
+    GuardedFields,
+    SpokenDate,
+    find_spoken_dates,
+    guard_item_fields,
+)
 from sinora_ai.textproc.evidence import (
     BlockValidation,
     Evidence,
@@ -58,6 +64,15 @@ from sinora_ai.textproc.turns import (
     Turn,
     build_chunks,
 )
+from sinora_ai.textproc.windows import (
+    TimedSegment,
+    Window,
+    WindowConfig,
+    build_windows,
+    clip_quote,
+    format_segments,
+    quote_word_count,
+)
 
 __all__ = [
     "ADDRESS_TERMS",
@@ -88,6 +103,7 @@ __all__ = [
     "GlossaryConfig",
     "GlossaryEntry",
     "GlossaryResult",
+    "GuardedFields",
     "RulesResult",
     "SampleConfig",
     "Scorer",
@@ -96,17 +112,27 @@ __all__ = [
     "ShortSegmentPolicy",
     "Span",
     "SpeakerSummary",
+    "SpokenDate",
+    "TimedSegment",
     "TranscriptSegment",
     "Turn",
+    "Window",
+    "WindowConfig",
     "build_chunks",
+    "build_windows",
     "check_evidence",
     "clean_rules",
     "clean_text",
+    "clip_quote",
     "correct_terms",
     "extract_facts",
     "find_new_facts",
+    "find_spoken_dates",
+    "format_segments",
+    "guard_item_fields",
     "index_segments",
     "normalize",
+    "quote_word_count",
     "relabel_turns",
     "renumber_segments",
     "speaker_labels",

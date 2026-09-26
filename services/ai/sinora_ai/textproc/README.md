@@ -13,6 +13,8 @@ dipanggil dari mana pun.
 | `makassar.py` | leksikon logat Makassar | `clean`, `glossary`, `facts` | R5.4 |
 | `speakers.py` | `speaker_labels`, `speaker_summaries`, `renumber_segments` | `diarize`, `transcribe` | R5.2, R5.3 |
 | `glossary.py` | `correct_terms` | `clean` | R5.4 |
+| `windows.py` | `build_windows`, `format_segments`, `clip_quote` | `extract` | R5.6 |
+| `dates.py` | `find_spoken_dates`, `guard_item_fields` | `extract`, `validate` | R5.6, B6.4 |
 | `facts.py` | `extract_facts`, `find_new_facts` | `compose` (cek fakta baru), `clean` opsional LLM | R5.7, R5.4 |
 | `evidence.py` | `check_evidence`, `validate_block` | `validate` | R5.8 |
 | `fuzzy.py` | `Scorer`, `DifflibScorer` | dipakai `glossary` dan `evidence` | |
@@ -105,6 +107,28 @@ bertumpuk dipilih menurut skor, lalu panjang, lalu posisi. Hasil: `text` terkore
 
 Varian yang tercantum selalu diganti bila cocok persis, termasuk yang lebih panjang dari
 `max_ngram` kata ("es i pe de" → "SIPD").
+
+## `windows`: jendela untuk `extract`
+
+- `build_windows(segments, config=None)`: jendela `window_ms` (6 menit) dengan tumpang tindih
+  `overlap_ms` (1 menit). Segmen masuk ke setiap jendela yang beririsan; jendela tanpa segmen
+  dilewati. Hasil `Window(index, start_ms, end_ms, segment_ids)`.
+- `format_segments(segments, use_clean=True)`: baris `[id] SPK_n: teks` untuk prompt (spasi
+  dirapatkan, `SPK_?` bila pembicara tidak diketahui, `text_raw` bila `text_clean` kosong).
+- `clip_quote(quote, max_words=20)`: potong kutipan dari depan tanpa mengubah isi, sehingga tetap
+  substring persis dari segmen.
+
+## `dates`: tanggal yang diucapkan dan penjaga `assignee`/`due_date`
+
+`find_spoken_dates(text, meeting_date)` mengubah ungkapan ("besok", "Jumat depan", "Jumat minggu
+depan", "dua hari lagi", "akhir bulan depan", "tanggal dua Oktober", "tanggal lima") menjadi
+tanggal kalender dari `meeting.date`; tabel lengkap di docstring `dates.py`. "Minggu" hanya dibaca
+sebagai hari bila didahului "hari". Ungkapan kabur ("secepatnya", "bulan depan") diabaikan.
+
+`guard_item_fields(assignee, due_date, evidence_texts, meeting_date, evidence_speakers=())`
+mengosongkan nilai yang tidak diucapkan (B6.4) dan mengembalikan peringatan untuk `warnings[]`:
+`due_date` harus sama dengan salah satu tanggal yang diucapkan di bukti; `assignee` berupa
+`SPK_n` harus pembicara segmen bukti, selain itu setiap katanya harus ada di teks bukti.
 
 ## `facts.extract_facts(text, config=None)` dan `facts.find_new_facts(text, evidence_texts, config=None)`
 
