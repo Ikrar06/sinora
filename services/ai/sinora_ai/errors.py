@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import logging
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
+
+log = logging.getLogger(__name__)
 
 
 class ApiError(Exception):
@@ -34,6 +38,14 @@ def install_handlers(app: FastAPI) -> None:
         code = codes.get(exc.status_code, "http_error")
         return JSONResponse(
             error_body(code, str(exc.detail)), status_code=exc.status_code, headers=exc.headers
+        )
+
+    @app.exception_handler(Exception)
+    async def _unexpected(_: Request, exc: Exception) -> JSONResponse:
+        # Galat tak terduga tetap dijawab dalam bentuk kontrak (audit S-04).
+        log.exception("galat tak terduga", exc_info=exc)
+        return JSONResponse(
+            error_body("internal", "Terjadi galat internal pada layanan AI."), status_code=500
         )
 
     @app.exception_handler(RequestValidationError)

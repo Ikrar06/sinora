@@ -1,0 +1,353 @@
+"""Tahap pipeline (R5). `normalize` nyata; tahap AI lain masih STUB (B-M1-02) dan menghasilkan
+keluaran valid minimal yang konsisten, memakai `textproc` untuk label pembicara, nomor segmen,
+nomor butir, perakitan narasi, dan validasi bukti. Setiap stub menambah peringatan
+"Tahap <nama> masih stub" ke `warnings`.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from sinora_ai.config import MAX_DURATION_MS
+from sinora_ai.contract import schema_errors
+from sinora_ai.jobs.store import JobStore
+from sinora_ai.pipeline.config import PipelineConfig
+from sinora_ai.schemas import AiJobRequest, JobErrorCode, Stage
+from sinora_ai.textproc.evidence import Evidence, EvidenceConfig, index_segments, validate_block
+from sinora_ai.textproc.merge import DraftItem, TopicSpan, assign_topics, number_items
+from sinora_ai.textproc.narrative import (
+    Paragraph,
+    assemble_narrative,
+    check_narrative,
+    find_closing,
+    find_opening,
+)
+from sinora_ai.textproc.speakers import (
+    TranscriptSegment,
+    relabel_turns,
+    renumber_segments,
+    speaker_labels,
+    speaker_summaries,
+)
+from sinora_ai.textproc.turns import Turn
+from sinora_ai.uploads.media import Media, MediaError
+
+STUB_SEGMENT_MS = 30_000
+STUB_PARAGRAPH_SEGMENTS = 10  # satu paragraf per ±5 menit
+STAGE_ERROR: dict[str, JobErrorCode] = {
+    "normalize": "AUDIO_DECODE_FAILED",
+    "diarize": "DIARIZATION_FAILED",
+    "transcribe": "STT_FAILED",
+    "clean": "LLM_UNAVAILABLE",
+    "segment": "LLM_UNAVAILABLE",
+    "extract": "LLM_UNAVAILABLE",
+    "compose": "LLM_UNAVAILABLE",
+    "validate": "LLM_INVALID_OUTPUT",
+}
+
+
+class StageError(Exception):
+    def __init__(self, code: JobErrorCode, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+@dataclass(frozen=True)
+class SourceAudio:
+    path: Path
+    upload_id: str | None = None
+
+
+@dataclass
+class RunContext:
+    job_id: str
+    request: AiJobRequest
+    config: PipelineConfig
+    store: JobStore
+    media: Media
+    contracts_dir: Path
+    resolve_sources: Callable[[], list[SourceAudio]]
+    """Berkas audio berurutan; melempar StageError AUDIO_NOT_FOUND bila tidak tersedia."""
+    stub_seconds: float = 0.0
+    make_playback: bool = True
+    outputs: dict[str, dict[str, Any]] = field(default_factory=dict)
+
+    def out(self, stage: str) -> dict[str, Any]:
+        return self.outputs[stage]
+
+
+StageFn = Callable[[RunContext], Awaitable[dict[str, Any]]]
+
+
+def _mmss(ms: int) -> str:
+    s = ms // 1000
+    return f"{s // 60:02d}:{s % 60:02d}"
+
+
+def _stub_warning(stage: str) -> str:
+    return f"Tahap {stage} masih stub"
+
+
+async def _stub_pause(ctx: RunContext) -> None:
+    if ctx.stub_seconds:
+        await asyncio.sleep(ctx.stub_seconds)
+
+
+def _require_audio(ctx: RunContext) -> None:
+    """Tahap yang membaca audio gagal AUDIO_NOT_FOUND bila hasil normalisasi sudah dihapus."""
+    if not ctx.store.normalized_path(ctx.job_id).exists():
+        raise StageError("AUDIO_NOT_FOUND", "Audio hasil normalisasi tidak ada (sudah dihapus?).")
+
+
+def _segments(ctx: RunContext) -> list[TranscriptSegment]:
+    return [TranscriptSegment(**s) for s in ctx.out("clean")["segments"]]
+
+
+def _starts(segments: list[TranscriptSegment]) -> dict[int, int]:
+    return {s.id: s.start_ms for s in segments}
+
+
+# ---------- normalize (nyata) ----------
+
+
+async def normalize(ctx: RunContext) -> dict[str, Any]:
+    sources = ctx.resolve_sources()
+    durations: list[int] = []
+    try:
+        for src in sources:
+            durations.append(await ctx.media.probe_duration_ms(src.path))
+    except MediaError as exc:
+        raise StageError("AUDIO_DECODE_FAILED", exc.message) from exc
+    if sum(durations) > MAX_DURATION_MS:
+        raise StageError("AUDIO_TOO_LONG", "Total durasi rekaman lebih dari 4 jam.")
+    dst = ctx.store.normalized_path(ctx.job_id)
+    tmp = dst.with_name(".normalized.tmp.wav")
+    try:
+        await ctx.media.normalize_wav([s.path for s in sources], tmp)
+        tmp.replace(dst)
+        duration = await ctx.media.probe_duration_ms(dst)
+    except MediaError as exc:
+        tmp.unlink(missing_ok=True)
+        raise StageError("AUDIO_DECODE_FAILED", exc.message) from exc
+    offsets, acc = [], 0
+    for d in durations:
+        offsets.append(acc)
+        acc += d
+    output: dict[str, Any] = {
+        "wav": dst.name,
+        "duration_ms": duration,
+        "sources": [
+            {"upload_id": s.upload_id, "duration_ms": d, "offset_ms": o}
+            for s, d, o in zip(sources, durations, offsets, strict=True)
+        ],
+        "playback_etag": None,
+        "warnings": [],
+    }
+    if ctx.make_playback:
+        # Pemutar per job dari audio yang sama dengan linimasa segments[].start_ms.
+        playback = ctx.store.playback_path(ctx.job_id)
+        tmp_mp3 = playback.with_name(".playback.tmp.mp3")
+        try:
+            await ctx.media.transcode_mp3(dst, tmp_mp3)
+            output["playback_etag"] = hashlib.sha256(tmp_mp3.read_bytes()).hexdigest()
+            tmp_mp3.replace(playback)
+        except MediaError:
+            tmp_mp3.unlink(missing_ok=True)
+            output["warnings"].append("Audio pemutar job gagal dibuat; pemutaran tidak tersedia.")
+    return output
+
+
+# ---------- stub ----------
+
+
+async def diarize(ctx: RunContext) -> dict[str, Any]:  # STUB (B-M1-02)
+    _require_audio(ctx)
+    await _stub_pause(ctx)
+    duration = ctx.out("normalize")["duration_ms"]
+    raw = [Turn(0, duration, "stub_0")]
+    turns = relabel_turns(raw, speaker_labels(raw))
+    return {
+        "turns": [
+            {"start_ms": t.start_ms, "end_ms": t.end_ms, "speaker": t.speaker} for t in turns
+        ],
+        "speakers": [
+            {
+                "label": s.label,
+                "talk_time_ms": s.talk_time_ms,
+                "sample": {"start_ms": s.sample.start_ms, "end_ms": s.sample.end_ms},
+                "suggested_name": None,
+            }
+            for s in speaker_summaries(turns)
+        ],
+        "warnings": [_stub_warning("diarize")],
+    }
+
+
+async def transcribe(ctx: RunContext) -> dict[str, Any]:  # STUB (B-M1-02)
+    _require_audio(ctx)
+    await _stub_pause(ctx)
+    duration = ctx.out("normalize")["duration_ms"]
+    if duration <= 0:
+        raise StageError("STT_FAILED", "Audio kosong.")
+    speaker = ctx.out("diarize")["turns"][0]["speaker"]
+    raw: list[TranscriptSegment] = []
+    for n, start in enumerate(range(0, duration, STUB_SEGMENT_MS), start=1):
+        end = min(start + STUB_SEGMENT_MS, duration)
+        text = f"[stub] segmen {n} ({_mmss(start)}-{_mmss(end)})"
+        raw.append(TranscriptSegment(n, start, end, speaker, text, ""))
+    segments, _ = renumber_segments(raw)
+    return {
+        "segments": [dict(s.__dict__) for s in segments],
+        "warnings": [_stub_warning("transcribe")],
+    }
+
+
+async def clean(ctx: RunContext) -> dict[str, Any]:  # STUB (B-M1-02): textproc.clean menyusul
+    await _stub_pause(ctx)
+    segments = [dict(s, text_clean=s["text_raw"]) for s in ctx.out("transcribe")["segments"]]
+    return {"segments": segments, "warnings": [_stub_warning("clean")]}
+
+
+async def segment(ctx: RunContext) -> dict[str, Any]:  # STUB (B-M1-02)
+    await _stub_pause(ctx)
+    duration = ctx.out("normalize")["duration_ms"]
+    topic = {"id": "T1", "title": "Topik (stub)", "start_ms": 0, "end_ms": duration}
+    return {"topics": [topic | {"source": "detected"}], "warnings": [_stub_warning("segment")]}
+
+
+async def extract(ctx: RunContext) -> dict[str, Any]:  # STUB (B-M1-02)
+    await _stub_pause(ctx)
+    segments = _segments(ctx)
+    first = segments[0]
+    draft = DraftItem(
+        section="pokok_pembahasan",
+        text="Pokok pembahasan belum diekstraksi (tahap extract masih stub).",
+        evidence=(Evidence(first.id, first.text_raw),),
+        speakers=(first.speaker,) if first.speaker else (),
+    )
+    topics = [TopicSpan(t["id"], t["start_ms"], t["end_ms"]) for t in ctx.out("segment")["topics"]]
+    starts = _starts(segments)
+    items = number_items(assign_topics([draft], topics, starts), starts)
+    return {"items": [_item_dict(i) for i in items], "warnings": [_stub_warning("extract")]}
+
+
+def _item_dict(item: DraftItem) -> dict[str, Any]:
+    return {
+        "id": item.id,
+        "section": item.section,
+        "topic_id": item.topic_id,
+        "text": item.text,
+        "speakers": list(item.speakers),
+        "evidence": [{"segment_id": e.segment_id, "quote": e.quote} for e in item.evidence],
+        "assignee": item.assignee,
+        "due_date": item.due_date,
+    }
+
+
+async def compose(ctx: RunContext) -> dict[str, Any]:  # STUB (B-M1-02)
+    await _stub_pause(ctx)
+    segments = _segments(ctx)
+    item_ids = [i["id"] for i in ctx.out("extract")["items"]]
+    paragraphs = []
+    for block, start in enumerate(range(0, len(segments), STUB_PARAGRAPH_SEGMENTS)):
+        first = segments[start]
+        paragraphs.append(
+            Paragraph(
+                text="Bagian rekaman ini belum dirangkum (tahap compose masih stub).",
+                evidence=(Evidence(first.id, first.text_raw),),
+                item_ids=tuple(item_ids) if block == 0 else (),
+            )
+        )
+    assembled = assemble_narrative([paragraphs], _starts(segments), set(item_ids))
+    return {
+        "narrative": [
+            {
+                "no": p.no,
+                "text": p.text,
+                "evidence": [{"segment_id": e.segment_id, "quote": e.quote} for e in p.evidence],
+                "item_ids": list(p.item_ids),
+            }
+            for p in assembled.paragraphs
+        ],
+        "warnings": [*assembled.warnings, _stub_warning("compose")],
+    }
+
+
+# ---------- validate (semi-nyata) ----------
+
+
+def _evidence(block: dict[str, Any]) -> list[Evidence]:
+    return [Evidence(e["segment_id"], e["quote"]) for e in block["evidence"]]
+
+
+async def validate(ctx: RunContext) -> dict[str, Any]:
+    """Bukti (textproc.evidence), struktur narasi (textproc.narrative), lalu skema AiResult 2.0."""
+    segments = _segments(ctx)
+    index = index_segments(segments)
+    threshold = ctx.config.validate_.fuzzy_threshold
+    items = []
+    for item in ctx.out("extract")["items"]:
+        check = validate_block(item["text"], _evidence(item), index, EvidenceConfig(threshold))
+        items.append(item | {"flagged": check.flagged, "flag_reason": check.flag_reason})
+    narrative = []
+    strict = EvidenceConfig(threshold, allow_fuzzy=False)
+    for para in ctx.out("compose")["narrative"]:
+        check = validate_block(para["text"], _evidence(para), index, strict)
+        narrative.append(para | {"flagged": check.flagged, "flag_reason": check.flag_reason})
+
+    starts = _starts(segments)
+    problems = check_narrative(
+        [
+            Paragraph(p["text"], tuple(_evidence(p)), tuple(p["item_ids"]), p["no"])
+            for p in narrative
+        ],
+        starts,
+        {i["id"] for i in items},
+        find_opening(segments),
+        find_closing(segments),
+    )
+    if problems:
+        raise StageError("LLM_INVALID_OUTPUT", "Narasi tidak valid: " + "; ".join(problems))
+
+    warnings: list[str] = []
+    for stage in ("normalize", "diarize", "transcribe", "clean", "segment", "extract", "compose"):
+        warnings += ctx.out(stage).get("warnings", [])
+    result: dict[str, Any] = {
+        "schema_version": "2.0",
+        "job_id": ctx.job_id,
+        "meeting_id": ctx.request.meeting_id,
+        "audio": {"duration_ms": ctx.out("normalize")["duration_ms"]},
+        "models": ctx.config.models(),
+        "speakers": ctx.out("diarize")["speakers"],
+        "segments": [dict(s.__dict__) for s in segments],
+        "topics": ctx.out("segment")["topics"],
+        "items": items,
+        "narrative": narrative,
+        "timings_ms": {},
+        "warnings": warnings,
+    }
+    errors = schema_errors(result, ctx.contracts_dir, "ai_result.schema.json")
+    if errors:
+        raise StageError("LLM_INVALID_OUTPUT", "Hasil tidak lolos skema: " + "; ".join(errors[:5]))
+    return {"result": result, "warnings": []}
+
+
+STAGE_FUNCS: dict[Stage, StageFn] = {
+    "normalize": normalize,
+    "diarize": diarize,
+    "transcribe": transcribe,
+    "clean": clean,
+    "segment": segment,
+    "extract": extract,
+    "compose": compose,
+    "validate": validate,
+}
+STUB_STAGES: frozenset[str] = frozenset(
+    {"diarize", "transcribe", "clean", "segment", "extract", "compose"}
+)

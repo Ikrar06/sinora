@@ -1,0 +1,253 @@
+"""CLI `sinora-ai` (R7): doctor, run, worker.
+
+    sinora-ai doctor [--json]
+    sinora-ai run --audio rekaman.wav --meta meta.json --out hasil.json
+                  [--stages normalize,diarize] [--config configs/candidates/x.yaml] [--work-dir DIR]
+    sinora-ai worker [--burst]
+
+`run` memakai orchestrator yang sama dengan worker, tanpa API, antrean, maupun callback, dan
+membaca berkas audio lokal langsung. Checkpoint ditulis di `--work-dir` (default
+`<out>.work/`), sehingga menjalankan ulang perintah yang sama melanjutkan dari checkpoint.
+`--stages` berhenti setelah tahap terakhir yang diminta dan menulis keluaran tahap itu ke `--out`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import ctypes
+import hashlib
+import importlib.metadata
+import json
+import os
+import platform
+import shutil
+import sys
+import tempfile
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from sinora_ai import __version__, gpu
+from sinora_ai.config import Settings
+from sinora_ai.contract import missing_contract_files
+from sinora_ai.schemas import STAGES, AiJobRequest
+
+# ---------- doctor ----------
+
+
+@dataclass
+class Check:
+    name: str
+    ok: bool
+    detail: str
+    required: bool = True
+
+
+def _settings_for_doctor() -> Settings:
+    # Rahasia tidak diperlukan untuk memeriksa lingkungan.
+    defaults = {"AI_API_KEY": "-", "AI_JWT_SECRET": "-", "AI_CALLBACK_SECRET": "-", "APP_URL": "-"}
+    for key, value in defaults.items():
+        os.environ.setdefault(key, value)
+    return Settings()
+
+
+def run_checks(settings: Settings) -> list[Check]:
+    checks: list[Check] = []
+    real = settings.mode == "real"
+    pipeline = settings.jobs_backend == "pipeline"
+    checks.append(Check("python", True, platform.python_version()))
+    checks.append(
+        Check(
+            "sinora-ai",
+            True,
+            f"{__version__} (mode {settings.mode}, backend {settings.jobs_backend})",
+        )
+    )
+
+    data = settings.data_dir
+    try:
+        data.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=data):
+            pass
+        checks.append(Check("data_dir", True, str(data)))
+    except OSError as exc:
+        checks.append(Check("data_dir", False, f"{data}: {exc}"))
+
+    missing = missing_contract_files(settings.contracts_dir)
+    checks.append(
+        Check(
+            "contracts",
+            not missing,
+            str(settings.contracts_dir) + (f" (hilang: {', '.join(missing)})" if missing else ""),
+        )
+    )
+
+    try:
+        from sinora_ai.pipeline.config import load_pipeline_config
+
+        cfg = load_pipeline_config(settings.config_dir, settings.pipeline_config)
+        checks.append(
+            Check(
+                "pipeline_config",
+                True,
+                f"asr {cfg.asr.engine}/{cfg.asr.model}, llm {cfg.llm.model}",
+            )
+        )
+    except Exception as exc:
+        checks.append(Check("pipeline_config", False, str(exc), required=pipeline))
+
+    for name, binary in (("ffmpeg", settings.ffmpeg_bin), ("ffprobe", settings.ffprobe_bin)):
+        found = shutil.which(binary)
+        checks.append(Check(name, found is not None, found or "tidak ditemukan", required=real))
+
+    if pipeline or settings.redis_url:
+        try:
+            from sinora_ai.worker.queue import connect, require_redis_url
+
+            connect(require_redis_url(settings)).ping()
+            checks.append(Check("redis", True, str(settings.redis_url)))
+        except Exception as exc:
+            checks.append(Check("redis", False, str(exc), required=pipeline))
+
+    try:
+        torch_version = importlib.metadata.version("torch")
+    except importlib.metadata.PackageNotFoundError:
+        torch_version = None
+    if torch_version is None:
+        checks.append(
+            Check("torch", False, "tidak terpasang (uv sync --extra gpu)", required=False)
+        )
+    else:
+        checks.append(Check("torch", True, torch_version, required=False))
+        info = gpu.vram()
+        if info is None:
+            checks.append(Check("cuda", False, "CUDA tidak tersedia", required=pipeline))
+        else:
+            detail = f"{info.device}, VRAM bebas {info.free_mib} MiB dari {info.total_mib} MiB"
+            checks.append(Check("cuda", True, detail, required=pipeline))
+        try:
+            ctypes.CDLL("libcublas.so.12")
+            checks.append(
+                Check(
+                    "cublas12", True, "libcublas.so.12 dapat dimuat (ctranslate2)", required=False
+                )
+            )
+        except OSError:
+            detail = "libcublas.so.12 tidak ditemukan; atur LD_LIBRARY_PATH (scripts/env.sh)"
+            checks.append(Check("cublas12", False, detail, required=False))
+    return checks
+
+
+def doctor(as_json: bool) -> int:
+    checks = run_checks(_settings_for_doctor())
+    failed = [c for c in checks if c.required and not c.ok]
+    if as_json:
+        print(json.dumps([c.__dict__ for c in checks], ensure_ascii=False, indent=2))
+    else:
+        for c in checks:
+            mark = "OK " if c.ok else ("GAGAL" if c.required else "-- ")
+            print(f"[{mark}] {c.name:16} {c.detail}")
+        print("Siap." if not failed else f"{len(failed)} pemeriksaan wajib gagal.")
+    return 1 if failed else 0
+
+
+# ---------- run ----------
+
+
+def _run(args: argparse.Namespace) -> int:
+    from sinora_ai.api.main import make_media
+    from sinora_ai.jobs.store import JobStore
+    from sinora_ai.pipeline.config import load_pipeline_config
+    from sinora_ai.pipeline.orchestrator import PIPELINE_STAGES, run_pipeline
+    from sinora_ai.pipeline.stages import RunContext, SourceAudio
+
+    audio = Path(args.audio).resolve()
+    out = Path(args.out)
+    if not audio.is_file():
+        print(f"Berkas audio tidak ditemukan: {audio}", file=sys.stderr)
+        return 2
+    stop_after: str | None = None
+    if args.stages:
+        wanted = [s.strip() for s in args.stages.split(",") if s.strip()]
+        unknown = [s for s in wanted if s not in PIPELINE_STAGES]
+        if unknown:
+            print(f"Tahap tidak dikenal: {', '.join(unknown)}", file=sys.stderr)
+            return 2
+        stop_after = max(wanted, key=PIPELINE_STAGES.index)
+
+    settings = _settings_for_doctor()
+    meta: dict[str, Any] = json.loads(Path(args.meta).read_text(encoding="utf-8"))
+    request = AiJobRequest.model_validate(
+        {
+            "meeting_id": meta.get("meeting_id", "cli"),
+            "upload_id": "upl_cli",
+            "language": "id",
+            "meeting": meta["meeting"],
+            "glossary": meta.get("glossary", []),
+            "options": meta.get("options", {}),
+            "callback_url": "http://127.0.0.1/cli",
+        }
+    )
+    work = Path(args.work_dir) if args.work_dir else out.with_name(out.name + ".work")
+    store = JobStore(work)
+    job_id = "job_" + hashlib.sha256(str(audio).encode()).hexdigest()[:16]
+    if not store.exists(job_id):
+        store.create(request, job_id=job_id)
+    config = load_pipeline_config(
+        settings.config_dir, Path(args.config) if args.config else settings.pipeline_config
+    )
+    ctx = RunContext(
+        job_id=job_id,
+        request=request,
+        config=config,
+        store=store,
+        media=make_media(settings, None),
+        contracts_dir=settings.contracts_dir,
+        resolve_sources=lambda: [SourceAudio(audio)],
+        stub_seconds=settings.stub_stage_seconds,
+        make_playback=False,
+    )
+    result = asyncio.run(run_pipeline(ctx, stop_after=stop_after))
+    state = store.load(job_id)
+    if state.status == "failed":
+        print(f"Gagal di tahap {state.stage}: {state.error}", file=sys.stderr)
+        return 1
+    payload = result if result is not None else ctx.outputs[stop_after or "validate"]
+    out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Selesai: {out} (checkpoint di {store.dir(job_id)})")
+    return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="sinora-ai", description="Alat layanan AI SINORA.")
+    sub = parser.add_subparsers(dest="command", required=True)
+    p_doctor = sub.add_parser("doctor", help="periksa lingkungan (CUDA, VRAM, ffmpeg, Redis, ...)")
+    p_doctor.add_argument("--json", action="store_true")
+    p_run = sub.add_parser("run", help="jalankan pipeline pada berkas audio lokal")
+    p_run.add_argument("--audio", required=True)
+    p_run.add_argument("--meta", required=True, help="JSON berisi meeting, glossary, options")
+    p_run.add_argument("--out", required=True)
+    p_run.add_argument(
+        "--stages",
+        help=f"berhenti setelah tahap ini, misalnya normalize,diarize ({', '.join(STAGES[:-1])})",
+    )
+    p_run.add_argument("--config", help="berkas kandidat konfigurasi")
+    p_run.add_argument("--work-dir", help="direktori checkpoint (default <out>.work)")
+    p_worker = sub.add_parser(
+        "worker", help="jalankan worker antrean (sama dengan python -m sinora_ai.worker.run)"
+    )
+    p_worker.add_argument("--burst", action="store_true")
+    args = parser.parse_args(argv)
+    if args.command == "doctor":
+        return doctor(args.json)
+    if args.command == "run":
+        return _run(args)
+    from sinora_ai.worker.run import main as worker_main
+
+    return worker_main(["--burst"] if args.burst else [])
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -12,6 +12,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 _PACKAGE_DIR = Path(__file__).resolve().parent
 DEFAULT_CONTRACTS_DIR = _PACKAGE_DIR.parent.parent.parent / "contracts"
 DEFAULT_DATA_DIR = _PACKAGE_DIR.parent / ".data"
+DEFAULT_CONFIG_DIR = _PACKAGE_DIR.parent / "configs"
 
 PART_SIZE_BYTES = 8 * 1024 * 1024
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024
@@ -74,6 +75,28 @@ class Settings(BaseSettings):
     )
     cleanup_interval_seconds: float = Field(
         default=3600.0, gt=0, validation_alias=_env("SINORA_AI_CLEANUP_INTERVAL_SECONDS")
+    )
+    # Backend pipeline (B-M1-02). Nama REDIS_URL mengikuti infra; sengaja tanpa default agar tidak
+    # diam-diam memakai Redis lain di localhost:6379.
+    redis_url: str | None = Field(default=None, validation_alias=_env("REDIS_URL"))
+    queue_name: str = Field(default="sinora-ai", validation_alias=_env("SINORA_AI_QUEUE_NAME"))
+    config_dir: Path = Field(
+        default=DEFAULT_CONFIG_DIR, validation_alias=_env("SINORA_AI_CONFIG_DIR")
+    )
+    pipeline_config: Path | None = Field(
+        default=None, validation_alias=_env("SINORA_AI_PIPELINE_CONFIG")
+    )
+    stub_stage_seconds: float = Field(
+        default=0.0, ge=0, validation_alias=_env("SINORA_AI_STUB_STAGE_SECONDS")
+    )
+    callback_drain_seconds: float = Field(
+        default=30.0, ge=0, validation_alias=_env("SINORA_AI_CALLBACK_DRAIN_SECONDS")
+    )
+    worker_lock_ttl_seconds: int = Field(
+        default=30, ge=2, validation_alias=_env("SINORA_AI_WORKER_LOCK_TTL_SECONDS")
+    )
+    job_timeout_seconds: int = Field(
+        default=6 * 3600, ge=60, validation_alias=_env("SINORA_AI_JOB_TIMEOUT_SECONDS")
     )
 
     @property

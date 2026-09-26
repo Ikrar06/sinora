@@ -11,6 +11,22 @@ dependencies = [
     "pydantic-settings>=2.4",
     "pyjwt>=2.9",
     "httpx>=0.27",
+    "redis>=5.2",
+    "rq>=2.1",
+    "pyyaml>=6.0",
+    "jsonschema[format]>=4.23",
+    "referencing>=0.35",
+]
+
+[project.scripts]
+sinora-ai = "sinora_ai.cli:main"
+
+[project.optional-dependencies]
+gpu = [
+    "numpy>=2.0",
+    "nvidia-cublas-cu12>=12.9",
+    "nvidia-ml-py>=12.570",
+    "torch>=2.14",
 ]
 
 [dependency-groups]
@@ -18,10 +34,8 @@ dev = [
     "ruff>=0.6",
     "mypy>=1.11",
     "pytest>=8.3",
-    "jsonschema[format]>=4.23",
-    "referencing>=0.35",
-    "pyyaml>=6.0",
     "types-pyyaml>=6.0",
+    "types-jsonschema>=4.23",
 ]
 
 [build-system]
@@ -57,6 +71,7 @@ testpaths = ["tests"]
 markers = [
     "gpu: butuh GPU dan model asli (dilewati di CI)",
     "ffmpeg: butuh ffmpeg dan ffprobe asli (dilewati otomatis jika tidak ada)",
+    "redis: butuh Redis di SINORA_AI_TEST_REDIS_URL (default redis://127.0.0.1:6390/15)",
 ]
 addopts = "-q"
 filterwarnings = [

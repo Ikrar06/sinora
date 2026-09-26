@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import Request
 
-from sinora_ai.mock.jobs import MockJobRunner
+from sinora_ai.jobs.backend import JobBackend
 from sinora_ai.uploads.processor import AudioProcessor
 from sinora_ai.uploads.store import UploadStore
 
@@ -19,6 +19,6 @@ def processor_dep(request: Request) -> AudioProcessor:
     return processor
 
 
-def jobs_dep(request: Request) -> MockJobRunner:
-    runner: MockJobRunner = request.app.state.jobs
-    return runner
+def jobs_dep(request: Request) -> JobBackend:
+    backend: JobBackend = request.app.state.jobs
+    return backend

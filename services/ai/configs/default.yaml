@@ -1,0 +1,61 @@
+# Konfigurasi pipeline default (R6, ADR-002). Nilai lingkungan (direktori data, APP_URL, rahasia)
+# ada di variabel lingkungan, bukan di sini. Timpa dengan berkas kandidat
+# (SINORA_AI_PIPELINE_CONFIG atau `sinora-ai run --config`) atau env SINORA_AI_CFG__<bagian>__<kunci>.
+device: cuda
+diarization:
+  pipeline: pyannote/speaker-diarization-community-1
+  min_speakers: null
+  max_speakers: null
+chunks:
+  pad_s: 0.3
+  min_chunk_s: 0.5
+  short_segments: drop          # drop | merge (merge butuh filter halusinasi terkalibrasi)
+  merge_max_gap_s: 5.0
+vad:
+  engine: silero
+  min_speech_ratio: 0.2
+  min_rms_dbfs: -45
+asr:
+  engine: faster_whisper        # faster_whisper | qwen3_asr
+  model: large-v3-turbo
+  compute_type: int8_float16
+  batch_size: 8
+  language: id
+  condition_on_previous_text: false
+  context: none                 # tanpa konteks antar-potongan; glosarium tidak dipakai sebagai prompt
+  hotwords: null                # kandidat uji M4
+clean:
+  glossary_fuzzy_threshold: 90
+  llm_polish: true
+llm:
+  provider: ollama
+  model: qwen3.5:9b
+  think: false
+  num_ctx: 16384
+  temperature: 0
+  keep_alive: 0
+embedding:
+  model: BAAI/bge-m3
+  device: cpu
+segment:
+  window_s: 60
+  min_topic_min: 3
+  max_topic_min: 15
+  opening_minutes: 8
+  merge_threshold: 0.85
+extract:
+  window_min: 6
+  overlap_min: 1
+  quote_max_words: 20
+  dedup_threshold: 0.9
+compose:
+  mode: per_topic               # per_topic | single_pass (hanya rapat pendek)
+  single_pass_max_min: 15
+validate:
+  fuzzy_threshold: 85
+live:
+  engine: faster_whisper        # faster_whisper | qwen3_asr
+  model: small
+  compute_type: int8
+  partial_interval_ms: 1000
+  final_silence_ms: 700

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import io
 import json
+import os
 import shutil
 import threading
 import time
@@ -181,10 +182,11 @@ def app_client(
     recorder: CallbackRecorder,
     callback_transport: httpx.AsyncBaseTransport | None = None,
     command_runner: CommandRunner | None = None,
+    enqueue: Callable[[str], None] | None = None,
     **overrides: Any,
 ) -> Iterator[TestClient]:
     transport = callback_transport or httpx.MockTransport(recorder.handler)
-    app = create_app(make_settings(tmp_path, **overrides), transport, command_runner)
+    app = create_app(make_settings(tmp_path, **overrides), transport, command_runner, enqueue)
     with TestClient(app) as test_client:
         yield test_client
 
@@ -322,13 +324,38 @@ def has_ffmpeg() -> bool:
     return shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
 
 
+TEST_REDIS_URL = os.environ.get("SINORA_AI_TEST_REDIS_URL", "redis://127.0.0.1:6390/15")
+
+
+def has_redis() -> bool:
+    try:
+        from redis import Redis
+
+        return bool(Redis.from_url(TEST_REDIS_URL, socket_connect_timeout=0.5).ping())
+    except Exception:
+        return False
+
+
+def has_cuda() -> bool:
+    try:
+        import torch
+
+        return bool(torch.cuda.is_available())
+    except ImportError:
+        return False
+
+
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
-    if has_ffmpeg():
-        return
-    skip = pytest.mark.skip(reason="ffmpeg/ffprobe tidak ditemukan")
-    for item in items:
-        if "ffmpeg" in item.keywords:
-            item.add_marker(skip)
+    checks = {
+        "ffmpeg": (has_ffmpeg, "ffmpeg/ffprobe tidak ditemukan"),
+        "redis": (has_redis, f"Redis tidak terjangkau di {TEST_REDIS_URL}"),
+        "gpu": (has_cuda, "torch atau CUDA tidak tersedia (uv sync --extra gpu)"),
+    }
+    for marker, (probe, reason) in checks.items():
+        marked = [item for item in items if marker in item.keywords]
+        if marked and not probe():
+            for item in marked:
+                item.add_marker(pytest.mark.skip(reason=reason))
 
 
 def job_request(upload_id: str, title: str = "Rapat Koordinasi", **over: Any) -> dict[str, Any]:

@@ -154,6 +154,23 @@ class Media:
             raise MediaError("audio_decode_failed", "Durasi audio tidak dapat ditentukan.")
         return last
 
+    async def normalize_wav(self, sources: list[Path], dst: Path) -> None:
+        """Tahap normalize (R5.1): WAV PCM 16-bit 16 kHz mono dengan loudnorm. Beberapa sumber
+        (kontrak 2.1 `upload_ids`) digabung berurutan lewat dekode sebelum loudnorm."""
+        argv = [self._ffmpeg, "-nostdin", "-v", "error", "-y"]
+        for src in sources:
+            argv += ["-i", str(src)]
+        if len(sources) == 1:
+            argv += ["-map", "0:a:0", "-af", "loudnorm"]
+        else:
+            streams = "".join(f"[{i}:a:0]" for i in range(len(sources)))
+            graph = f"{streams}concat=n={len(sources)}:v=0:a=1,loudnorm[a]"
+            argv += ["-filter_complex", graph, "-map", "[a]"]
+        argv += ["-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", "-f", "wav", str(dst)]
+        result = await self._run(self._transcode_sem, argv, self._transcode_timeout, "internal")
+        if result.returncode != 0 or not dst.exists() or dst.stat().st_size == 0:
+            raise MediaError("audio_decode_failed", "Normalisasi audio gagal.")
+
     async def concat_mp3(self, sources: list[Path], dst: Path) -> None:
         """Gabungkan beberapa berkas audio berurutan lewat dekode (filter concat, bukan sambung
         byte) menjadi MP3 64 kbps mono. Dipakai pemutar job multi-unggahan (kontrak 2.1)."""
