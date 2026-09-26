@@ -1,18 +1,40 @@
-# SINORA · Docker Compose (KNF-26, panduan B6.1 dan C5.1)
+# SINORA · Docker Compose untuk pengembangan dan uji (KNF-26, B6.1, C5.1, ADR-003)
 #
-# Persiapan sekali:   bash infra/scripts/gen-secrets.sh
-# Pengembangan:       docker compose -f infra/docker-compose.yml --profile dev up -d
-# Dengan mock AI:     docker compose -f infra/docker-compose.yml --profile dev --profile ai-mock up -d
+# Persiapan sekali:     bash infra/scripts/gen-secrets.sh
+# Pengembangan:         docker compose -f infra/docker-compose.yml --profile dev up -d
+# Uji mirip hosting:    docker compose -f infra/docker-compose.yml --profile shared-hosting-like up -d --build
 #
 # Variabel dibaca dari infra/.env (dibuat gen-secrets.sh dari infra/env/.env.example).
-# Profil full (web, worker, ollama, backup) ditambahkan di M1.
+# Web dan AI tidak berbagi volume (kontrak 2.0): audio hanya ada di sisi AI.
+# Layanan AI asli di mesin GPU: infra/docker-compose.gpu.yml.
 
 name: ${COMPOSE_PROJECT_NAME:-sinora}
+
+x-web-env: &web-env
+  APP_NAME: ${APP_NAME:-SINORA}
+  APP_ENV: ${APP_ENV:-local}
+  APP_KEY: ${APP_KEY:?APP_KEY kosong, jalankan infra/scripts/gen-secrets.sh}
+  APP_URL: ${APP_URL:-http://localhost:8000}
+  DB_CONNECTION: mysql
+  DB_HOST: mysql
+  DB_PORT: "3306"
+  DB_DATABASE: ${DB_DATABASE:-sinora}
+  DB_USERNAME: ${DB_USERNAME:-sinora}
+  DB_PASSWORD: ${DB_PASSWORD}
+  QUEUE_CONNECTION: database
+  CACHE_STORE: database
+  SESSION_DRIVER: database
+  SESSION_LIFETIME: ${SESSION_LIFETIME:-30}
+  # Server web memanggil AI lewat jaringan compose; peramban lewat AI_PUBLIC_URL.
+  AI_SERVICE_URL: http://ai-mock:8100
+  AI_PUBLIC_URL: ${AI_PUBLIC_URL:-http://localhost:8100}
+  AI_CALLBACK_URL: http://web/api/internal/ai/callback
+  AI_SHARED_SECRET: ${AI_SHARED_SECRET}
 
 services:
   mysql:
     image: mysql:8.4
-    profiles: [dev]
+    profiles: [dev, shared-hosting-like]
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: ${DB_DATABASE:-sinora}
@@ -21,10 +43,9 @@ services:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD kosong, jalankan infra/scripts/gen-secrets.sh}
       TZ: Asia/Makassar
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
-    # Dev: web berjalan native di laptop, jadi port dibuka hanya ke localhost.
+    # Web native di laptop memakai port ini; hanya dibuka ke localhost.
     ports: ["127.0.0.1:${DB_FORWARD_PORT:-3306}:3306"]
     volumes: [mysql_data:/var/lib/mysql]
-    networks: [sinora]
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 10s
@@ -32,44 +53,80 @@ services:
       retries: 10
       start_period: 30s
 
-  redis:
-    image: redis:7-alpine
-    profiles: [dev]
-    restart: unless-stopped
-    ports: ["127.0.0.1:${REDIS_FORWARD_PORT:-6379}:6379"]
-    networks: [sinora]
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 3s
-      retries: 5
-
-  # Mock layanan AI (R5.12). Sementara di profil terpisah karena
-  # services/ai/Dockerfile milik B belum ada; pindahkan ke profil dev setelah tersedia.
-  ai-mock:
+  # Mock layanan AI kontrak 2.0 (R5.12): uploads, jobs, playback, live, JWT, CORS. Tanpa GPU.
+  # Peramban memanggilnya langsung, jadi port dibuka ke host.
+  ai-mock: &ai-mock
     build:
       context: ../services/ai
-    profiles: [ai-mock]
+      target: mock
+    profiles: [dev, shared-hosting-like]
     restart: unless-stopped
-    environment:
+    environment: &ai-mock-env
       SINORA_AI_MODE: mock
-      SINORA_DATA_DIR: /data
+      SINORA_AI_JOBS_BACKEND: mock
+      SINORA_AI_MOCK_STAGE_SECONDS: ${SINORA_AI_MOCK_STAGE_SECONDS:-3}
       AI_SHARED_SECRET: ${AI_SHARED_SECRET:?AI_SHARED_SECRET kosong, jalankan infra/scripts/gen-secrets.sh}
-      REDIS_HOST: redis
+      APP_URL: ${APP_URL:-http://localhost:8000}
+      SINORA_AI_DATA_DIR: /var/lib/sinora-ai
+      SINORA_AI_CONTRACTS_DIR: /contracts
     ports: ["127.0.0.1:${AI_FORWARD_PORT:-8100}:8100"]
     volumes:
-      - sinora_data:/data
-      # Fixture kontrak untuk hasil mock (baca saja).
+      - ai_data:/var/lib/sinora-ai
       - ../contracts:/contracts:ro
-    # Agar callback bisa mencapai web yang berjalan native di host (Linux perlu baris ini).
+    # Callback ke web yang berjalan native di host (baris ini diperlukan di Linux).
     extra_hosts: ["host.docker.internal:host-gateway"]
-    networks: [sinora]
+
+  # Unggahan asli dengan ffmpeg (ffprobe + MP3 pemutar), job masih mock; tanpa GPU.
+  # Pengganti ai-mock, jangan dinyalakan bersamaan dengan profil dev (sama-sama port 8100):
+  #   docker compose -f infra/docker-compose.yml --profile ai-real up -d --build mysql ai-real
+  ai-real:
+    <<: *ai-mock
+    build:
+      context: ../services/ai
+      target: real-cpu
+    profiles: [ai-real]
+    environment:
+      <<: *ai-mock-env
+      SINORA_AI_MODE: real
+    volumes:
+      - ai_real_data:/var/lib/sinora-ai
+      - ../contracts:/contracts:ro
+
+  # Web seperti di shared hosting (ADR-003): PHP + MySQL saja, tanpa Redis, Node,
+  # Chromium, ffmpeg, dan tanpa worker antrean yang terus hidup. Kode dari apps/web
+  # (vendor dan public/build harus sudah dibangun sebelumnya).
+  web:
+    build:
+      context: docker
+      dockerfile: shared-hosting.Dockerfile
+    profiles: [shared-hosting-like]
+    restart: unless-stopped
+    environment: *web-env
+    ports: ["127.0.0.1:${WEB_FORWARD_PORT:-8000}:80"]
+    volumes:
+      - ../apps/web:/var/www/html
+      - web_storage:/var/www/html/storage/app/private
     depends_on:
-      redis: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+
+  # Pengganti cron shared hosting: schedule:run tiap menit (scheduler menjalankan
+  # queue:work --stop-when-empty).
+  cron:
+    build:
+      context: docker
+      dockerfile: shared-hosting.Dockerfile
+    profiles: [shared-hosting-like]
+    restart: unless-stopped
+    environment: *web-env
+    command: ["sh", "/usr/local/bin/sinora-cron"]
+    volumes:
+      - ../apps/web:/var/www/html
+      - web_storage:/var/www/html/storage/app/private
+    depends_on:
+      mysql: { condition: service_healthy }
 
 volumes:
   mysql_data:
-  sinora_data:
-
-networks:
-  sinora:
+  ai_data:
+  ai_real_data:
+  web_storage:

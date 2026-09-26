@@ -4,7 +4,7 @@ on:
     paths: ["services/ai/**", "contracts/**", ".github/workflows/ci-ai.yml"]
   push:
     branches: [main]
-    paths: ["services/ai/**"]
+    paths: ["services/ai/**", "contracts/**"]
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -25,9 +25,15 @@ jobs:
           fi
       - uses: astral-sh/setup-uv@v5
         if: steps.check.outputs.ada == 'true'
-      - run: uv sync --frozen || uv sync
+      # Tes @pytest.mark.ffmpeg (unggahan asli, MP3 pemutar) dilewati diam-diam tanpa ffmpeg.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+        if: steps.check.outputs.ada == 'true'
+      # --frozen tanpa fallback: uv.lock yang basi harus menggagalkan CI.
+      - run: uv sync --frozen
         if: steps.check.outputs.ada == 'true'
       - run: uv run ruff check .
+        if: steps.check.outputs.ada == 'true'
+      - run: uv run ruff format --check .
         if: steps.check.outputs.ada == 'true'
       - run: uv run mypy sinora_ai
         if: steps.check.outputs.ada == 'true'

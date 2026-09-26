@@ -1,17 +1,19 @@
 name: ci-infra
 on:
   pull_request:
-    paths: ["infra/**", ".githooks/**", ".github/workflows/ci-infra.yml"]
+    paths: ["infra/**", ".githooks/**", "services/ai/Dockerfile", ".github/workflows/ci-infra.yml"]
   push:
     branches: [main]
     paths: ["infra/**", ".githooks/**"]
 jobs:
   validate:
     runs-on: ubuntu-latest
+    env:
+      DC: docker compose -f infra/docker-compose.yml
     steps:
       - uses: actions/checkout@v4
       - name: Shellcheck skrip
-        run: shellcheck infra/scripts/*.sh .githooks/commit-msg
+        run: shellcheck infra/scripts/*.sh infra/docker/shared-hosting/*.sh .githooks/commit-msg
       - name: gen-secrets mengisi rahasia dan tidak menimpa saat diulang
         run: |
           bash infra/scripts/gen-secrets.sh
@@ -21,12 +23,31 @@ jobs:
           cp infra/.env /tmp/env-pertama
           bash infra/scripts/gen-secrets.sh
           cmp infra/.env /tmp/env-pertama
-      - name: Validasi compose
-        run: docker compose -f infra/docker-compose.yml --profile dev --profile ai-mock config -q
-      - name: Layanan dev sehat
+      - name: .env.example sesuai kontrak 2.0
         run: |
-          docker compose -f infra/docker-compose.yml --profile dev up -d --wait --wait-timeout 180
-          docker compose -f infra/docker-compose.yml --profile dev ps
+          if grep -nE '^(SINORA_DATA_DIR|AI_PUBLIC_WS_URL|REDIS_HOST)=' infra/env/.env.example; then exit 1; fi
+          grep -q '^QUEUE_CONNECTION=database$' infra/env/.env.example
+          grep -q '^AI_PUBLIC_URL=' infra/env/.env.example
+      - name: Validasi compose
+        run: |
+          $DC --profile dev config -q
+          $DC --profile shared-hosting-like config -q
+          $DC --profile ai-real config -q
+          docker compose -f infra/docker-compose.gpu.yml --profile worker config -q
+          # Tidak ada volume bersama web-AI dan tidak ada Redis untuk web.
+          if $DC --profile dev --profile shared-hosting-like config | grep -E 'redis|/data([^a-z]|$)'; then exit 1; fi
+      - name: Profil dev sehat dan mock AI menjawab
+        run: |
+          $DC --profile dev up -d --build --wait --wait-timeout 240
+          curl -fsS http://127.0.0.1:8100/v1/health | tee /dev/stderr | grep -q '"mode":"mock"'
+      - name: Image shared-hosting tanpa redis/pcntl, batas unggah 8M
+        run: |
+          docker build -q -t sinora-web-sh -f infra/docker/shared-hosting.Dockerfile infra/docker
+          docker run --rm sinora-web-sh php -m > /tmp/php-m
+          grep -qi '^pdo_mysql$' /tmp/php-m && grep -qi '^gd$' /tmp/php-m && grep -qi '^dom$' /tmp/php-m
+          if grep -qiE '^(redis|pcntl)$' /tmp/php-m; then exit 1; fi
+          docker run --rm sinora-web-sh php -r 'exit(ini_get("upload_max_filesize") === "8M" ? 0 : 1);'
+          if docker run --rm sinora-web-sh sh -c 'command -v node || command -v ffmpeg || command -v chromium'; then exit 1; fi
       - name: Bersihkan
         if: always()
-        run: docker compose -f infra/docker-compose.yml --profile dev down -v
+        run: $DC --profile dev down -v

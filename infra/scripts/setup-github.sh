@@ -15,7 +15,7 @@ label "contract-change" "F59E0B" "Perubahan contracts/ (wajib disetujui A dan B)
 label "mitra" "8B5CF6" "Terkait masukan atau kebutuhan mitra"
 label "gpu-schedule" "64748B" "Jadwal pemakaian PC RTX 3060"
 label "blocked" "000000" "Menunggu pekerjaan peran lain"
-for i in $(seq -w 1 23); do label "kf:KF-$i" "E2E8F0" "Kebutuhan fungsional KF-$i"; done
+for i in $(seq -w 1 24); do label "kf:KF-$i" "E2E8F0" "Kebutuhan fungsional KF-$i"; done
 
 milestone() {
   gh api "repos/$REPO/milestones" -f title="$1" -f due_on="$2T23:59:59Z" -f description="$3" >/dev/null \
