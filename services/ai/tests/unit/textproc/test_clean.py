@@ -4,7 +4,13 @@ import pytest
 
 from sinora_ai.textproc.clean import CleanConfig, clean_rules, clean_text
 from sinora_ai.textproc.glossary import GlossaryEntry
-from sinora_ai.textproc.makassar import INTERJECTIONS, PARTICLE_MEANINGS, PARTICLES
+from sinora_ai.textproc.makassar import (
+    CLITICS,
+    INTERJECTIONS,
+    KEPT_PARTICLES,
+    PARTICLE_MEANINGS,
+    PARTICLES,
+)
 
 
 def c(text: str, config: CleanConfig | None = None) -> str:
@@ -77,9 +83,9 @@ def test_pengisi_di_antara_pengulangan() -> None:
         "pi",
         "ki",
         "toh",
-        "di",
         "di'",
         "ki'",
+        "mami",
         "pale",
         "ple",
         "jki",
@@ -95,13 +101,15 @@ def test_partikel_akhir_klausa_dibuang(particle: str) -> None:
 
 
 def test_beberapa_partikel_beruntun_di_akhir() -> None:
-    assert c("anggaranta seratus juta ji di") == "anggaranta seratus juta"
+    assert c("anggaranta seratus juta ji di'") == "anggaranta seratus juta"
     assert c("iya mi toh?") == "iya?"
 
 
 def test_kata_depan_di_tidak_dibuang() -> None:
     assert c("rapat di kantor Brida") == "rapat di kantor Brida"
-    assert c("duduk di kursi di.") == "duduk di kursi."
+    # "di" tanpa apostrof tidak pernah dianggap partikel, juga di akhir klausa.
+    assert c("duduk di kursi di.") == "duduk di kursi di."
+    assert c("duduk di kursi di'.") == "duduk di kursi."
 
 
 def test_partikel_di_tengah_klausa_tidak_dibuang() -> None:
@@ -176,8 +184,15 @@ def test_clean_text_tanpa_glosarium() -> None:
 
 
 def test_leksikon_konsisten() -> None:
-    assert frozenset(PARTICLE_MEANINGS) == PARTICLES
+    assert frozenset(PARTICLE_MEANINGS) == PARTICLES | KEPT_PARTICLES
+    assert not PARTICLES & KEPT_PARTICLES
     assert not PARTICLES & INTERJECTIONS
     assert "sallang" not in PARTICLES | INTERJECTIONS
-    for p in ("ji", "mi", "pi", "ki", "ta", "ko", "mo", "pale", "jki", "meki", "mako", "tongji"):
+    for p in ("ji", "mi", "pi", "ki", "mo", "toh", "pale", "ple", "jki", "meki", "mako", "tongji"):
         assert p in PARTICLES
+    assert "mami" in PARTICLES
+    assert "di'" in PARTICLES
+    assert "di" not in PARTICLES
+    for p in ("ka", "ko", "ta", "kah"):
+        assert p in KEPT_PARTICLES
+    assert {p.rstrip("'") for p in PARTICLE_MEANINGS} == CLITICS
