@@ -11,6 +11,7 @@ dipanggil dari mana pun.
 | `turns.py` | `build_chunks` | `transcribe` (`chunks.py`), sebelum gerbang VAD dan ASR | R5.3, ADR-002 |
 | `clean.py` | `clean_rules`, `clean_text` | `clean` | R5.4 |
 | `makassar.py` | leksikon logat Makassar | `clean`, `glossary`, `facts` | R5.4 |
+| `speakers.py` | `speaker_labels`, `speaker_summaries`, `renumber_segments` | `diarize`, `transcribe` | R5.2, R5.3 |
 | `glossary.py` | `correct_terms` | `clean` | R5.4 |
 | `facts.py` | `extract_facts`, `find_new_facts` | `compose` (cek fakta baru), `clean` opsional LLM | R5.7, R5.4 |
 | `evidence.py` | `check_evidence`, `validate_block` | `validate` | R5.8 |
@@ -38,6 +39,17 @@ pendek → padding.
 Giliran bertumpuk antarpembicara tetap menjadi potongan masing-masing; tumpang tindih asli tidak
 membatasi padding. Audio sangat pendek (semua giliran < `min_duration_ms`) menghasilkan
 `chunks == ()`, dan pemanggil bertanggung jawab memberi peringatan.
+
+## `speakers`: label, waktu bicara, sampel, nomor segmen
+
+- `speaker_labels(turns, prefix="SPK_")`: label mentah pyannote → `SPK_1..n` menurut kemunculan
+  pertama; `relabel_turns` menerapkannya.
+- `speaker_summaries(turns, config=None)`: per pembicara `talk_time_ms` (gabungan interval, tumpang
+  tindih pembicara yang sama tidak dihitung ganda) dan `sample`: wilayah terpanjang tanpa tumpang
+  tindih dengan pembicara lain bila ≥ `min_ms` (3000), dipotong ke tengah paling lama `max_ms`
+  (5000). Bila tidak ada, wilayah bicara terpanjang dengan `sample_exclusive=False`.
+- `renumber_segments(segments)`: urutkan menurut waktu, beri `id` 1..N, dan kembalikan peta id
+  lama → baru untuk memperbarui `evidence[].segment_id` (misalnya setelah segmen dipecah).
 
 ## `clean.clean_rules(text, config=None)` dan `clean.clean_text(text_raw, glossary=(), ...)`
 
