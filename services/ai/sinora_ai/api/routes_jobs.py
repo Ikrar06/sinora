@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Any
 from urllib.parse import urlparse
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from sinora_ai.api.auth import require_secret, settings_dep
 from sinora_ai.api.deps import jobs_dep, uploads_dep
@@ -47,13 +47,16 @@ def job_status(job_id: str, runner: MockJobRunner = Depends(jobs_dep)) -> AiJobS
 @router.get("/{job_id}/result")
 def job_result(
     job_id: str,
+    request: Request,
     runner: MockJobRunner = Depends(jobs_dep),
     settings: Settings = Depends(settings_dep),
 ) -> dict[str, Any]:
     job = runner.get(job_id)
     if job.status != "succeeded":
         raise ApiError(409, "job_not_finished", "Pekerjaan belum selesai atau gagal.")
-    return fixtures.ai_result(settings.contracts_dir, job.job_id, job.meeting_id)
+    result = fixtures.ai_result(settings.contracts_dir, job.job_id, job.meeting_id)
+    result["warnings"] = [*result["warnings"], *request.app.state.result_warnings]
+    return result
 
 
 @router.post("/{job_id}/retry", status_code=202, response_model=AiJobStatus)

@@ -2,10 +2,18 @@
 
 Jalankan: `uv run uvicorn sinora_ai.api.main:app --port 8100`. Objek `app` dibuat saat pertama kali
 diakses sehingga modul ini dapat diimpor tanpa variabel lingkungan (tes memakai `create_app`).
+
+Mode:
+- `SINORA_AI_MODE=mock`: unggahan tanpa ffmpeg (durasi dari header WAV, playback berkas asli).
+- `SINORA_AI_MODE=real`: unggahan dengan ffprobe dan konversi MP3 64 kbps (butuh ffmpeg).
+- `SINORA_AI_JOBS_BACKEND=mock` (default): job dan live dari fixture/naskah; `pipeline` menyusul.
 """
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
+import shutil
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
@@ -21,16 +29,55 @@ from sinora_ai.config import Settings, get_settings
 from sinora_ai.errors import install_handlers
 from sinora_ai.mock.jobs import MockJobRunner
 from sinora_ai.schemas import Health
+from sinora_ai.uploads.cleanup import cleanup_loop
+from sinora_ai.uploads.media import CommandRunner, Media, SubprocessRunner
+from sinora_ai.uploads.processor import AudioProcessor, FfmpegProcessor, MockProcessor
 from sinora_ai.uploads.store import UploadStore
+
+SAMPLE_RESULT_WARNING = "Hasil contoh: pipeline asli belum tersedia"
+
+
+def _check_binaries(cfg: Settings) -> None:
+    missing = [b for b in (cfg.ffmpeg_bin, cfg.ffprobe_bin) if shutil.which(b) is None]
+    if missing:
+        raise RuntimeError(
+            f"SINORA_AI_MODE=real butuh {', '.join(missing)} di PATH "
+            "(atur SINORA_AI_FFMPEG_BIN/SINORA_AI_FFPROBE_BIN atau pakai mode mock)."
+        )
+
+
+def _make_processor(
+    cfg: Settings, store: UploadStore, runner: CommandRunner | None
+) -> AudioProcessor:
+    if cfg.mode == "mock":
+        return MockProcessor(store)
+    if runner is None:
+        _check_binaries(cfg)
+        runner = SubprocessRunner()
+    media = Media(
+        runner,
+        ffmpeg=cfg.ffmpeg_bin,
+        ffprobe=cfg.ffprobe_bin,
+        probe_concurrency=cfg.probe_concurrency,
+        transcode_concurrency=cfg.transcode_concurrency,
+        probe_timeout=cfg.probe_timeout_seconds,
+        transcode_timeout=cfg.transcode_timeout_seconds,
+    )
+    return FfmpegProcessor(store, media)
 
 
 def create_app(
     settings: Settings | None = None,
     callback_transport: httpx.AsyncBaseTransport | None = None,
+    command_runner: CommandRunner | None = None,
 ) -> FastAPI:
     cfg = settings or get_settings()
-    if cfg.mode != "mock":
-        raise RuntimeError("SINORA_AI_MODE=real belum tersedia (menyusul di M1). Pakai mock.")
+    if cfg.jobs_backend != "mock":
+        raise RuntimeError(
+            "SINORA_AI_JOBS_BACKEND=pipeline belum tersedia (menyusul di B-M1-02). Pakai mock."
+        )
+    store = UploadStore(cfg.data_dir)
+    processor = _make_processor(cfg, store, command_runner)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -41,21 +88,38 @@ def create_app(
             transport=callback_transport,
         )
         app.state.jobs = MockJobRunner(sender, cfg.mock_stage_seconds)
+        processor.resume()
+        cleaner = asyncio.create_task(
+            cleanup_loop(store, cfg.upload_stale_hours * 3600, cfg.cleanup_interval_seconds)
+        )
         try:
             yield
         finally:
+            cleaner.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await cleaner
+            await processor.aclose()
             await app.state.jobs.aclose()
             await sender.aclose()
 
     app = FastAPI(title="SINORA AI Service", version=__version__, lifespan=lifespan)
     app.state.settings = cfg
-    app.state.uploads = UploadStore(cfg.data_dir)
+    app.state.uploads = store
+    app.state.processor = processor
+    # Job mock di mode real: hasil fixture tidak sesuai audio yang diunggah.
+    app.state.result_warnings = [SAMPLE_RESULT_WARNING] if cfg.mode == "real" else []
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[cfg.allowed_origin],
         allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type", "Range"],
-        expose_headers=["Content-Range", "Accept-Ranges", "Content-Length"],
+        allow_headers=["Authorization", "Content-Type", "Range", "If-Range", "If-None-Match"],
+        expose_headers=[
+            "Content-Range",
+            "Accept-Ranges",
+            "Content-Length",
+            "ETag",
+            "Last-Modified",
+        ],
     )
     install_handlers(app)
 
