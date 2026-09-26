@@ -16,9 +16,9 @@ from sinora_ai.schemas import UploadCreateRequest
 from sinora_ai.uploads.cleanup import purge_stale
 from sinora_ai.uploads.store import UploadStore
 from tests.conftest import (
+    API_HEADERS,
     FAKE_MP3,
     MEETING,
-    SECRET_HEADERS,
     CallbackRecorder,
     FakeMedia,
     app_client,
@@ -163,7 +163,7 @@ def test_konversi_gagal_tidak_mematikan_layanan(tmp_path: Path, fake: FakeMedia)
         validate_error(r, 409, "playback_not_ready")
         assert "gagal" in r.json()["error"]["message"]
         # Unggahan tetap bisa diproses, dan layanan tetap melayani.
-        job = client.post("/v1/jobs", json=job_request(upload_id), headers=SECRET_HEADERS)
+        job = client.post("/v1/jobs", json=job_request(upload_id), headers=API_HEADERS)
         assert job.status_code == 202
         assert client.get("/v1/health").status_code == 200
     assert not list((tmp_path / "data" / "uploads" / upload_id).glob("*.mp3"))
@@ -178,7 +178,7 @@ def test_status_bertahan_setelah_restart(tmp_path: Path) -> None:
         complete(client, ready, 1)
         deleted = upload_parts(client, wav_bytes(), parts=1)
         complete(client, deleted, 1)
-        client.delete(f"/v1/uploads/{deleted}", headers=SECRET_HEADERS)
+        client.delete(f"/v1/uploads/{deleted}", headers=API_HEADERS)
         first.probe_rc = 1
         failed = upload_parts(client, wav_bytes(), parts=1)
         complete(client, failed, 1)
@@ -204,7 +204,7 @@ def test_hapus_saat_konversi(tmp_path: Path) -> None:
     with _real(tmp_path, FakeMedia(gate=gate)) as client:
         upload_id = upload_parts(client, wav_bytes(), parts=1)
         complete(client, upload_id, 1)
-        assert client.delete(f"/v1/uploads/{upload_id}", headers=SECRET_HEADERS).status_code == 204
+        assert client.delete(f"/v1/uploads/{upload_id}", headers=API_HEADERS).status_code == 204
         gate.set()
         time.sleep(0.2)
         status = upload_status(client, upload_id)
@@ -222,9 +222,9 @@ def test_delete_menghapus_semua_berkas(tmp_path: Path) -> None:
         folder = tmp_path / "data" / "uploads" / upload_id
         assert (folder / "playback.mp3").exists()
         assert (folder / "original.bin").exists()
-        assert client.delete(f"/v1/uploads/{upload_id}", headers=SECRET_HEADERS).status_code == 204
+        assert client.delete(f"/v1/uploads/{upload_id}", headers=API_HEADERS).status_code == 204
         assert sorted(p.name for p in folder.iterdir()) == ["meta.json"]
-        validate_error(client.get(playback_url(upload_id)), 409, "playback_not_ready")
+        validate_error(client.get(playback_url(upload_id)), 409, "upload_deleted")
 
 
 def test_pembersihan_unggahan_basi(tmp_path: Path) -> None:
@@ -293,7 +293,7 @@ def test_upload_id_tidak_valid(client: TestClient, bad: str) -> None:
         client.get(f"/v1/uploads/{bad}", headers=bearer(make_token())), 404, "upload_not_found"
     )
     validate_error(
-        client.delete(f"/v1/uploads/{bad}", headers=SECRET_HEADERS), 404, "upload_not_found"
+        client.delete(f"/v1/uploads/{bad}", headers=API_HEADERS), 404, "upload_not_found"
     )
 
 
@@ -332,16 +332,16 @@ def test_hasil_job_mode_real_diberi_peringatan(tmp_path: Path) -> None:
     with _real(tmp_path, FakeMedia(), mock_stage_seconds=0) as client:
         upload_id = upload_parts(client, wav_bytes(), parts=1)
         complete(client, upload_id, 1)
-        job_id = client.post(
-            "/v1/jobs", json=job_request(upload_id), headers=SECRET_HEADERS
-        ).json()["job_id"]
+        job_id = client.post("/v1/jobs", json=job_request(upload_id), headers=API_HEADERS).json()[
+            "job_id"
+        ]
         wait_for(
             lambda: (
-                client.get(f"/v1/jobs/{job_id}", headers=SECRET_HEADERS).json()["status"]
+                client.get(f"/v1/jobs/{job_id}", headers=API_HEADERS).json()["status"]
                 == "succeeded"
             )
         )
-        result = client.get(f"/v1/jobs/{job_id}/result", headers=SECRET_HEADERS).json()
+        result = client.get(f"/v1/jobs/{job_id}/result", headers=API_HEADERS).json()
         validate_contract(result, "ai_result.schema.json")
         assert SAMPLE_RESULT_WARNING in result["warnings"]
         assert client.get("/v1/health").json()["mode"] == "real"
@@ -350,13 +350,13 @@ def test_hasil_job_mode_real_diberi_peringatan(tmp_path: Path) -> None:
 def test_hasil_job_mode_mock_tanpa_peringatan(client: TestClient) -> None:
     upload_id = upload_parts(client, wav_bytes(), parts=1)
     complete(client, upload_id, 1)
-    job_id = client.post("/v1/jobs", json=job_request(upload_id), headers=SECRET_HEADERS).json()[
+    job_id = client.post("/v1/jobs", json=job_request(upload_id), headers=API_HEADERS).json()[
         "job_id"
     ]
     wait_for(
         lambda: (
-            client.get(f"/v1/jobs/{job_id}", headers=SECRET_HEADERS).json()["status"] == "succeeded"
+            client.get(f"/v1/jobs/{job_id}", headers=API_HEADERS).json()["status"] == "succeeded"
         )
     )
-    result = client.get(f"/v1/jobs/{job_id}/result", headers=SECRET_HEADERS).json()
+    result = client.get(f"/v1/jobs/{job_id}/result", headers=API_HEADERS).json()
     assert SAMPLE_RESULT_WARNING not in result["warnings"]

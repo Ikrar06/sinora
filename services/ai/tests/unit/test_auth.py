@@ -6,9 +6,9 @@ from fastapi.testclient import TestClient
 from sinora_ai.api.auth import decode_token
 from sinora_ai.errors import ApiError
 from tests.conftest import (
+    JWT_SECRET,
     MEETING,
     OTHER_MEETING,
-    SECRET,
     bearer,
     make_token,
     upload_ready,
@@ -17,7 +17,7 @@ from tests.conftest import (
 
 
 def test_token_valid() -> None:
-    claims = decode_token(make_token(scope="live"), SECRET)
+    claims = decode_token(make_token(scope="live"), JWT_SECRET)
     assert claims.sub == MEETING
     assert claims.scope == "live"
 
@@ -36,13 +36,13 @@ def test_token_valid() -> None:
 )
 def test_token_ditolak(token: str, code: str) -> None:
     with pytest.raises(ApiError) as exc:
-        decode_token(token, SECRET)
+        decode_token(token, JWT_SECRET)
     assert exc.value.status == 401
     assert exc.value.code == code
 
 
 def test_token_tanpa_iat_dalam_batas() -> None:
-    assert decode_token(make_token(ttl=600, include_iat=False), SECRET).exp > time.time()
+    assert decode_token(make_token(ttl=600, include_iat=False), JWT_SECRET).exp > time.time()
 
 
 def test_http_token_kedaluwarsa_401(client: TestClient) -> None:
