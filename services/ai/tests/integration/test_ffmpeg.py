@@ -158,3 +158,32 @@ def test_pemutar_job_gabungan_dua_unggahan(real: TestClient, tmp_path: Path) -> 
     assert info["streams"][0]["codec_name"] == "mp3"
     assert info["streams"][0]["channels"] == 1
     assert abs(float(info["format"]["duration"]) * 1000 - 2 * SAMPLE_MS) <= 400
+
+
+def test_cli_run_penuh_dan_bertahap(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """R7: `sinora-ai run` dengan orchestrator yang sama; --stages lalu lanjut dari checkpoint."""
+    from sinora_ai import cli
+    from tests.conftest import job_request
+
+    monkeypatch.setenv("SINORA_AI_CONTRACTS_DIR", str(CONTRACTS))
+    monkeypatch.setenv("SINORA_AI_MODE", "real")
+    body = job_request("upl_x")
+    meta = tmp_path / "meta.json"
+    meta.write_text(json.dumps({k: body[k] for k in ("meeting", "glossary", "options")}))
+    out = tmp_path / "hasil.json"
+    base = ["run", "--audio", str(SAMPLE), "--meta", str(meta), "--out", str(out)]
+    assert cli.main([*base, "--stages", "normalize,diarize"]) == 0
+    partial = json.loads(out.read_text())
+    assert partial["speakers"][0]["label"] == "SPK_1"
+    work = next((tmp_path / "hasil.json.work" / "jobs").iterdir())
+    wav = _ffprobe(work / "normalized.wav")
+    assert wav["streams"][0]["sample_rate"] == "16000"
+    assert wav["streams"][0]["channels"] == 1
+    assert wav["streams"][0]["codec_name"] == "pcm_s16le"
+    normalize_mtime = (work / "stage_normalize.json").stat().st_mtime_ns
+
+    assert cli.main(base) == 0
+    result = json.loads(out.read_text())
+    validate_contract(result, "ai_result.schema.json")
+    assert abs(result["audio"]["duration_ms"] - SAMPLE_MS) <= 50
+    assert (work / "stage_normalize.json").stat().st_mtime_ns == normalize_mtime

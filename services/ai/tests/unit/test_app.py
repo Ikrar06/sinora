@@ -37,9 +37,19 @@ def test_cors_hanya_app_url(client: TestClient) -> None:
     assert "Content-Range" in simple.headers["access-control-expose-headers"]
 
 
-def test_backend_pipeline_belum_tersedia(tmp_path: Path) -> None:
-    with pytest.raises(RuntimeError, match="SINORA_AI_JOBS_BACKEND=pipeline belum tersedia"):
-        create_app(make_settings(tmp_path, jobs_backend="pipeline"))
+def test_backend_pipeline_wajib_mode_real(tmp_path: Path) -> None:
+    with pytest.raises(RuntimeError, match="wajib SINORA_AI_MODE=real"):
+        create_app(make_settings(tmp_path, jobs_backend="pipeline", redis_url="redis://x:1/0"))
+
+
+def test_backend_pipeline_wajib_redis_url_tanpa_default(tmp_path: Path) -> None:
+    with pytest.raises(RuntimeError, match="butuh REDIS_URL"):
+        create_app(make_settings(tmp_path, jobs_backend="pipeline", mode="real"))
+
+
+def test_kontrak_tidak_ada_menolak_start(tmp_path: Path) -> None:
+    with pytest.raises(RuntimeError, match="Berkas kontrak tidak ditemukan"):
+        create_app(make_settings(tmp_path, contracts_dir=tmp_path / "tidak-ada"))
 
 
 def test_mode_real_butuh_ffmpeg(tmp_path: Path) -> None:
