@@ -37,3 +37,7 @@ yarn-error.log
 /boost.json
 /opencode.json
 /opencode.jsonc
+
+# Pola root `models/` (berkas model AI) ikut menyaring app/Models di Git
+# yang tidak peka huruf besar-kecil (Windows/macOS). Masukkan kembali.
+!/app/Models/
