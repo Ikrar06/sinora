@@ -38,6 +38,12 @@ from sinora_ai.textproc.glossary import (
     GlossaryResult,
     correct_terms,
 )
+from sinora_ai.textproc.hallucination import (
+    HallucinationConfig,
+    Verdict,
+    assess_chunk,
+    compression_ratio,
+)
 from sinora_ai.textproc.makassar import (
     ADDRESS_TERMS,
     FILLERS,
@@ -138,6 +144,7 @@ __all__ = [
     "GlossaryEntry",
     "GlossaryResult",
     "GuardedFields",
+    "HallucinationConfig",
     "LengthConfig",
     "MergeResult",
     "Paragraph",
@@ -154,11 +161,13 @@ __all__ = [
     "TopicSpan",
     "TranscriptSegment",
     "Turn",
+    "Verdict",
     "Window",
     "WindowConfig",
     "agenda_assignments",
     "agenda_boundaries",
     "assemble_narrative",
+    "assess_chunk",
     "assign_topics",
     "build_chunks",
     "build_windows",
@@ -168,6 +177,7 @@ __all__ = [
     "clean_rules",
     "clean_text",
     "clip_quote",
+    "compression_ratio",
     "correct_terms",
     "cosine",
     "dedup_items",
