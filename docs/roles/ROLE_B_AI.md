@@ -543,9 +543,9 @@ sinora/
 - **Rahasia:** `.env`, token Hugging Face, kunci, audio, dan model **tidak pernah** masuk Git.
 - **Review:** PR di-review dalam 24 jam. Jika pemilik path berhalangan, reviewer cadangan boleh menyetujui untuk file non-kontrak.
 
-### B6. Kontrak antarkomponen (versi 2.0)
+### B6. Kontrak antarkomponen (versi 2.1)
 
-Sumber kebenaran: folder `contracts/` (versi 2.0.0, lihat `contracts/CHANGELOG.md`). Bagian ini ringkasannya; jika berbeda, file di `contracts/` yang berlaku. Validasi semua fixture dengan `contracts/validate.sh`.
+Sumber kebenaran: folder `contracts/` (versi 2.1.0, lihat `contracts/CHANGELOG.md`). Bagian ini ringkasannya; jika berbeda, file di `contracts/` yang berlaku. Validasi semua fixture dengan `contracts/validate.sh`.
 
 #### B6.1 Layanan, lokasi, dan penyimpanan (tanpa volume bersama)
 
@@ -573,7 +573,9 @@ Variabel lingkungan:
 | `APP_URL` | web, AI (satu-satunya origin CORS) | `https://sinora.example.go.id` |
 | `AI_SERVICE_URL` | web (server ke AI) | `https://ai.example.go.id` |
 | `AI_PUBLIC_URL` | web (dikirim ke browser untuk unggah, playback, dan `wss://.../v1/live`) | `https://ai.example.go.id` |
-| `AI_SHARED_SECRET` | web, AI | string acak 64 karakter |
+| `AI_API_KEY` | web, AI | Bearer server web → AI; string acak 64 karakter |
+| `AI_JWT_SECRET` | web (menerbitkan), AI (memeriksa) | Kunci HS256 token browser; string acak 64 karakter |
+| `AI_CALLBACK_SECRET` | AI (menandatangani), web (memeriksa) | Kunci HMAC callback; string acak 64 karakter |
 | `AI_CALLBACK_URL` | web (dikirim ke AI) | `https://sinora.example.go.id/api/internal/ai/callback` |
 | `SINORA_AI_MODE` | AI | `real` atau `mock` |
 | `SINORA_AI_DATA_DIR` | AI saja | `/var/lib/sinora-ai` |
@@ -583,32 +585,36 @@ Variabel lingkungan:
 Spesifikasi lengkap: `contracts/openapi/ai-service.yaml`.
 
 **Autentikasi**
-- Server web → AI: `Authorization: Bearer <AI_SHARED_SECRET>`.
-- Browser → AI: JWT HS256 dengan kunci `AI_SHARED_SECRET`, klaim `{ "sub": meeting_id, "scope": "upload" | "live" | "playback", "exp": ... }` (`contracts/schemas/ai_token_claims.schema.json`). Masa berlaku **paling lama 15 menit** untuk semua scope.
+- Tiga rahasia terpisah sejak 2.1 (`AI_SHARED_SECRET` dihapus): satu rahasia yang bocor tidak membuka fungsi lain.
+- Server web → AI: `Authorization: Bearer <AI_API_KEY>`.
+- Browser → AI: JWT HS256 dengan kunci `AI_JWT_SECRET`, klaim `{ "sub": meeting_id, "scope": "upload" | "live" | "playback", "exp": ... }` (`contracts/schemas/ai_token_claims.schema.json`). Masa berlaku **paling lama 15 menit** untuk semua scope.
 - Web menerbitkan token lewat endpoint internal miliknya, `POST /meetings/{meeting}/ai-token` (sesi + CSRF, cek hak atas rapat), isi `{ "scope": "upload" }`, respons `{ "token": "...", "expires_at": "...", "ai_url": "<AI_PUBLIC_URL>" }`.
 - Token kedaluwarsa dijawab `401` dengan `error.code = "token_expired"`. Klien meminta token baru lalu mengulang permintaan terakhir. Unggahan dilanjutkan tanpa mengulang bagian yang sudah diterima.
-- Token dikirim di header `Authorization: Bearer <jwt>`, kecuali playback dan WebSocket live yang memakai `?token=<jwt>`.
+- Token dikirim di header `Authorization: Bearer <jwt>`, kecuali playback (unggahan dan job) dan WebSocket live yang memakai `?token=<jwt>`.
+- Galat token dibedakan: `401 token_expired` berarti minta token baru lalu ulangi otomatis; `401 token_invalid` (rusak, tanda tangan salah, lebih dari 15 menit, atau Bearer server salah) tidak diulang otomatis. `403 token_scope` dan `403 forbidden_meeting` untuk scope atau rapat yang salah.
 - CORS layanan AI hanya mengizinkan origin `APP_URL`.
 
 | Metode | Path | Auth | Fungsi |
 |---|---|---|---|
 | `GET` | `/v1/health` | - | `{ "status": "ok", "mode": "real|mock", "device": "cuda|cpu", "version": "..." }` |
 | `POST` | `/v1/uploads` | JWT `upload` | Mulai unggahan `{meeting_id, filename, mime, size_bytes|null}` → `UploadStatus` (`part_size_bytes: 8388608`) |
-| `GET` | `/v1/uploads/{id}` | JWT `upload` | `UploadStatus`, termasuk `received_parts` untuk melanjutkan |
+| `GET` | `/v1/uploads/{id}` | JWT `upload` atau `AI_API_KEY` | `UploadStatus`, termasuk `received_parts` untuk melanjutkan. Unggahan terhapus: 200 `status: deleted`, `received_parts: []`, `received_bytes: 0`, `duration_ms` dan `sha256` tetap |
 | `PUT` | `/v1/uploads/{id}/parts/{n}` | JWT `upload` | Bagian biner ke-n (mulai 1, maks 8 MiB), idempoten |
-| `POST` | `/v1/uploads/{id}/complete` | JWT `upload` | `{total_parts}` → gabung, ffprobe, tolak lebih dari 4 jam, `status: ready`, `duration_ms`, `sha256` |
+| `POST` | `/v1/uploads/{id}/complete` | JWT `upload` | `{total_parts}` → gabung, ffprobe, tolak lebih dari 4 jam, `status: ready`, `duration_ms`, `sha256`. Byte tidak sama dengan `size_bytes`: `422 size_mismatch` |
 | `GET` | `/v1/uploads/{id}/playback?token=` | JWT `playback` | MP3 64 kbps hasil konversi AI, mendukung `Range`; `409 playback_not_ready` sebelum `playback_ready` |
-| `DELETE` | `/v1/uploads/{id}` | secret | Hapus audio dan turunannya (retensi). Hasil teks tetap |
-| `POST` | `/v1/jobs` | secret | Membuat pekerjaan dari unggahan `ready`. Respons `202 { "job_id": "...", "status": "queued" }` |
-| `GET` | `/v1/jobs/{job_id}` | secret | Status pekerjaan |
-| `GET` | `/v1/jobs/{job_id}/result` | secret | `AiResult` 2.0 (hanya jika `status = succeeded`) |
-| `POST` | `/v1/jobs/{job_id}/retry` | secret | Lanjutkan dari tahap terakhir yang berhasil (KF-21). Respons `202` |
+| `DELETE` | `/v1/uploads/{id}` | `AI_API_KEY` | Hapus audio dan turunannya (retensi). Hasil teks tetap. `409 upload_in_use` selama dipakai job `queued`/`running` |
+| `POST` | `/v1/jobs` | `AI_API_KEY` | Membuat pekerjaan dari satu (`upload_id`) atau beberapa (`upload_ids[]`) unggahan `ready`. Respons `202 { "job_id": "...", "status": "queued" }`. Header opsional `Idempotency-Key` (24 jam): kunci sama dan isi sama → `200` dengan job yang sama; isi berbeda → `409 idempotency_conflict` |
+| `GET` | `/v1/jobs/{job_id}` | `AI_API_KEY` | Status pekerjaan |
+| `GET` | `/v1/jobs/{job_id}/result` | `AI_API_KEY` | `AiResult` 2.0 (hanya jika `status = succeeded`) |
+| `GET` | `/v1/jobs/{job_id}/playback?token=` | JWT `playback` | MP3 gabungan semua unggahan job, mendukung `Range`; dipakai editor karena `segments[].start_ms` dihitung dari audio gabungan |
+| `POST` | `/v1/jobs/{job_id}/retry` | `AI_API_KEY` | Lanjutkan dari tahap terakhir yang berhasil (KF-21), **dengan `job_id` yang sama**. Respons `202` |
 
 Alur unggah berkas (KF-06) dan perekaman (KF-04) memakai mekanisme yang sama:
 1. Browser minta token `upload` ke web, lalu `POST /v1/uploads`. Web mencatat `upload_id` di tabel `recordings`.
 2. Browser mengirim bagian berurutan `PUT .../parts/1..n`. Perekaman browser mengirim bagian saat perekaman berjalan dengan `size_bytes: null`; antrean bagian disimpan di IndexedDB agar tahan putus jaringan.
 3. Jika token kedaluwarsa atau koneksi putus: minta token baru, `GET /v1/uploads/{id}`, kirim ulang hanya bagian yang belum ada di `received_parts`.
-4. `POST .../complete`, lalu browser memberi tahu web (`upload_id`, `duration_ms`, `sha256`). Web mengirim `POST /v1/jobs`.
+4. `POST .../complete`, lalu browser memberi tahu web (`upload_id`, `duration_ms`, `sha256`). Web memeriksa status unggahan dari server (`GET /v1/uploads/{id}` dengan `AI_API_KEY`), lalu mengirim `POST /v1/jobs` dengan `Idempotency-Key`.
+5. Jika perekaman terputus (misalnya halaman dimuat ulang) dan menghasilkan beberapa unggahan, web mengirim semuanya berurutan di `upload_ids[]` (total paling lama 4 jam). Audio digabung dengan dekode di AI.
 
 Isi `POST /v1/jobs`:
 
@@ -643,15 +649,18 @@ Status pekerjaan (`GET /v1/jobs/{job_id}` dan isi callback):
   "progress": 0.35,
   "error": null,
   "started_at": "2026-10-20T08:01:02Z",
-  "finished_at": null
+  "finished_at": null,
+  "updated_at": "2026-10-20T08:03:40Z",
+  "seq": 3
 }
 ```
 
 - `status`: `queued` | `running` | `succeeded` | `failed`
+- `seq` naik per job, termasuk lintas retry; `updated_at` = waktu perubahan terakhir. Web **mengabaikan status dengan `seq` lebih kecil atau sama** dengan yang terakhir diproses (callback basi atau tertukar urutan).
 - `stage` (urutan saat ini): `normalize` → `diarize` → `transcribe` → `clean` → `segment` → `extract` → `compose` → `validate` → `done`. **Web menampilkan tahap berdasarkan nilai `stage` yang diterima, bukan posisi tetap**, sehingga tahap baru tidak merusak tampilan.
 - `error`: `null` atau `{ "code": "...", "message": "...", "stage": "..." }`. Kode pekerjaan: `AUDIO_NOT_FOUND`, `AUDIO_DECODE_FAILED`, `AUDIO_TOO_LONG`, `STT_FAILED`, `DIARIZATION_FAILED`, `LLM_UNAVAILABLE`, `LLM_INVALID_OUTPUT`, `OUT_OF_MEMORY`, `INTERNAL`. Kode galat HTTP memakai huruf kecil (`token_expired`, `upload_not_ready`, dan seterusnya; daftar di OpenAPI).
 
-**Callback AI ke web:** `POST {callback_url}` setiap pergantian tahap dan saat selesai atau gagal. Isi = objek status + `"event": "job.progress" | "job.succeeded" | "job.failed"`. Header `X-Sinora-Signature: sha256=<HMAC-SHA256(body, AI_SHARED_SECRET)>`, wajib diverifikasi web. Callback bersifat best effort; web juga melakukan polling `GET /v1/jobs/{id}` lewat scheduler sebagai cadangan. **Hasil tidak dikirim lewat callback**; web mengambilnya dari `/result`.
+**Callback AI ke web:** `POST {callback_url}` setiap pergantian tahap dan saat selesai atau gagal. Isi = objek status + `"event": "job.progress" | "job.succeeded" | "job.failed"`. Header `X-Sinora-Timestamp: <detik Unix>` dan `X-Sinora-Signature: sha256=<HMAC-SHA256(timestamp + "." + body_mentah, AI_CALLBACK_SECRET)>`, wajib diverifikasi web dengan `hash_equals` pada body mentah; tolak (401) bila selisih waktu lebih dari 5 menit. Vektor uji: `contracts/fixtures/ai_callback_signed.example.json`. Callback bersifat best effort; web juga melakukan polling `GET /v1/jobs/{id}` lewat scheduler sebagai cadangan. **Hasil tidak dikirim lewat callback**; web mengambilnya dari `/result`.
 
 #### B6.3 WebSocket transkrip live (pemilik B, klien A)
 
