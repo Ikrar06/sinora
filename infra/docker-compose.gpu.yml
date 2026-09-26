@@ -11,9 +11,13 @@ name: ${COMPOSE_PROJECT_NAME:-sinora}-ai
 
 x-ai-env: &ai-env
   SINORA_AI_MODE: ${SINORA_AI_MODE:-real}
-  AI_SHARED_SECRET: ${AI_SHARED_SECRET:?AI_SHARED_SECRET kosong, jalankan infra/scripts/gen-secrets.sh}
+  # Kontrak 2.1: tiga rahasia terpisah.
+  AI_API_KEY: ${AI_API_KEY:?AI_API_KEY kosong, jalankan infra/scripts/gen-secrets.sh}
+  AI_JWT_SECRET: ${AI_JWT_SECRET:?AI_JWT_SECRET kosong, jalankan infra/scripts/gen-secrets.sh}
+  AI_CALLBACK_SECRET: ${AI_CALLBACK_SECRET:?AI_CALLBACK_SECRET kosong, jalankan infra/scripts/gen-secrets.sh}
   APP_URL: ${APP_URL:?APP_URL wajib diisi (origin CORS)}
   SINORA_AI_DATA_DIR: /var/lib/sinora-ai
+  SINORA_AI_CONTRACTS_DIR: /contracts
   SINORA_MODEL_DIR: /models
   HF_HOME: /models/hf
   HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-1}
@@ -41,6 +45,8 @@ services:
     volumes:
       - ai_data:/var/lib/sinora-ai
       - models:/models
+      # Fixture dan skema kontrak (hasil mock, validasi AiResult), baca saja.
+      - ../contracts:/contracts:ro
     depends_on:
       redis: { condition: service_healthy }
 
@@ -56,6 +62,8 @@ services:
     volumes:
       - ai_data:/var/lib/sinora-ai
       - models:/models
+      # Fixture dan skema kontrak (hasil mock, validasi AiResult), baca saja.
+      - ../contracts:/contracts:ro
     depends_on:
       redis: { condition: service_healthy }
       ollama: { condition: service_started }

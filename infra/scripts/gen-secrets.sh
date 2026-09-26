@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Membuat infra/.env dari infra/env/.env.example, menambah kunci baru yang belum ada,
-# dan mengisi rahasia yang masih kosong (APP_KEY, AI_SHARED_SECRET, DB_PASSWORD,
-# DB_ROOT_PASSWORD). Nilai yang sudah terisi tidak ditimpa, jadi aman dijalankan berulang.
+# dan mengisi rahasia yang masih kosong (APP_KEY, AI_API_KEY, AI_JWT_SECRET,
+# AI_CALLBACK_SECRET, DB_PASSWORD, DB_ROOT_PASSWORD). Nilai yang sudah terisi tidak ditimpa,
+# jadi aman dijalankan berulang.
 # Pemakaian: bash infra/scripts/gen-secrets.sh [path-berkas-env]
 set -euo pipefail
 
@@ -47,7 +48,10 @@ set_if_empty() {
 }
 
 set_if_empty APP_KEY "base64:$(openssl rand -base64 32)"
-set_if_empty AI_SHARED_SECRET "$(openssl rand -hex 32)"
+# Kontrak 2.1: tiga rahasia terpisah untuk layanan AI (bukan satu AI_SHARED_SECRET).
+set_if_empty AI_API_KEY "$(openssl rand -hex 32)"
+set_if_empty AI_JWT_SECRET "$(openssl rand -hex 32)"
+set_if_empty AI_CALLBACK_SECRET "$(openssl rand -hex 32)"
 set_if_empty DB_PASSWORD "$(openssl rand -hex 16)"
 set_if_empty DB_ROOT_PASSWORD "$(openssl rand -hex 16)"
 
