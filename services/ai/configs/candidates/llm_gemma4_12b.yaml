@@ -1,0 +1,3 @@
+# Penantang LLM (ADR-002). Isi tag Ollama persis sebelum benchmark.
+llm:
+  model: gemma4:12b

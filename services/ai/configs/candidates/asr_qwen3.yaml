@@ -1,0 +1,7 @@
+# Penantang ASR (ADR-002): Qwen3-ASR-1.7B. Ganti default hanya jika WER >= 10% relatif lebih rendah
+# dan waktu proses <= 1,5x default pada benchmark C.
+asr:
+  engine: qwen3_asr
+  model: Qwen/Qwen3-ASR-1.7B
+  compute_type: bfloat16
+  batch_size: 1
