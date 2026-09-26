@@ -1,0 +1,38 @@
+# Manifest dataset evaluasi SINORA (C9.1, C9.3). Divalidasi oleh eval/scripts/manifest.py.
+#
+# Kolom:
+#   id           unik, huruf kecil/angka/garis bawah, sama dengan nama folder anotasi
+#   source       dpr | simulasi | mitra | kampus | brida
+#   split        dev | test
+#   url          wajib untuk dpr (sumber publik); null untuk sumber lain
+#   clip         potongan yang dipakai {start: "mm:ss" atau "hh:mm:ss", end: ...}, null = seluruhnya
+#   permission   dasar penggunaan atau izin (wajib diisi)
+#   commit_annotations  true hanya untuk data publik atau simulasi yang pesertanya setuju
+#   duration_min, device, agenda (true jika rapat punya agenda), notes: opsional
+#
+# Entri dpr_contoh di bawah adalah contoh format; ganti dengan rapat terpilih (target 5 sampai 8).
+
+recordings:
+  - id: dpr_contoh
+    source: dpr
+    split: dev
+    url: https://youtu.be/f6keqPc_BI0
+    clip: { start: "30:00", end: "40:00" }
+    permission: "Pasal 42 UU 28/2014: tidak ada hak cipta atas rapat terbuka lembaga negara"
+    commit_annotations: true
+    duration_min: 10
+    device: siaran resmi
+    agenda: true
+    notes: "Rapat Panja BALEG DPR RI; acuan keputusan dari laporan singkat resmi"
+
+  - id: sim01_verifikasi_iga
+    source: simulasi
+    split: dev
+    url: null
+    clip: null
+    permission: "Formulir persetujuan peserta (eval/consent), ditandatangani sebelum rekaman"
+    commit_annotations: true
+    duration_min: null
+    device: laptop tengah meja + ponsel ujung meja
+    agenda: true
+    notes: "Skenario 1; belum direkam"
