@@ -1,33 +1,60 @@
 # infra/
 
-Docker Compose, Dockerfile, dan skrip operasional SINORA (pemilik: Orang C).
-
-## Pengembangan lokal (profil `dev`)
+Docker Compose, Dockerfile, dan skrip operasional SINORA (pemilik: Orang C). Target deploy mengikuti ADR-003: web di shared hosting (PHP + MySQL), layanan AI di mesin GPU lewat HTTPS, tanpa volume bersama.
 
 Butuh Docker Desktop yang sedang berjalan.
 
 ```bash
-bash infra/scripts/gen-secrets.sh                                   # sekali: buat infra/.env + rahasia
-docker compose -f infra/docker-compose.yml --profile dev up -d      # MySQL + Redis
-docker compose -f infra/docker-compose.yml --profile dev ps         # cek status healthy
-docker compose -f infra/docker-compose.yml --profile dev down       # berhenti (tambah -v untuk hapus data)
+bash infra/scripts/gen-secrets.sh    # sekali (dan setelah .env.example berubah): buat/lengkapi infra/.env
+```
+
+## Profil `dev` (laptop, tanpa GPU)
+
+```bash
+docker compose -f infra/docker-compose.yml --profile dev up -d --build
+docker compose -f infra/docker-compose.yml --profile dev ps
+curl http://localhost:8100/v1/health          # {"status":"ok","mode":"mock",...}
 ```
 
 | Layanan | Alamat dari laptop | Keterangan |
 |---|---|---|
-| `mysql` | `127.0.0.1:${DB_FORWARD_PORT}` (default 3306) | Basis data `sinora`, pengguna `sinora`, kata sandi di `infra/.env` |
-| `redis` | `127.0.0.1:${REDIS_FORWARD_PORT}` (default 6379) | Antrean web dan AI |
-| `ai-mock` | `http://127.0.0.1:8100` | Profil `ai-mock`, aktif setelah `services/ai/Dockerfile` dari B tersedia |
+| `mysql` | `127.0.0.1:${DB_FORWARD_PORT}` (default 3306) | Basis data `sinora`; kata sandi di `infra/.env` |
+| `ai-mock` | `http://localhost:${AI_FORWARD_PORT}` (default 8100) | Mock kontrak 2.0 (uploads, jobs, playback, live, JWT). CORS hanya `APP_URL` |
 
-Web Laravel dijalankan native di `apps/web` dengan `DB_HOST=127.0.0.1` dan `DB_PORT` sama dengan `DB_FORWARD_PORT`.
+Web Laravel dijalankan native di `apps/web` dengan `DB_HOST=127.0.0.1`, `DB_PORT` = `DB_FORWARD_PORT`, `AI_SERVICE_URL` dan `AI_PUBLIC_URL` = `http://localhost:8100`, serta driver `database` untuk antrean, cache, dan sesi. Tidak ada Redis.
 
-**Port 3306 bentrok** dengan MySQL lokal (XAMPP, Laragon)? Isi `DB_FORWARD_PORT=3307` di `infra/.env`, atau matikan MySQL lokal.
+**Unggahan asli tanpa GPU** (ffprobe + MP3 pemutar, job masih mock): pakai profil `ai-real` sebagai pengganti `ai-mock`, jangan bersamaan dengan `dev` karena sama-sama port 8100:
+
+```bash
+docker compose -f infra/docker-compose.yml --profile ai-real up -d --build mysql ai-real
+```
+
+**Port bentrok** dengan MySQL lokal (XAMPP, Laragon)? Isi `DB_FORWARD_PORT=3307` di `infra/.env`.
+
+## Profil `shared-hosting-like` (uji sebelum rilis)
+
+```bash
+docker compose -f infra/docker-compose.yml --profile shared-hosting-like up -d --build
+```
+
+Meniru shared hosting: Apache + PHP 8.3 tanpa ekstensi redis dan pcntl, tanpa Node, Chromium, ffmpeg, atau worker antrean yang terus hidup; `cron` menjalankan `php artisan schedule:run` tiap menit; batas unggah PHP 8 MB. `apps/web` dipasang apa adanya, jadi jalankan `composer install` dan `npm run build` sebelumnya. Web di `http://localhost:${WEB_FORWARD_PORT}` (default 8000), memanggil `ai-mock` lewat jaringan compose.
+
+## Mesin GPU (layanan AI asli)
+
+```bash
+docker compose -f infra/docker-compose.gpu.yml up -d --build                   # ai-api + redis AI
+docker compose -f infra/docker-compose.gpu.yml --profile worker up -d --build  # + ai-worker + ollama (GPU)
+```
+
+Butuh NVIDIA Container Toolkit. `ai-api` dijangkau peramban lewat tunnel HTTPS; `APP_URL` wajib berisi alamat web (origin CORS).
 
 ## Berkas
 
 | Berkas | Isi |
 |---|---|
-| `docker-compose.yml` | Profil `dev`, `ai-mock` (profil `full` menyusul di M1) |
-| `env/.env.example` | Contoh variabel berkomentar |
-| `scripts/gen-secrets.sh` | Membuat `infra/.env` dan mengisi rahasia yang kosong |
+| `docker-compose.yml` | Profil `dev` dan `shared-hosting-like` |
+| `docker-compose.gpu.yml` | Layanan AI di mesin GPU |
+| `docker/shared-hosting.Dockerfile` | Image PHP ala shared hosting (+ `php.ini`, skrip cron) |
+| `env/.env.example` | Contoh variabel berkomentar (kontrak 2.0) |
+| `scripts/gen-secrets.sh` | Membuat/melengkapi `infra/.env` dan mengisi rahasia yang kosong |
 | `scripts/setup-github.sh` | Label dan milestone GitHub |

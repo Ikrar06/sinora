@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Membuat infra/.env dari infra/env/.env.example dan mengisi rahasia yang masih kosong
-# (APP_KEY, AI_SHARED_SECRET, DB_PASSWORD, DB_ROOT_PASSWORD). Nilai yang sudah terisi
-# tidak ditimpa, jadi aman dijalankan berulang kali.
+# Membuat infra/.env dari infra/env/.env.example, menambah kunci baru yang belum ada,
+# dan mengisi rahasia yang masih kosong (APP_KEY, AI_SHARED_SECRET, DB_PASSWORD,
+# DB_ROOT_PASSWORD). Nilai yang sudah terisi tidak ditimpa, jadi aman dijalankan berulang.
 # Pemakaian: bash infra/scripts/gen-secrets.sh [path-berkas-env]
 set -euo pipefail
 
@@ -15,6 +15,21 @@ if [ ! -f "$target" ]; then
   cp "$example" "$target"
   echo "Membuat $target dari .env.example"
 fi
+
+# Tambahkan kunci dari .env.example yang belum ada di berkas target (misalnya setelah kontrak berubah).
+while IFS= read -r line; do
+  key="${line%%=*}"
+  if ! grep -q "^$key=" "$target"; then
+    printf '%s\n' "$line" >> "$target"
+    echo "Menambah kunci baru $key"
+  fi
+done < <(grep -E '^[A-Z_][A-Z0-9_]*=' "$example")
+
+# Beri tahu kunci lama yang sudah tidak ada di .env.example (tidak dihapus otomatis).
+while IFS= read -r line; do
+  key="${line%%=*}"
+  grep -q "^$key=" "$example" || echo "Peringatan: $key tidak dipakai lagi, hapus manual dari $target" >&2
+done < <(grep -E '^[A-Z_][A-Z0-9_]*=' "$target")
 
 # Isi KEY=nilai hanya jika baris KEY= di berkas masih kosong.
 set_if_empty() {

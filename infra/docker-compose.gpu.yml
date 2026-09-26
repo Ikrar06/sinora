@@ -1,0 +1,85 @@
+# SINORA · layanan AI di mesin GPU (ADR-003, C5.1). Web tidak dijalankan di sini.
+#
+#   docker compose -f infra/docker-compose.gpu.yml up -d --build
+#
+# Butuh NVIDIA Container Toolkit. Peramban menjangkau ai-api lewat tunnel HTTPS;
+# isi APP_URL dengan alamat web agar CORS mengizinkannya.
+# Target image "gpu" dari services/ai/Dockerfile menyusul (B-M1-02); sementara
+# AI_BUILD_TARGET=real-cpu (unggahan asli dengan ffmpeg, job masih mock).
+
+name: ${COMPOSE_PROJECT_NAME:-sinora}-ai
+
+x-ai-env: &ai-env
+  SINORA_AI_MODE: ${SINORA_AI_MODE:-real}
+  AI_SHARED_SECRET: ${AI_SHARED_SECRET:?AI_SHARED_SECRET kosong, jalankan infra/scripts/gen-secrets.sh}
+  APP_URL: ${APP_URL:?APP_URL wajib diisi (origin CORS)}
+  SINORA_AI_DATA_DIR: /var/lib/sinora-ai
+  SINORA_MODEL_DIR: /models
+  HF_HOME: /models/hf
+  HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-1}
+  OLLAMA_HOST: http://ollama:11434
+  REDIS_URL: redis://redis:6379/0
+
+x-gpu: &gpu
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: 1
+            capabilities: [gpu]
+
+services:
+  ai-api:
+    build:
+      context: ../services/ai
+      target: ${AI_BUILD_TARGET:-real-cpu}
+    restart: unless-stopped
+    environment: *ai-env
+    # Satu-satunya port yang dibuka; tunnel HTTPS diarahkan ke sini.
+    ports: ["127.0.0.1:${AI_FORWARD_PORT:-8100}:8100"]
+    volumes:
+      - ai_data:/var/lib/sinora-ai
+      - models:/models
+    depends_on:
+      redis: { condition: service_healthy }
+
+  # Worker pemrosesan: satu proses, memegang GPU (R5.9). Perintah menyusul dari B.
+  ai-worker:
+    build:
+      context: ../services/ai
+      target: ${AI_BUILD_TARGET:-real-cpu}
+    profiles: [worker]
+    restart: unless-stopped
+    environment: *ai-env
+    command: ["python", "-m", "sinora_ai.worker.run"]
+    volumes:
+      - ai_data:/var/lib/sinora-ai
+      - models:/models
+    depends_on:
+      redis: { condition: service_healthy }
+      ollama: { condition: service_started }
+    <<: *gpu
+
+  # Redis hanya untuk antrean AI; web tidak memakai Redis.
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # LLM lokal, hanya diakses ai-worker (tidak dipublikasikan).
+  ollama:
+    image: ollama/ollama:latest
+    profiles: [worker]
+    restart: unless-stopped
+    volumes: [ollama:/root/.ollama]
+    <<: *gpu
+
+volumes:
+  ai_data:
+  models:
+  ollama:
