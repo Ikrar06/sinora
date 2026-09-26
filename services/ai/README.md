@@ -7,10 +7,10 @@ Status saat ini:
 | Bagian | `SINORA_AI_MODE=mock` | `SINORA_AI_MODE=real` |
 |---|---|---|
 | `/v1/uploads` | Tanpa ffmpeg: durasi dari header WAV, playback berkas asli | **Asli**: ffprobe, MP3 64 kbps mono di latar, status tahan restart |
-| `/v1/jobs` | Mock (fixture) | Mock (fixture) + peringatan di `warnings` (`SINORA_AI_JOBS_BACKEND=mock`) |
+| `/v1/jobs` | Mock (fixture) | `SINORA_AI_JOBS_BACKEND=mock`: fixture + peringatan di `warnings`. `SINORA_AI_JOBS_BACKEND=pipeline`: **job sungguhan** lewat Redis + worker, semua tahap dengan checkpoint (tahap AI masih stub) |
 | `/v1/live` | Naskah tetap | Naskah tetap |
 
-Pipeline asli (`SINORA_AI_JOBS_BACKEND=pipeline`) menyusul di B-M1-02; saat ini nilai itu membuat layanan menolak start.
+Backend `pipeline` wajib `SINORA_AI_MODE=real` dan `REDIS_URL`; lihat [Backend pipeline](#backend-pipeline-b-m1-02).
 
 ## Menjalankan
 
@@ -43,13 +43,22 @@ docker run --rm -p 127.0.0.1:8100:8100 \
 
 | Target | Isi | Ukuran (perkiraan) |
 |---|---|---|
-| `mock` | `python:3.12-slim` + venv, tanpa ffmpeg/torch | ±240 MB |
-| `real-cpu` | `mock` + `ffmpeg` dari apt Debian 13 (`--no-install-recommends`), `SINORA_AI_MODE=real` | ±860 MB (terukur 864 MB; ffmpeg 7.1 dan dependensinya sekitar 630 MB) |
-| `gpu` | Base CUDA runtime + model | Menyusul di B-M1-02 |
+| `mock` | `python:3.12-slim` + venv, tanpa ffmpeg/torch | ±260 MB (terukur 258 MB) |
+| `real-cpu` | `mock` + `ffmpeg` dari apt Debian 13 (`--no-install-recommends`), `SINORA_AI_MODE=real` | ±890 MB (terukur 885 MB; ffmpeg 7.1 dan dependensinya sekitar 630 MB) |
+| `gpu` | `nvidia/cuda:13.0.1-base-ubuntu24.04` + Python 3.12 kelolaan uv + torch 2.14 (CUDA 13) + `nvidia-cublas-cu12` + ffmpeg; `SINORA_AI_MODE=real`, `SINORA_AI_JOBS_BACKEND=pipeline` | ±12 GB setelah diekstrak (terukur 12,1 GB; unduhan terkompresi 4,15 GB). Sebagian besar torch dan pustaka CUDA dari wheel `nvidia-*` |
 
 Semua target berjalan sebagai user non-root `sinora` (uid 10001) di port 8100 dengan `HEALTHCHECK` ke `/v1/health`. Fixture kontrak dibaca dari `/contracts` (mount baca-saja), dan data disimpan di `/var/lib/sinora-ai`. Pasang volume di sana agar unggahan bertahan saat container dibuat ulang. Jika web berjalan native di host, isi `callback_url` dengan `http://host.docker.internal:8000/...`; di Linux tambahkan `--add-host host.docker.internal:host-gateway`.
 
-**Target `gpu` menyusul di B-M1-02** sebagai stage terpisah di `Dockerfile` yang sama (base CUDA runtime, ffmpeg, dan model).
+**Usulan optimasi `gpu` (belum dikerjakan):** buang wheel CUDA yang tidak dipakai model kita (misalnya `nvidia-cufft`, `nvidia-curand`, `nvidia-cusolver`, `nvidia-cusparse`, `nvidia-nccl` bila tidak dibutuhkan pyannote/ctranslate2), bangun venv di stage terpisah lalu salin hanya `.venv` dan `/opt/python`, dan bagikan layer dasar antara `ai-api` dan `ai-worker` (keduanya memakai image yang sama).
+
+**Target `gpu`** memakai base CUDA `-base` (tanpa pustaka runtime ganda; cudart, cuBLAS, dan cuDNN dibawa wheel torch/nvidia-*). `LD_LIBRARY_PATH` sudah diarahkan ke `nvidia/cublas/lib` untuk ctranslate2 (ADR-002). Model belum ada di image; direktori model di-mount saat tahap nyata tersedia.
+
+```bash
+docker build -t sinora-ai:gpu --target gpu services/ai
+docker run --rm --gpus all sinora-ai:gpu sinora-ai doctor                  # CUDA, VRAM, ffmpeg, cuBLAS
+docker run ... sinora-ai:gpu                                              # API (uvicorn)
+docker run ... --gpus all sinora-ai:gpu python -m sinora_ai.worker.run     # worker
+```
 
 **Usulan optimasi ukuran `real-cpu` (belum dikerjakan):** paket ffmpeg Debian menarik banyak pustaka video dan grafis yang tidak dipakai. Ada tiga pilihan:
 - memakai build ffmpeg statis yang hanya audio (misalnya dari johnvansickle.com, diverifikasi checksum-nya), disalin ke stage akhir;
@@ -61,7 +70,7 @@ Semua target berjalan sebagai user non-root `sinora` (uid 10001) di port 8100 de
 | Variabel | Default | Keterangan |
 |---|---|---|
 | `SINORA_AI_MODE` | `mock` | `mock` atau `real` (unggahan asli dengan ffmpeg) |
-| `SINORA_AI_JOBS_BACKEND` | `mock` | `mock` (fixture) atau `pipeline` (belum tersedia; layanan menolak start) |
+| `SINORA_AI_JOBS_BACKEND` | `mock` | `mock` (fixture) atau `pipeline` (job sungguhan; wajib mode `real` dan `REDIS_URL`) |
 | `AI_API_KEY` | (wajib) | Bearer server web → AI (kontrak 2.1) |
 | `AI_JWT_SECRET` | (wajib) | Kunci HS256 token browser (upload, playback, live) |
 | `AI_CALLBACK_SECRET` | (wajib) | Kunci HMAC callback AI → web |
@@ -79,6 +88,15 @@ Semua target berjalan sebagai user non-root `sinora` (uid 10001) di port 8100 de
 | `SINORA_AI_TRANSCODE_TIMEOUT_SECONDS` | `1800` | Batas waktu konversi MP3 dan pengukuran durasi dengan dekode penuh |
 | `SINORA_AI_UPLOAD_STALE_HOURS` | `24` | Unggahan `receiving` tanpa aktivitas selama ini dihapus seluruhnya |
 | `SINORA_AI_CLEANUP_INTERVAL_SECONDS` | `3600` | Selang tugas pembersihan (juga berjalan sekali saat layanan mulai) |
+| `REDIS_URL` | (wajib untuk pipeline, **tanpa default**) | Antrean RQ, misalnya `redis://redis:6379/0` (nama mengikuti infra). Sengaja tanpa default agar tidak memakai Redis lain di `localhost:6379` |
+| `SINORA_AI_QUEUE_NAME` | `sinora-ai` | Nama antrean RQ |
+| `SINORA_AI_CONFIG_DIR` | `services/ai/configs` | Direktori `default.yaml` dan `candidates/`. Docker: `/app/configs` |
+| `SINORA_AI_PIPELINE_CONFIG` | - | Berkas kandidat konfigurasi (digabung di atas `default.yaml`) |
+| `SINORA_AI_CFG__<bagian>__<kunci>` | - | Timpaan satu kunci, misalnya `SINORA_AI_CFG__asr__model=small` (nilai dibaca sebagai YAML) |
+| `SINORA_AI_STUB_STAGE_SECONDS` | `0` | Jeda buatan per tahap stub (demo dan tes) |
+| `SINORA_AI_CALLBACK_DRAIN_SECONDS` | `30` | Batas tunggu worker mengirim sisa callback di akhir job |
+| `SINORA_AI_WORKER_LOCK_TTL_SECONDS` | `30` | TTL kunci satu worker di Redis (diperbarui berkala) |
+| `SINORA_AI_JOB_TIMEOUT_SECONDS` | `21600` | Batas waktu satu job di RQ (6 jam) |
 
 ## Token uji
 
@@ -192,6 +210,58 @@ Sebelum konversi selesai, playback menjawab `409 playback_not_ready`. Pemutar we
 
 **WebSocket live:** `ws://localhost:8100/v1/live?token=<JWT live>` dengan header `Origin` sama dengan `APP_URL`. Server mengirim `ready`, lalu `partial`/`final` dari naskah tetap. Frame biner diabaikan. `{"type":"stop"}` menutup koneksi (kode 1000).
 
+## Backend pipeline (B-M1-02)
+
+Job sungguhan: API menulis `jobs/{job_id}/job.json` dan memasukkan `job_id` ke antrean RQ; satu worker menjalankan orchestrator. Status disimpan di berkas (bukan Redis), jadi API dan worker harus berbagi `SINORA_AI_DATA_DIR`. Keduanya ada di mesin AI; tidak ada volume bersama dengan web.
+
+```bash
+cd services/ai && uv sync --extra gpu          # torch hanya perlu untuk tahap GPU nyata dan doctor
+source scripts/env.sh                            # LD_LIBRARY_PATH pustaka nvidia-* (ctranslate2)
+docker run --rm -d --name sinora-redis -p 127.0.0.1:6390:6379 redis:7-alpine
+export REDIS_URL=redis://127.0.0.1:6390/0 SINORA_AI_MODE=real SINORA_AI_JOBS_BACKEND=pipeline
+# (plus AI_API_KEY, AI_JWT_SECRET, AI_CALLBACK_SECRET, APP_URL seperti di atas)
+uv run sinora-ai doctor                          # periksa CUDA, VRAM, ffmpeg, Redis, konfigurasi
+uv run uvicorn sinora_ai.api.main:app --port 8100
+uv run python -m sinora_ai.worker.run            # terminal lain; sama dengan: uv run sinora-ai worker
+```
+
+Alur curl di atas berlaku apa adanya: `POST /v1/jobs` → callback `job.progress` per tahap → `job.succeeded` → `GET /v1/jobs/{id}/result`. Pemutar job (`GET /v1/jobs/{id}/playback`) tersedia setelah tahap `normalize`, dari audio yang sama dengan linimasa `segments[].start_ms`.
+
+| Tahap | Status | Modul `textproc` yang dipakai | Keluaran saat ini |
+|---|---|---|---|
+| `normalize` | **Nyata** | - | ffmpeg: gabung `upload_ids` berurutan lewat dekode, loudnorm, WAV PCM 16 kHz mono (`normalized.wav`), durasi dari ffprobe, dan `playback.mp3` untuk pemutar job. Unggahan tidak `ready`/terhapus: `AUDIO_NOT_FOUND`; gagal dekode: `AUDIO_DECODE_FAILED`; total > 4 jam: `AUDIO_TOO_LONG` |
+| `diarize` | Stub | `speakers.speaker_labels`, `relabel_turns`, `speaker_summaries` | Satu pembicara `SPK_1` sepanjang audio |
+| `transcribe` | Stub | `speakers.renumber_segments` | Satu segmen per 30 detik, teks `[stub] segmen n (mm:ss-mm:ss)` |
+| `clean` | Stub (menunggu tahap nyata) | `clean`, `glossary` belum disambungkan | `text_clean` = `text_raw` |
+| `segment` | Stub | - (`topics` menunggu embedding) | Satu topik `T1` |
+| `extract` | Stub | `merge.assign_topics`, `number_items` | Satu butir `pokok_pembahasan` berbukti segmen 1 |
+| `compose` | Stub | `narrative.assemble_narrative` | Satu paragraf per ±5 menit, berbukti |
+| `validate` | **Semi-nyata** | `evidence.validate_block`, `narrative.check_narrative`, `find_opening`/`find_closing` | Kutipan dicek terhadap segmen, struktur narasi dicek, lalu skema `ai_result` 2.0 (`jsonschema`). Gagal: `LLM_INVALID_OUTPUT` |
+
+Setiap tahap stub menambah `warnings: "Tahap <nama> masih stub"` dan ditandai `# STUB (B-M1-02)` di `sinora_ai/pipeline/stages.py`.
+
+**Checkpoint dan retry (KF-21).** Setiap tahap menulis `jobs/{job_id}/stage_<nama>.json` (atomik). `POST /v1/jobs/{id}/retry` mempertahankan `job_id`, melewati tahap yang checkpoint-nya valid, dan mengulang checkpoint yang rusak. `seq` di `job.json` naik terus lintas retry. Pemicu gagal untuk uji: judul rapat berawalan `[fail:<tahap>]` (misalnya `[fail:transcribe]`) gagal di tahap itu pada percobaan pertama saja.
+
+**Worker (R5.9).**
+- Satu proses, satu job sekaligus. Kunci Redis `sinora:worker:lock` menolak worker kedua; kunci milik proses mati di host yang sama diambil alih.
+- Saat start, job `running` yang tertinggal (worker mati) ditandai `failed` (`INTERNAL`) dan callback `job.failed` dikirim; web cukup memanggil retry.
+- Proses job yang mati mendadak (misalnya OOM killer) juga ditandai `failed` lewat `work_horse_killed_handler`.
+- VRAM dicatat sebelum dan sesudah setiap tahap (`gpu.log_vram`), dan memori dilepas setelahnya (`gpu.release`).
+- Penanda sesi live (`sinora:live:active`) yang menunda job batch belum dibuat; menyusul bersama server live asli (M4).
+
+**Retensi.** `DELETE /v1/uploads/{id}` ditolak `409 upload_in_use` selama job memakai unggahan itu. Setelah job selesai, penghapusan unggahan juga menghapus `normalized.wav` dan `playback.mp3` job terkait; checkpoint teks dan `result.json` tetap.
+
+**CLI (R7, untuk C).** Orchestrator yang sama tanpa API, antrean, maupun callback:
+
+```bash
+uv run sinora-ai run --audio rekaman.wav --meta meta.json --out hasil.json          # AiResult penuh
+uv run sinora-ai run --audio rekaman.wav --meta meta.json --out partial.json --stages normalize,diarize
+```
+
+`meta.json` berisi `meeting`, `glossary`, `options` (bentuk B6.2). Checkpoint ada di `<out>.work/`, sehingga menjalankan ulang melanjutkan dari tahap terakhir. `--config` memakai berkas kandidat.
+
+**Konfigurasi (R6, KNF-27).** `configs/default.yaml` berisi default ADR-002: faster-whisper `large-v3-turbo` `int8_float16` tanpa konteks antar-potongan, `short_segments: drop`, Silero VAD, pyannote `community-1`, `qwen3.5:9b` dengan `think: false` dan `num_ctx` 16384. Penantang ada di `configs/candidates/`. Kunci yang salah ketik ditolak saat start.
+
 ## Perilaku unggahan: mock vs real
 
 Sisi kontrak (endpoint, status, kode galat, skema respons) sama untuk kedua mode.
@@ -231,7 +301,14 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy sinora_ai && 
 - Tes memvalidasi setiap respons JSON terhadap skema di `contracts/schemas` (jsonschema, draft 2020-12) dan bentuk galat terhadap OpenAPI. Kontrak tetap sumber kebenaran, dan `sinora_ai/schemas.py` hanya cerminannya.
 - Tes unit memakai ffmpeg palsu (`FakeMedia` di `tests/conftest.py`), jadi tidak butuh ffmpeg.
 - Tes integrasi `@pytest.mark.ffmpeg` (`tests/integration/test_ffmpeg.py`) memakai ffmpeg asli dan `contracts/fixtures/sample_meeting_30s.wav`, plus varian webm/opus (dengan dan tanpa durasi), m4a/aac, ogg/opus, dan mp3 yang dibuat saat tes. Tes ini **dilewati otomatis** jika `ffmpeg` atau `ffprobe` tidak ada, dan ikut berjalan di `pytest -m "not gpu"` jika ada. Jalankan khusus: `uv run pytest -m ffmpeg`.
-- Tes GPU (M1 dan seterusnya) ditandai `@pytest.mark.gpu` dan dilewati di CI.
+- Tes `@pytest.mark.redis` (`tests/integration/test_redis.py`): API + RQ + worker subprocess + ffmpeg asli, termasuk worker kedua ditolak dan worker yang dimatikan (`SIGKILL`) di tengah job lalu retry. Butuh Redis di `SINORA_AI_TEST_REDIS_URL` (bawaan `redis://127.0.0.1:6390/15`, database ini dikosongkan tes); dilewati bila tidak ada:
+  ```bash
+  docker run --rm -d --name sinora-redis-test -p 127.0.0.1:6390:6379 redis:7-alpine
+  uv run pytest -m redis
+  docker stop sinora-redis-test
+  ```
+- Tes backend pipeline tanpa Redis (`tests/unit/test_pipeline.py`) menjalankan `worker.tasks.execute` yang sama secara inline, dengan ffmpeg palsu.
+- Tes `@pytest.mark.gpu` (VRAM dan `doctor` melaporkan CUDA) butuh `uv sync --extra gpu` dan GPU; dilewati otomatis bila tidak ada.
 - Jangan meng-commit audio, model, atau `.data/`. Satu-satunya audio di repo adalah `contracts/fixtures/sample_meeting_30s.wav`; tes lain membuat audio saat berjalan.
 
 ## Struktur
@@ -243,6 +320,12 @@ sinora_ai/
 ├── errors.py            # ApiError → {"error":{code,message}}
 ├── callback.py          # HMAC-SHA256 + retry
 ├── devtoken.py          # JWT uji untuk pengembangan
+├── cli.py               # sinora-ai doctor | run | worker (R7)
+├── contract.py          # validasi skema kontrak saat runtime
+├── gpu.py               # muat/lepas model, pencatat VRAM (torch diimpor malas)
+├── jobs/                # store (job.json, checkpoint, idempotensi di disk), backend (mock/pipeline)
+├── pipeline/            # config (YAML + timpaan), stages (normalize nyata, stub), orchestrator
+├── worker/              # queue (RQ), tasks (execute), run (kunci, pemulihan job yatim)
 ├── api/                 # main (CORS, lifespan), auth, routes_uploads, routes_jobs, routes_live
 ├── uploads/             # store, meta (JSON atomik), paths, media (ffprobe/ffmpeg), processor
 │                        # (mock/ffmpeg), playback (Range/ETag), cleanup, ranges
@@ -261,4 +344,4 @@ Belum diatur kontrak; perilaku sementara seperti tertulis di atas:
 4. Format tidak didukung belum punya kode sendiri. Real memakai `422 audio_decode_failed`.
 5. `ETag`, `Last-Modified`, `If-None-Match`, dan `If-Range` pada playback belum disebut di OpenAPI (CORS sudah mengeksposnya).
 6. Unggahan basi yang dihapus otomatis menjawab `404 upload_not_found`.
-7. `Idempotency-Key` di backend mock disimpan di memori (hilang saat restart); backend pipeline (B-M1-02) menyimpannya di disk.
+7. `Idempotency-Key` di backend mock disimpan di memori (hilang saat restart); backend pipeline menyimpannya di `SINORA_AI_DATA_DIR/idempotency/` (tahan restart).
