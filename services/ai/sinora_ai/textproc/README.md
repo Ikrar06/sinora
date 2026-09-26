@@ -11,6 +11,7 @@ dipanggil dari mana pun.
 | `turns.py` | `build_chunks` | `transcribe` (`chunks.py`), sebelum gerbang VAD dan ASR | R5.3, ADR-002 |
 | `clean.py` | `clean_rules`, `clean_text` | `clean` | R5.4 |
 | `makassar.py` | leksikon logat Makassar | `clean`, `glossary`, `facts` | R5.4 |
+| `hallucination.py` | `assess_chunk` | `transcribe` (setelah ASR per potongan) | ADR-002, M4 |
 | `speakers.py` | `speaker_labels`, `speaker_summaries`, `renumber_segments` | `diarize`, `transcribe` | R5.2, R5.3 |
 | `glossary.py` | `correct_terms` | `clean` | R5.4 |
 | `windows.py` | `build_windows`, `format_segments`, `clip_quote` | `extract` | R5.6 |
@@ -44,6 +45,17 @@ pendek → padding.
 Giliran bertumpuk antarpembicara tetap menjadi potongan masing-masing; tumpang tindih asli tidak
 membatasi padding. Audio sangat pendek (semua giliran < `min_duration_ms`) menghasilkan
 `chunks == ()`, dan pemanggil bertanggung jawab memberi peringatan.
+
+## `hallucination.assess_chunk(text, duration_ms, standalone=True, ...)`
+
+Filter halusinasi ASR per potongan, pelengkap gerbang VAD dan syarat sebelum
+`short_segments: merge` boleh jadi default (ADR-002). Potongan dibuang bila: teks kosong; memuat
+frasa khas halusinasi ("terima kasih telah menonton", "subtitle oleh", "jangan lupa subscribe");
+`no_speech_prob` > 0,6 dan `avg_logprob` < -1,0; rasio kompresi zlib > 2,4 (pengulangan); lebih
+dari 6 kata per detik; atau potongan pendek (< 2 detik) yang berdiri sendiri dan hanya berisi frasa
+umum ("terima kasih", "baik", "iya", "oke"). Frasa umum pada potongan panjang atau yang ditempel
+ke giliran lain (`standalone=False`) dibiarkan. Semua ambang ada di `HallucinationConfig` dan
+perlu dikalibrasi C dengan data berlabel.
 
 ## `speakers`: label, waktu bicara, sampel, nomor segmen
 
