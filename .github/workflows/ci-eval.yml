@@ -1,0 +1,18 @@
+name: ci-eval
+on:
+  pull_request:
+    paths: ["eval/**", ".github/workflows/ci-eval.yml"]
+  push:
+    branches: [main]
+    paths: ["eval/**"]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install pyyaml pytest ruff
+      - run: ruff check eval
+      - run: python eval/scripts/manifest.py
+      - run: python -m pytest eval/tests -q
