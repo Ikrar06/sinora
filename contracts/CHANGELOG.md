@@ -2,6 +2,29 @@
 
 Format: [versi] tanggal, ringkasan. Minor = aditif, mayor = merusak.
 
+## [2.1.0] 2026-09-27 (diusulkan, dari tanggapan A di issue #7)
+
+Latar: tinjauan kontrak dari sisi web (issue #7 butir 1–11) dan catatan implementasi mock. Web belum mengimplementasikan klien AI, sehingga perubahan ini tidak memutus konsumen mana pun. **Butir 10 dan 11 secara teknis merusak** (nama rahasia dan cara tanda tangan callback berubah), tetapi dinaikkan sebagai minor karena belum ada konsumen; `AiResult` tetap `schema_version` `2.0` karena isinya tidak berubah.
+
+### Merusak (belum ada konsumen)
+- Rahasia dipisah menjadi tiga: `AI_API_KEY` (Bearer server web → AI, skema OpenAPI `apiKey` menggantikan `sharedSecret`), `AI_JWT_SECRET` (JWT browser), dan `AI_CALLBACK_SECRET` (HMAC callback). `AI_SHARED_SECRET` dihapus.
+- Callback menambah header `X-Sinora-Timestamp`; tanda tangan menjadi `HMAC-SHA256(timestamp + "." + body_mentah, AI_CALLBACK_SECRET)`. Web menolak selisih waktu lebih dari 5 menit.
+
+### Baru
+- `ai_job_request.upload_ids[]` (1 sampai 50, berurutan, unik); tepat salah satu dari `upload_id` atau `upload_ids`. Total durasi paling lama 4 jam (`422 audio_too_long`).
+- `GET /v1/jobs/{job_id}/playback`: MP3 gabungan per job dengan Range (JWT scope playback).
+- `AiJobStatus.updated_at` dan `AiJobStatus.seq` (wajib), naik per job termasuk lintas retry.
+- Header `Idempotency-Key` di `POST /v1/jobs` (24 jam): 200 dengan job yang sama, atau `409 idempotency_conflict`. Skema respons `JobCreated` dengan `status` saat ini.
+- Kode galat HTTP `size_mismatch` (422, juga di `upload_status.error.code`), `upload_deleted` (409), `upload_in_use` (409), `idempotency_conflict` (409).
+- `GET /v1/uploads/{upload_id}` menerima Bearer server (`AI_API_KEY`) selain JWT.
+- Fixture: `ai_job_request_multi`, `upload_status_deleted`, `ai_callback_signed` (vektor uji HMAC); `seq` dan `updated_at` di fixture status dan callback. `validate.sh` memeriksa tanda tangan vektor uji.
+
+### Ditegaskan
+- `token_expired` dan `token_invalid` dibedakan secara eksplisit beserta perilaku klien.
+- Unggahan terhapus: 200 `status: deleted`, `received_parts: []`, `received_bytes: 0`, `duration_ms` dan `sha256` tetap; PUT, complete, playback `409 upload_deleted`; 404 hanya untuk ID yang tidak ada (divalidasi skema).
+- `POST /v1/jobs/{job_id}/retry` mempertahankan `job_id` yang sama.
+- Header CORS menambah `If-Range`, `If-None-Match`, `Idempotency-Key`, serta mengekspos `ETag` dan `Last-Modified`.
+
 ## Fixture 2026-09-26 (skema tetap 2.0.0)
 
 - Tambah `fixtures/sample_meeting_30s.wav`: potongan sekitar 33 detik rapat terbuka BALEG DPR RI (WAV mono 16 kHz, 1,06 MB). Sumber dan dasar penggunaan dicatat di `README.md` bagian "Sumber audio fixture". Skema, OpenAPI, dan fixture JSON tidak berubah.

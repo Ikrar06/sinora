@@ -2,11 +2,10 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://sinora.local/schemas/ai_job_request.schema.json",
   "title": "AiJobRequest",
-  "description": "Isi POST /v1/jobs (kontrak 2.0). Audio dirujuk lewat upload_id yang sudah berstatus ready; tidak ada path berkas bersama.",
+  "description": "Isi POST /v1/jobs (kontrak 2.1). Audio dirujuk lewat tepat salah satu dari upload_id (satu unggahan) atau upload_ids (beberapa unggahan berurutan); semuanya milik meeting_id yang sama dan berstatus ready. Tidak ada path berkas bersama.",
   "type": "object",
   "required": [
     "meeting_id",
-    "upload_id",
     "language",
     "meeting",
     "glossary",
@@ -22,7 +21,18 @@
     "upload_id": {
       "type": "string",
       "pattern": "^upl_[A-Za-z0-9]+$",
-      "description": "Unggahan milik meeting_id yang sama dan berstatus ready."
+      "description": "Satu unggahan berstatus ready milik meeting_id yang sama. Dipertahankan untuk kompatibilitas 2.0."
+    },
+    "upload_ids": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^upl_[A-Za-z0-9]+$"
+      },
+      "description": "Beberapa unggahan berurutan (1 sampai N), misalnya rekaman yang terputus karena halaman dimuat ulang. Audio digabung sesuai urutan; total durasi paling lama 4 jam. (2.1)"
     },
     "language": {
       "const": "id"
@@ -115,5 +125,27 @@
       "type": "string",
       "format": "uri"
     }
-  }
+  },
+  "oneOf": [
+    {
+      "required": [
+        "upload_id"
+      ],
+      "not": {
+        "required": [
+          "upload_ids"
+        ]
+      }
+    },
+    {
+      "required": [
+        "upload_ids"
+      ],
+      "not": {
+        "required": [
+          "upload_id"
+        ]
+      }
+    }
+  ]
 }
