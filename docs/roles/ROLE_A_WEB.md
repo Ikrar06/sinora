@@ -208,7 +208,7 @@ Sebelum templat C siap (T6), buat templat placeholder di folder milikmu (`resour
 
 Mitra ingin bisa mengintegrasikan sendiri ke SIGAP (Laravel). Susun kode supaya modul notulensi bisa dipindah:
 
-- Logika domain di `app/Domain/Notulensi/`: `Services/` (impor hasil AI, versi notula, penerbitan), `Data/` (DTO rapat, paragraf, `NotulaPdfData`), `Formatters/` (`SigapTextFormatter`), `Ai/` (klien AI dan penerbit token). Domain tidak bergantung pada Livewire atau view.
+- Logika domain di `app/Domain/Notulensi/`: `Services/` (impor hasil AI, versi notula, penerbitan), `Data/` (DTO rapat dan paragraf), `Pdf/` (`NotulaPdfData` 2.0 dan `NotulaPdfDataFactory`, B6.5), `Formatters/` (`SigapTextFormatter`), `Ai/` (klien AI dan penerbit token). Domain tidak bergantung pada Livewire atau view.
 - Controller dan komponen Livewire **tipis**: validasi input, panggil service, tampilkan hasil.
 - Nama field di formulir, DTO, dan API mengikuti SIGAP:
 

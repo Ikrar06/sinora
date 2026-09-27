@@ -85,6 +85,13 @@ Variabel di `infra/env/.env.example` (B6.1). Sejak kontrak 2.1 ada tiga rahasia 
 ### 8.6 Cadangan dan pemulihan (KNF-18)
 _Diisi Pekan 7 (C5.5)._
 
+### 8.7 Risiko terbuka: skema kontrak di host web
+Web memvalidasi hasil AI terhadap `contracts/schemas/ai_result.schema.json` (B6.4), dan tes web membaca skema serta fixture dari `contracts/` di root repo. Di shared hosting hanya isi `apps/web` yang diunggah, sehingga folder `contracts/` **tidak tersedia** saat produksi.
+
+- **Arah solusi:** saat build rilis, skema yang dipakai saat runtime disalin ke dalam `apps/web` (misalnya `apps/web/resources/contracts/`), dan kode membaca path itu lewat satu konfigurasi, bukan path relatif ke root repo. Fixture tetap hanya untuk tes.
+- **Keputusan:** diambil bersama A saat `ImportAiResult` (M1), lalu dicatat di ADR bila mengubah proses rilis.
+- **Deteksi:** profil `shared-hosting-like` hanya memasang `apps/web`, sehingga validasi skema yang masih merujuk `contracts/` di root gagal di sana sebelum rilis.
+
 ## 9. Keamanan dan privasi [A, B, C]
 Autentikasi, peran, sesi 30 menit, JWT 15 menit, HMAC, signed URL, log audit, pemrosesan AI lokal (KNF-01), UU 27/2022.
 
