@@ -74,6 +74,7 @@
     "View recovery codes": "Lihat kode pemulihan",
     "When you enable two-factor authentication, you will be prompted for a secure pin during login. This pin can be retrieved from a TOTP-supported application on your phone.": "Jika autentikasi dua faktor diaktifkan, Anda akan diminta memasukkan PIN yang aman saat masuk. PIN ini diperoleh dari aplikasi autentikator (TOTP) di ponsel Anda.",
     "You will be prompted for a secure, random pin during login, which you can retrieve from the TOTP-supported application on your phone.": "Saat masuk, Anda akan diminta memasukkan PIN acak yang aman dari aplikasi autentikator (TOTP) di ponsel Anda.",
+    "Your account has been deactivated. Please contact an administrator.": "Akun Anda dinonaktifkan. Hubungi administrator.",
     "log in": "masuk",
     "login using a recovery code": "masuk memakai kode pemulihan",
     "login using an authentication code": "masuk memakai kode autentikasi",
