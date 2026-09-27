@@ -3,12 +3,16 @@
     sinora-ai doctor [--json]
     sinora-ai run --audio rekaman.wav --meta meta.json --out hasil.json
                   [--stages normalize,diarize] [--config configs/candidates/x.yaml] [--work-dir DIR]
+    sinora-ai stage extract --input <work>/jobs/<id>/stage_segment.json --out extract.json
+                    [--config configs/candidates/x.yaml]
     sinora-ai worker [--burst]
 
 `run` memakai orchestrator yang sama dengan worker, tanpa API, antrean, maupun callback, dan
 membaca berkas audio lokal langsung. Checkpoint ditulis di `--work-dir` (default
 `<out>.work/`), sehingga menjalankan ulang perintah yang sama melanjutkan dari checkpoint.
 `--stages` berhenti setelah tahap terakhir yang diminta dan menulis keluaran tahap itu ke `--out`.
+`stage` menjalankan ulang satu tahap dari checkpoint tahap-tahap sebelumnya (misalnya untuk
+membandingkan kandidat LLM pada transkrip yang sama), lalu menghapus checkpoint sesudahnya.
 """
 
 from __future__ import annotations
@@ -24,10 +28,11 @@ import platform
 import shutil
 import sys
 import tempfile
-from collections.abc import Sequence
+import time
+from collections.abc import Awaitable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from sinora_ai import __version__, gpu
 from sinora_ai.config import Settings
@@ -255,6 +260,98 @@ def _run(args: argparse.Namespace) -> int:
     return 0
 
 
+# ---------- stage ----------
+
+
+async def _await(awaitable: Awaitable[dict[str, Any]]) -> dict[str, Any]:
+    return await awaitable
+
+
+def _stage(args: argparse.Namespace) -> int:
+    """Jalankan ulang satu tahap dari checkpoint tahap sebelumnya (R7, untuk benchmark C)."""
+    from sinora_ai.engines.factory import build_engines
+    from sinora_ai.jobs.store import JobStore
+    from sinora_ai.pipeline.config import load_pipeline_config
+    from sinora_ai.pipeline.orchestrator import PIPELINE_STAGES
+    from sinora_ai.pipeline.stages import STAGE_FUNCS, RunContext, StageError
+
+    stage = args.name
+    if stage not in PIPELINE_STAGES or stage == "normalize":
+        allowed = ", ".join(s for s in PIPELINE_STAGES if s != "normalize")
+        print(f"Tahap tidak didukung: {stage} (pilihan: {allowed})", file=sys.stderr)
+        return 2
+    if args.input:
+        job_dir = Path(args.input).resolve().parent
+        work, job_id = job_dir.parent.parent, job_dir.name
+    elif args.work_dir:
+        work, job_id = Path(args.work_dir), args.job
+    else:
+        print("Isi --input <stage_x.json> atau --work-dir <DIR>", file=sys.stderr)
+        return 2
+    store = JobStore(work)
+    if job_id is None:
+        jobs = [j.job_id for j in store.all()]
+        if len(jobs) != 1:
+            print(f"Pilih job dengan --job (ditemukan: {', '.join(jobs) or 'tidak ada'})",
+                  file=sys.stderr)  # fmt: skip
+            return 2
+        job_id = jobs[0]
+    if not store.exists(job_id):
+        print(f"Job tidak ditemukan: {job_id} di {work}", file=sys.stderr)
+        return 2
+
+    settings = _settings_for_doctor()
+    config = load_pipeline_config(
+        settings.config_dir, Path(args.config) if args.config else settings.pipeline_config
+    )
+    try:
+        engines = build_engines(settings, config)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    from sinora_ai.uploads.media import Media
+
+    ctx = RunContext(
+        job_id=job_id,
+        request=store.request(job_id),
+        config=config,
+        store=store,
+        media=cast(Media, None),  # hanya `normalize` memakai ffmpeg, dan tahap itu tidak didukung
+        contracts_dir=settings.contracts_dir,
+        resolve_sources=lambda: [],
+        make_playback=False,
+        engines=engines,
+    )
+    index = PIPELINE_STAGES.index(stage)
+    for previous in PIPELINE_STAGES[:index]:
+        checkpoint = store.read_checkpoint(job_id, previous)
+        if checkpoint is None:
+            print(
+                f"Checkpoint tahap {previous} belum ada; jalankan dulu "
+                f"`sinora-ai run ... --stages {previous}`",
+                file=sys.stderr,
+            )
+            return 1
+        ctx.outputs[previous] = checkpoint["output"]
+    started = time.monotonic()
+    try:
+        output: dict[str, Any] = asyncio.run(_await(STAGE_FUNCS[stage](ctx)))
+    except StageError as exc:
+        print(f"Gagal di tahap {stage}: {exc.code}: {exc.message}", file=sys.stderr)
+        return 1
+    finally:
+        gpu.release()
+    store.write_checkpoint(job_id, stage, output, int((time.monotonic() - started) * 1000))
+    # Checkpoint tahap sesudahnya sudah basi: hapus agar `run` berikutnya menghitung ulang.
+    for later in PIPELINE_STAGES[index + 1 :]:
+        store.checkpoint_path(job_id, later).unlink(missing_ok=True)
+    (store.dir(job_id) / "result.json").unlink(missing_ok=True)
+    out = Path(args.out)
+    out.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Selesai: {out} (checkpoint {store.checkpoint_path(job_id, stage)})")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="sinora-ai", description="Alat layanan AI SINORA.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -270,6 +367,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     p_run.add_argument("--config", help="berkas kandidat konfigurasi")
     p_run.add_argument("--work-dir", help="direktori checkpoint (default <out>.work)")
+    p_stage = sub.add_parser(
+        "stage", help="jalankan ulang satu tahap dari checkpoint (misalnya extract, compose)"
+    )
+    p_stage.add_argument("name", help="nama tahap, misalnya extract")
+    p_stage.add_argument("--input", help="checkpoint tahap sebelumnya (jobs/<id>/stage_x.json)")
+    p_stage.add_argument("--work-dir", help="direktori kerja `run` (<out>.work)")
+    p_stage.add_argument("--job", help="job_id bila direktori kerja berisi lebih dari satu job")
+    p_stage.add_argument("--out", required=True)
+    p_stage.add_argument("--config", help="berkas kandidat konfigurasi")
     p_worker = sub.add_parser(
         "worker", help="jalankan worker antrean (sama dengan python -m sinora_ai.worker.run)"
     )
@@ -279,6 +385,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return doctor(args.json)
     if args.command == "run":
         return _run(args)
+    if args.command == "stage":
+        return _stage(args)
     from sinora_ai.worker.run import main as worker_main
 
     return worker_main(["--burst"] if args.burst else [])

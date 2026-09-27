@@ -29,6 +29,7 @@ from sinora_ai.pipeline.config import PipelineConfig
 from sinora_ai.schemas import AiJobRequest, JobErrorCode, Stage
 from sinora_ai.textproc.evidence import Evidence, EvidenceConfig, index_segments, validate_block
 from sinora_ai.textproc.merge import DraftItem, TopicSpan, assign_topics, number_items
+from sinora_ai.textproc.names import suggest_names
 from sinora_ai.textproc.narrative import (
     Paragraph,
     assemble_narrative,
@@ -506,7 +507,7 @@ async def validate(ctx: RunContext) -> dict[str, Any]:
         "meeting_id": ctx.request.meeting_id,
         "audio": {"duration_ms": ctx.out("normalize")["duration_ms"]},
         "models": ctx.config.models(),
-        "speakers": ctx.out("diarize")["speakers"],
+        "speakers": _speakers_with_names(ctx, segments),
         "segments": [dict(s.__dict__) for s in segments],
         "topics": ctx.out("segment")["topics"],
         "items": items,
@@ -518,6 +519,17 @@ async def validate(ctx: RunContext) -> dict[str, Any]:
     if errors:
         raise StageError("LLM_INVALID_OUTPUT", "Hasil tidak lolos skema: " + "; ".join(errors[:5]))
     return {"result": result, "warnings": []}
+
+
+def _speakers_with_names(
+    ctx: RunContext, segments: list[TranscriptSegment]
+) -> list[dict[str, Any]]:
+    """R5.11: saran nama dari perkenalan/sapaan ke `suggested_name` (dikonfirmasi notulis)."""
+    names = suggest_names(segments, ctx.request.meeting.participants)
+    return [
+        dict(s, suggested_name=names[s["label"]].name if s["label"] in names else None)
+        for s in ctx.out("diarize")["speakers"]
+    ]
 
 
 STAGE_FUNCS: dict[Stage, StageFn] = {

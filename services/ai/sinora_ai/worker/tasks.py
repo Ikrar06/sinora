@@ -88,6 +88,13 @@ async def execute(
             stub_seconds=settings.stub_stage_seconds,
             engines=engines,
         )
+        if settings.redis_url:
+            # R5.9: jangan mulai job baru selama sesi transkrip live nyata memakai GPU.
+            from sinora_ai.live.flag import LiveFlag, wait_until_idle
+            from sinora_ai.worker.queue import connect
+
+            flag = LiveFlag(connect(settings.redis_url))
+            await wait_until_idle(flag, settings.live_wait_poll_seconds, job_id)
         await run_pipeline(ctx, notify)
     finally:
         await callbacks.drain(settings.callback_drain_seconds)
