@@ -1,0 +1,166 @@
+{
+  "keterangan": "Tanpa agenda dan tanpa pseudo-agenda; satu jendela keluaran LLM tidak valid; narasi gagal diganti rincian.",
+  "meeting": {
+    "title": "Rapat Evaluasi Laporan Kecamatan",
+    "date": "2026-09-23",
+    "agenda": null,
+    "participants": [
+      "Kepala Bidang",
+      "Staf Verifikasi"
+    ],
+    "participants_summary": null
+  },
+  "segments": [
+    {
+      "id": 1,
+      "start_ms": 0,
+      "end_ms": 39000,
+      "speaker": "SPK_1",
+      "text_raw": "ededeh, lama sekali mi datangnya laporan dari kecamatan",
+      "text_clean": ""
+    },
+    {
+      "id": 2,
+      "start_ms": 40000,
+      "end_ms": 79000,
+      "speaker": "SPK_1",
+      "text_raw": "laporan inovasi kecamatan nomor satu sudah masuk ji, tinggal diverifikasi",
+      "text_clean": ""
+    },
+    {
+      "id": 3,
+      "start_ms": 80000,
+      "end_ms": 119000,
+      "speaker": "SPK_2",
+      "text_raw": "laporan inovasi kecamatan nomor dua sudah masuk ji, tinggal diverifikasi",
+      "text_clean": ""
+    },
+    {
+      "id": 4,
+      "start_ms": 120000,
+      "end_ms": 159000,
+      "speaker": "SPK_1",
+      "text_raw": "laporan inovasi kecamatan nomor tiga sudah masuk ji, tinggal diverifikasi",
+      "text_clean": ""
+    },
+    {
+      "id": 5,
+      "start_ms": 160000,
+      "end_ms": 199000,
+      "speaker": "SPK_2",
+      "text_raw": "laporan inovasi kecamatan nomor empat sudah masuk ji, tinggal diverifikasi",
+      "text_clean": ""
+    },
+    {
+      "id": 6,
+      "start_ms": 200000,
+      "end_ms": 239000,
+      "speaker": "SPK_1",
+      "text_raw": "laporan inovasi kecamatan nomor lima sudah masuk ji, tinggal diverifikasi",
+      "text_clean": ""
+    },
+    {
+      "id": 7,
+      "start_ms": 240000,
+      "end_ms": 279000,
+      "speaker": "SPK_2",
+      "text_raw": "laporan inovasi kecamatan nomor enam sudah masuk ji, tinggal diverifikasi",
+      "text_clean": ""
+    },
+    {
+      "id": 8,
+      "start_ms": 280000,
+      "end_ms": 319000,
+      "speaker": "SPK_1",
+      "text_raw": "laporan inovasi kecamatan nomor tujuh sudah masuk ji, tinggal diverifikasi",
+      "text_clean": ""
+    },
+    {
+      "id": 9,
+      "start_ms": 320000,
+      "end_ms": 359000,
+      "speaker": "SPK_2",
+      "text_raw": "laporan inovasi kecamatan nomor delapan sudah masuk ji, tinggal diverifikasi",
+      "text_clean": ""
+    },
+    {
+      "id": 10,
+      "start_ms": 360000,
+      "end_ms": 399000,
+      "speaker": "SPK_1",
+      "text_raw": "tawwa, bagus mi itu, kita lanjutkan minggu depan",
+      "text_clean": ""
+    }
+  ],
+  "llm": {
+    "PseudoAgenda": [
+      {
+        "topics": [
+          "Laporan kecamatan"
+        ]
+      }
+    ],
+    "TitlesOutput": [
+      {
+        "titles": [
+          {
+            "id": 1,
+            "title": "Evaluasi laporan inovasi kecamatan"
+          }
+        ]
+      }
+    ],
+    "ExtractionOutput": [
+      {
+        "items": [
+          {
+            "section": "pokok_pembahasan",
+            "text": "Laporan inovasi dari kecamatan sudah masuk dan tinggal diverifikasi.",
+            "speakers": [
+              "SPK_2"
+            ],
+            "evidence": [
+              {
+                "segment_id": 2,
+                "quote": "laporan inovasi kecamatan nomor satu sudah masuk ji"
+              }
+            ]
+          }
+        ]
+      },
+      "INVALID"
+    ],
+    "ItemsOutput": [
+      {
+        "items": [
+          {
+            "id": "I1",
+            "text": "Laporan inovasi dari kecamatan sudah masuk dan tinggal diverifikasi."
+          }
+        ]
+      }
+    ],
+    "NarrativeOutput": [
+      "INVALID"
+    ]
+  },
+  "harapan": {
+    "sections": [
+      "pokok_pembahasan"
+    ],
+    "items_flagged": [
+      false
+    ],
+    "paragraphs": 1,
+    "paragraph_flags": [
+      null
+    ],
+    "topic_titles": [
+      "Evaluasi laporan inovasi kecamatan"
+    ],
+    "warnings_contains": [
+      "dilewati",
+      "diganti rincian"
+    ]
+  }
+}

@@ -27,7 +27,7 @@ from typing import Literal, Protocol
 
 from sinora_ai.textproc.facts import Fact, FactConfig, find_new_facts
 from sinora_ai.textproc.fuzzy import Scorer, resolve_scorer
-from sinora_ai.textproc.text import normalize
+from sinora_ai.textproc.text import normalize, tokenize
 
 EvidenceStatus = Literal["exact", "fuzzy", "not_found", "segment_missing", "empty_quote"]
 FlagReason = Literal["evidence_not_found", "evidence_empty", "new_fact_in_text"]
@@ -164,3 +164,38 @@ def validate_block(
     if new:
         return BlockValidation(checks, new, True, "new_fact_in_text")
     return BlockValidation(checks, (), False, None)
+
+
+def locate_quote(
+    quote: str,
+    texts: Sequence[str],
+    threshold: float = 85.0,
+    scorer: Scorer | None = None,
+) -> str | None:
+    """Potongan **persis** dari salah satu `texts` yang paling cocok dengan `quote`.
+
+    Kutipan dari LLM sering sedikit berbeda dari transkrip (huruf besar, tanda baca, satu kata
+    salah). Fungsi ini mencari rangkaian kata di teks segmen dengan kemiripan tertinggi
+    (panjang ±2 kata dari kutipan) dan mengembalikan potongan teks aslinya, sehingga bukti yang
+    disimpan selalu kutipan persis (B6.4). `None` bila tidak ada yang mencapai `threshold`.
+    """
+    sc = resolve_scorer(scorer)
+    needle = normalize(quote)
+    if not needle:
+        return None
+    n = len(needle.split())
+    best: tuple[float, int, str] | None = None
+    for order, text in enumerate(texts):
+        toks = tokenize(text)
+        for size in range(max(1, n - 2), n + 3):
+            for i in range(0, len(toks) - size + 1):
+                start, end = toks[i].start, toks[i + size - 1].end
+                candidate = text[start:end]
+                score = sc.ratio(needle, normalize(candidate))
+                if best is None or (score, -order) > (best[0], -best[1]):
+                    best = (score, order, candidate)
+                if score >= 100.0:
+                    return candidate
+    if best is None or best[0] < threshold:
+        return None
+    return best[2]

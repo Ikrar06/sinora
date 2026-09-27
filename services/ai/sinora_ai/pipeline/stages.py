@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -16,10 +16,12 @@ from typing import Any
 from sinora_ai import gpu
 from sinora_ai.config import MAX_DURATION_MS
 from sinora_ai.contract import schema_errors
-from sinora_ai.engines.base import STUB_ENGINES, Embedder, Engines
+from sinora_ai.engines.base import STUB_ENGINES, Embedder, Engines, LlmUnavailable
 from sinora_ai.engines.bow_embedder import BowEmbedder
 from sinora_ai.jobs.store import JobStore
 from sinora_ai.pipeline import clean as clean_step
+from sinora_ai.pipeline import compose as compose_step
+from sinora_ai.pipeline import extract as extract_step
 from sinora_ai.pipeline import segment as segment_step
 from sinora_ai.pipeline import transcribe as transcribe_step
 from sinora_ai.pipeline.audio import AudioFormatError, WavReader
@@ -318,7 +320,52 @@ async def segment(ctx: RunContext) -> dict[str, Any]:
     }
 
 
-async def extract(ctx: RunContext) -> dict[str, Any]:  # STUB (B-M1-02)
+async def extract(ctx: RunContext) -> dict[str, Any]:
+    llm = ctx.engines.llm
+    if llm is None:
+        return await _stub_extract(ctx)
+    segments = _segments(ctx)
+    meeting = ctx.request.meeting
+    try:
+        outcome = await extract_step.run_extract(
+            llm,
+            segments,
+            _topic_spans(ctx),
+            meeting.title,
+            meeting.date,
+            ctx.config.extract,
+            ctx.config.validate_.fuzzy_threshold,
+        )
+    except LlmUnavailable as exc:
+        raise StageError("LLM_UNAVAILABLE", exc.message) from exc
+    finally:
+        await llm.unload()
+    return {
+        "items": [_item_dict(i) for i in outcome.items],
+        "prompt": extract_step.PROMPT,
+        "stats": {"windows": outcome.windows, "failed_windows": outcome.failed_windows},
+        "warnings": outcome.warnings,
+    }
+
+
+def _topic_spans(ctx: RunContext) -> list[TopicSpan]:
+    return [TopicSpan(t["id"], t["start_ms"], t["end_ms"]) for t in ctx.out("segment")["topics"]]
+
+
+def _draft(item: dict[str, Any]) -> DraftItem:
+    return DraftItem(
+        section=item["section"],
+        text=item["text"],
+        evidence=tuple(_evidence(item)),
+        speakers=tuple(item["speakers"]),
+        assignee=item["assignee"],
+        due_date=item["due_date"],
+        topic_id=item["topic_id"],
+        id=item["id"],
+    )
+
+
+async def _stub_extract(ctx: RunContext) -> dict[str, Any]:  # STUB (B-M1-02)
     await _stub_pause(ctx)
     segments = _segments(ctx)
     first = segments[0]
@@ -328,9 +375,8 @@ async def extract(ctx: RunContext) -> dict[str, Any]:  # STUB (B-M1-02)
         evidence=(Evidence(first.id, first.text_raw),),
         speakers=(first.speaker,) if first.speaker else (),
     )
-    topics = [TopicSpan(t["id"], t["start_ms"], t["end_ms"]) for t in ctx.out("segment")["topics"]]
     starts = _starts(segments)
-    items = number_items(assign_topics([draft], topics, starts), starts)
+    items = number_items(assign_topics([draft], _topic_spans(ctx), starts), starts)
     return {"items": [_item_dict(i) for i in items], "warnings": [_stub_warning("extract")]}
 
 
@@ -347,7 +393,53 @@ def _item_dict(item: DraftItem) -> dict[str, Any]:
     }
 
 
-async def compose(ctx: RunContext) -> dict[str, Any]:  # STUB (B-M1-02)
+def _paragraph_dicts(paragraphs: Sequence[Paragraph]) -> list[dict[str, Any]]:
+    return [
+        {
+            "no": p.no,
+            "text": p.text,
+            "evidence": [{"segment_id": e.segment_id, "quote": e.quote} for e in p.evidence],
+            "item_ids": list(p.item_ids),
+        }
+        for p in paragraphs
+    ]
+
+
+async def compose(ctx: RunContext) -> dict[str, Any]:
+    llm = ctx.engines.llm
+    if llm is None:
+        return await _stub_compose(ctx)
+    segments = _segments(ctx)
+    cfg = ctx.config
+    meeting = ctx.request.meeting
+    params = compose_step.ComposeParams(
+        meeting_title=meeting.title,
+        meeting_date=meeting.date,
+        mode=cfg.compose.mode,
+        single_pass_max_ms=round(cfg.compose.single_pass_max_min * 60_000),
+        quote_max_words=cfg.extract.quote_max_words,
+        evidence_threshold=cfg.validate_.fuzzy_threshold,
+    )
+    titles = {t["id"]: t["title"] for t in ctx.out("segment")["topics"]}
+    items = [_draft(i) for i in ctx.out("extract")["items"]]
+    try:
+        outcome = await compose_step.run_compose(
+            llm, segments, items, _topic_spans(ctx), titles, params
+        )
+    except LlmUnavailable as exc:
+        raise StageError("LLM_UNAVAILABLE", exc.message) from exc
+    finally:
+        await llm.unload()
+    return {
+        "narrative": _paragraph_dicts(outcome.narrative.paragraphs),
+        "items": [_item_dict(i) for i in outcome.items],
+        "prompt": compose_step.NARRATIVE_PROMPT,
+        "stats": outcome.stats.as_dict(),
+        "warnings": outcome.warnings,
+    }
+
+
+async def _stub_compose(ctx: RunContext) -> dict[str, Any]:  # STUB (B-M1-02)
     await _stub_pause(ctx)
     segments = _segments(ctx)
     item_ids = [i["id"] for i in ctx.out("extract")["items"]]
@@ -363,15 +455,7 @@ async def compose(ctx: RunContext) -> dict[str, Any]:  # STUB (B-M1-02)
         )
     assembled = assemble_narrative([paragraphs], _starts(segments), set(item_ids))
     return {
-        "narrative": [
-            {
-                "no": p.no,
-                "text": p.text,
-                "evidence": [{"segment_id": e.segment_id, "quote": e.quote} for e in p.evidence],
-                "item_ids": list(p.item_ids),
-            }
-            for p in assembled.paragraphs
-        ],
+        "narrative": _paragraph_dicts(assembled.paragraphs),
         "warnings": [*assembled.warnings, _stub_warning("compose")],
     }
 
@@ -389,7 +473,8 @@ async def validate(ctx: RunContext) -> dict[str, Any]:
     index = index_segments(segments)
     threshold = ctx.config.validate_.fuzzy_threshold
     items = []
-    for item in ctx.out("extract")["items"]:
+    # compose menulis ulang rincian ke bahasa baku; stub compose tidak mengubahnya.
+    for item in ctx.out("compose").get("items") or ctx.out("extract")["items"]:
         check = validate_block(item["text"], _evidence(item), index, EvidenceConfig(threshold))
         items.append(item | {"flagged": check.flagged, "flag_reason": check.flag_reason})
     narrative = []
@@ -446,3 +531,4 @@ STAGE_FUNCS: dict[Stage, StageFn] = {
     "validate": validate,
 }
 STUB_STAGES: frozenset[str] = frozenset({"diarize", "transcribe", "extract", "compose"})
+"""Tahap yang memakai keluaran pengganti bila mesinnya (diarisasi, ASR, LLM) tidak dipilih."""

@@ -1,0 +1,126 @@
+{
+  "keterangan": "Pembukaan tidak terekam sehingga paragraf 'Rapat dibuka' karangan dibuang; kutipan meleset diperbaiki menjadi persis.",
+  "meeting": {
+    "title": "Rapat Pembagian Tim Verifikator",
+    "date": "2026-09-23",
+    "agenda": "Pembagian tim verifikator per OPD",
+    "participants": [
+      "Kepala Bidang",
+      "Staf Verifikasi"
+    ],
+    "participants_summary": null
+  },
+  "segments": [
+    {
+      "id": 1,
+      "start_ms": 0,
+      "end_ms": 19000,
+      "speaker": "SPK_1",
+      "text_raw": "jadi untuk pembagian tim verifikator per OPD kita bagi tiga kelompok",
+      "text_clean": ""
+    },
+    {
+      "id": 2,
+      "start_ms": 20000,
+      "end_ms": 39000,
+      "speaker": "SPK_2",
+      "text_raw": "iye pak, kelompok satu pegang dinas pendidikan dan dinas kesehatan",
+      "text_clean": ""
+    },
+    {
+      "id": 3,
+      "start_ms": 40000,
+      "end_ms": 59000,
+      "speaker": "SPK_1",
+      "text_raw": "oke kita pakai pembagian itu mi",
+      "text_clean": ""
+    }
+  ],
+  "llm": {
+    "ExtractionOutput": [
+      {
+        "items": [
+          {
+            "section": "keputusan",
+            "text": "Rapat menyepakati pembagian tim verifikator menjadi tiga kelompok.",
+            "speakers": [
+              "SPK_1"
+            ],
+            "evidence": [
+              {
+                "segment_id": 3,
+                "quote": "Oke, kita pakai pembagian itu"
+              },
+              {
+                "segment_id": 1,
+                "quote": "kita bagi 3 kelompok"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "ItemsOutput": [
+      {
+        "items": [
+          {
+            "id": "I1",
+            "text": "Rapat menyepakati pembagian tim verifikator per OPD menjadi tiga kelompok."
+          }
+        ]
+      }
+    ],
+    "NarrativeOutput": [
+      {
+        "paragraphs": [
+          {
+            "text": "Rapat dibuka oleh SPK_1 yang memimpin pembahasan.",
+            "evidence": [
+              {
+                "segment_id": 1,
+                "quote": "jadi untuk pembagian tim"
+              }
+            ],
+            "item_ids": []
+          },
+          {
+            "text": "SPK_1 mengusulkan pembagian tim verifikator per OPD menjadi tiga kelompok, dan SPK_2 menyebut kelompok satu memegang Dinas Pendidikan dan Dinas Kesehatan. Rapat menyepakati pembagian tersebut.",
+            "evidence": [
+              {
+                "segment_id": 1,
+                "quote": "pembagian tim verifikator per OPD kita bagi tiga kelompok"
+              },
+              {
+                "segment_id": 2,
+                "quote": "kelompok satu pegang Dinas Pendidikan dan Dinas Kesehatan"
+              },
+              {
+                "segment_id": 3,
+                "quote": "oke kita pakai pembagian itu"
+              }
+            ],
+            "item_ids": [
+              "I1"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "harapan": {
+    "sections": [
+      "keputusan"
+    ],
+    "items_flagged": [
+      false
+    ],
+    "paragraphs": 1,
+    "paragraph_flags": [
+      null
+    ],
+    "exact_quotes": true,
+    "warnings_contains": [
+      "Paragraf pembukaan/penutupan yang tidak terekam dibuang"
+    ]
+  }
+}

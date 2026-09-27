@@ -1,0 +1,228 @@
+{
+  "keterangan": "Pembukaan dan penutupan terekam, keputusan eksplisit, tindak lanjut dengan tenggat relatif.",
+  "meeting": {
+    "title": "Rapat Koordinasi Verifikasi Berkas Inovasi",
+    "date": "2026-09-23",
+    "agenda": "1. Verifikasi berkas inovasi daerah",
+    "participants": [
+      "Kepala Bidang",
+      "Staf Verifikasi"
+    ],
+    "participants_summary": null
+  },
+  "segments": [
+    {
+      "id": 1,
+      "start_ms": 0,
+      "end_ms": 19000,
+      "speaker": "SPK_1",
+      "text_raw": "assalamualaikum warahmatullahi wabarakatuh, baik rapat ini saya buka",
+      "text_clean": ""
+    },
+    {
+      "id": 2,
+      "start_ms": 20000,
+      "end_ms": 39000,
+      "speaker": "SPK_1",
+      "text_raw": "agenda kita hari ini verifikasi berkas inovasi daerah",
+      "text_clean": ""
+    },
+    {
+      "id": 3,
+      "start_ms": 40000,
+      "end_ms": 59000,
+      "speaker": "SPK_2",
+      "text_raw": "iye pak, berkas yang masuk sudah seratus tujuh puluh empat",
+      "text_clean": ""
+    },
+    {
+      "id": 4,
+      "start_ms": 60000,
+      "end_ms": 79000,
+      "speaker": "SPK_2",
+      "text_raw": "tapi ada dua puluh berkas yang belum lengkap ji persyaratannya",
+      "text_clean": ""
+    },
+    {
+      "id": 5,
+      "start_ms": 80000,
+      "end_ms": 99000,
+      "speaker": "SPK_1",
+      "text_raw": "kalau begitu kita sepakati verifikasi selesai hari Jumat depan",
+      "text_clean": ""
+    },
+    {
+      "id": 6,
+      "start_ms": 100000,
+      "end_ms": 119000,
+      "speaker": "SPK_2",
+      "text_raw": "iye siap, saya yang siapkan daftar berkas yang belum lengkap",
+      "text_clean": ""
+    },
+    {
+      "id": 7,
+      "start_ms": 120000,
+      "end_ms": 139000,
+      "speaker": "SPK_1",
+      "text_raw": "baik, rapat kita tutup, wassalamualaikum",
+      "text_clean": ""
+    }
+  ],
+  "llm": {
+    "ExtractionOutput": [
+      {
+        "items": [
+          {
+            "section": "pokok_pembahasan",
+            "text": "SPK_2 melaporkan berkas yang masuk berjumlah 174, dengan 20 berkas belum lengkap.",
+            "speakers": [
+              "SPK_2"
+            ],
+            "evidence": [
+              {
+                "segment_id": 3,
+                "quote": "berkas yang masuk sudah seratus tujuh puluh empat"
+              },
+              {
+                "segment_id": 4,
+                "quote": "ada dua puluh berkas yang belum lengkap"
+              }
+            ]
+          },
+          {
+            "section": "keputusan",
+            "text": "Rapat menyepakati verifikasi berkas selesai pada Jumat depan.",
+            "speakers": [
+              "SPK_1"
+            ],
+            "evidence": [
+              {
+                "segment_id": 5,
+                "quote": "kita sepakati verifikasi selesai hari Jumat depan"
+              }
+            ],
+            "due_date": "2026-09-25"
+          },
+          {
+            "section": "tindak_lanjut",
+            "text": "SPK_2 menyiapkan daftar berkas yang belum lengkap.",
+            "speakers": [
+              "SPK_2"
+            ],
+            "evidence": [
+              {
+                "segment_id": 6,
+                "quote": "saya yang siapkan daftar berkas yang belum lengkap"
+              }
+            ],
+            "assignee": "SPK_2",
+            "due_date": null
+          }
+        ]
+      }
+    ],
+    "ItemsOutput": [
+      {
+        "items": [
+          {
+            "id": "I1",
+            "text": "SPK_2 melaporkan bahwa berkas yang masuk berjumlah 174, dan 20 berkas di antaranya belum lengkap."
+          },
+          {
+            "id": "I2",
+            "text": "Rapat menyepakati verifikasi berkas diselesaikan pada Jumat depan."
+          },
+          {
+            "id": "I3",
+            "text": "SPK_2 akan menyiapkan daftar berkas yang belum lengkap."
+          }
+        ]
+      }
+    ],
+    "NarrativeOutput": [
+      {
+        "paragraphs": [
+          {
+            "text": "Rapat dibuka oleh SPK_1 dengan agenda verifikasi berkas inovasi daerah.",
+            "evidence": [
+              {
+                "segment_id": 1,
+                "quote": "rapat ini saya buka"
+              },
+              {
+                "segment_id": 2,
+                "quote": "agenda kita hari ini verifikasi berkas inovasi daerah"
+              }
+            ],
+            "item_ids": []
+          },
+          {
+            "text": "SPK_2 melaporkan bahwa berkas yang masuk berjumlah 174 dan 20 berkas belum lengkap. Rapat menyepakati verifikasi selesai pada Jumat depan, dan SPK_2 akan menyiapkan daftar berkas yang belum lengkap.",
+            "evidence": [
+              {
+                "segment_id": 3,
+                "quote": "Berkas yang masuk sudah seratus tujuh puluh empat"
+              },
+              {
+                "segment_id": 4,
+                "quote": "dua puluh berkas yang belum lengkap"
+              },
+              {
+                "segment_id": 5,
+                "quote": "kita sepakati verifikasi selesai hari Jumat depan"
+              },
+              {
+                "segment_id": 6,
+                "quote": "saya yang siapkan daftar berkas"
+              }
+            ],
+            "item_ids": [
+              "I1",
+              "I2",
+              "I3"
+            ]
+          },
+          {
+            "text": "Rapat ditutup oleh SPK_1.",
+            "evidence": [
+              {
+                "segment_id": 7,
+                "quote": "rapat kita tutup"
+              }
+            ],
+            "item_ids": []
+          }
+        ]
+      }
+    ]
+  },
+  "harapan": {
+    "sections": [
+      "pokok_pembahasan",
+      "keputusan",
+      "tindak_lanjut"
+    ],
+    "items_flagged": [
+      false,
+      false,
+      false
+    ],
+    "item_fields": {
+      "I2": {
+        "due_date": "2026-09-25"
+      },
+      "I3": {
+        "assignee": "SPK_2"
+      }
+    },
+    "paragraphs": 3,
+    "paragraph_flags": [
+      null,
+      null,
+      null
+    ],
+    "first_paragraph_starts": "Rapat dibuka",
+    "last_paragraph_starts": "Rapat ditutup",
+    "warnings_contains": []
+  }
+}

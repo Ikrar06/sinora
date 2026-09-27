@@ -74,6 +74,7 @@ packages = ["sinora_ai"]
 testpaths = ["tests"]
 markers = [
     "gpu: butuh GPU dan model asli (dilewati di CI)",
+    "llm: butuh Ollama lokal dengan model konfigurasi (dilewati bila tidak terjangkau)",
     "ffmpeg: butuh ffmpeg dan ffprobe asli (dilewati otomatis jika tidak ada)",
     "redis: butuh Redis di SINORA_AI_TEST_REDIS_URL (default redis://127.0.0.1:6390/15)",
 ]
