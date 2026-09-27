@@ -8,8 +8,10 @@ di dalam pemuat, jadi mode stub dan mock tidak pernah mengimpor torch.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from sinora_ai.config import Settings
-from sinora_ai.engines.base import Engines, LlmClient
+from sinora_ai.engines.base import AsrEngine, Diarizer, Engines, LlmClient, SpeechProbe
 from sinora_ai.pipeline.config import PipelineConfig
 
 ENGINE_NAMES: tuple[str, ...] = ("diarization", "asr", "vad", "embedding", "llm")
@@ -41,9 +43,55 @@ def build_llm(settings: Settings, config: PipelineConfig) -> LlmClient:
     )
 
 
+def asr_loader(settings: Settings, config: PipelineConfig) -> Callable[[], AsrEngine]:
+    asr = config.asr
+    if asr.engine != "faster_whisper":
+        raise ValueError(
+            f"Mesin ASR {asr.engine} belum diimplementasikan; pakai faster_whisper (ADR-002)"
+        )
+
+    def load() -> AsrEngine:
+        from sinora_ai.engines.faster_whisper_engine import FasterWhisperEngine
+
+        return FasterWhisperEngine(
+            asr.model,
+            device=config.device,
+            compute_type=asr.compute_type,
+            batch_size=asr.batch_size,
+            language=asr.language,
+            hotwords=asr.hotwords,
+            download_root=settings.model_dir,
+        )
+
+    return load
+
+
+def diarizer_loader(config: PipelineConfig) -> Callable[[], Diarizer]:
+    def load() -> Diarizer:
+        from sinora_ai.engines.pyannote_diarizer import PyannoteDiarizer
+
+        return PyannoteDiarizer(config.diarization.pipeline, device=config.device)
+
+    return load
+
+
+def probe_loader() -> Callable[[], SpeechProbe]:
+    def load() -> SpeechProbe:
+        from sinora_ai.engines.silero_probe import SileroProbe
+
+        return SileroProbe()
+
+    return load
+
+
 def build_engines(settings: Settings, config: PipelineConfig) -> Engines:
     real = parse_real_engines(settings.real_engines)
-    unsupported = sorted(real - {"llm"})
+    unsupported = sorted(real - {"llm", "asr", "diarization", "vad"})
     if unsupported:
         raise ValueError(f"Mesin nyata belum tersedia di versi ini: {', '.join(unsupported)}")
-    return Engines(llm=build_llm(settings, config) if "llm" in real else None)
+    return Engines(
+        diarizer=diarizer_loader(config) if "diarization" in real else None,
+        asr=asr_loader(settings, config) if "asr" in real else None,
+        speech_probe=probe_loader() if "vad" in real else None,
+        llm=build_llm(settings, config) if "llm" in real else None,
+    )

@@ -36,3 +36,76 @@ class FakeLlm:
 
     def prompts_for(self, schema_name: str) -> list[dict[str, Any]]:
         return [json.loads(p) for s, _, p in self.calls if s == schema_name]
+
+
+# ---------- audio dan mesin ASR/diarisasi tiruan ----------
+
+
+def tone_pcm(ms: int, amplitude: int = 8000, freq: float = 220.0) -> bytes:
+    import math
+    from array import array
+
+    n = ms * 16
+    return array(
+        "h", (int(amplitude * math.sin(2 * math.pi * freq * i / 16000)) for i in range(n))
+    ).tobytes()
+
+
+def silence_pcm(ms: int) -> bytes:
+    return bytes(ms * 32)
+
+
+def write_wav(path: Any, pcm: bytes, rate: int = 16000, channels: int = 1) -> None:
+    import wave
+
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(channels)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(pcm)
+
+
+@dataclass
+class FakeAsr:
+    """Satu kata per 500 ms audio; `script` (urutan) menggantikan teks per panggilan bila diisi."""
+
+    script: list[str] | None = None
+    name: str = "fake/asr"
+    calls: list[int] = field(default_factory=list)
+    no_speech_prob: float | None = 0.05
+    avg_logprob: float | None = -0.2
+
+    def transcribe(self, pcm: bytes) -> Any:
+        from sinora_ai.engines.base import AsrOutput, AsrPiece
+
+        self.calls.append(len(pcm))
+        ms = len(pcm) // 32
+        if self.script is not None:
+            text = self.script[len(self.calls) - 1] if len(self.calls) <= len(self.script) else ""
+            pieces = (AsrPiece(0, ms, text),)
+        else:
+            half = ms // 2
+            words = max(1, ms // 500)
+            first = " ".join(f"kata{i}" for i in range(1, words // 2 + 1)) or "kata1"
+            second = " ".join(f"kata{i}" for i in range(words // 2 + 1, words + 1)) or "akhir"
+            pieces = (AsrPiece(0, half, first), AsrPiece(half, ms, second))
+        return AsrOutput(pieces, self.no_speech_prob, self.avg_logprob)
+
+
+@dataclass
+class FakeDiarizer:
+    turns: list[Any]
+    name: str = "fake/diarizer"
+    calls: list[tuple[Any, int | None, int | None]] = field(default_factory=list)
+
+    def diarize(self, wav: Any, min_speakers: int | None, max_speakers: int | None) -> list[Any]:
+        self.calls.append((wav, min_speakers, max_speakers))
+        return list(self.turns)
+
+
+@dataclass
+class FakeProbe:
+    ratio: float = 0.9
+
+    def speech_ratio(self, pcm: bytes) -> float:
+        return self.ratio

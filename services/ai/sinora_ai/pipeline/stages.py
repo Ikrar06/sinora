@@ -13,11 +13,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from sinora_ai import gpu
 from sinora_ai.config import MAX_DURATION_MS
 from sinora_ai.contract import schema_errors
 from sinora_ai.engines.base import STUB_ENGINES, Engines
 from sinora_ai.jobs.store import JobStore
 from sinora_ai.pipeline import clean as clean_step
+from sinora_ai.pipeline import transcribe as transcribe_step
+from sinora_ai.pipeline.audio import AudioFormatError, WavReader
 from sinora_ai.pipeline.config import PipelineConfig
 from sinora_ai.schemas import AiJobRequest, JobErrorCode, Stage
 from sinora_ai.textproc.evidence import Evidence, EvidenceConfig, index_segments, validate_block
@@ -166,19 +169,37 @@ async def normalize(ctx: RunContext) -> dict[str, Any]:
     return output
 
 
-# ---------- stub ----------
+# ---------- mesin atau stub ----------
 
 
-async def diarize(ctx: RunContext) -> dict[str, Any]:  # STUB (B-M1-02)
+async def diarize(ctx: RunContext) -> dict[str, Any]:
     _require_audio(ctx)
-    await _stub_pause(ctx)
-    duration = ctx.out("normalize")["duration_ms"]
-    raw = [Turn(0, duration, "stub_0")]
-    turns = relabel_turns(raw, speaker_labels(raw))
+    loader = ctx.engines.diarizer
+    if loader is None:  # STUB (B-M1-02)
+        await _stub_pause(ctx)
+        duration = ctx.out("normalize")["duration_ms"]
+        return _diarize_output([Turn(0, duration, "stub_0")], [_stub_warning("diarize")])
+    wav = ctx.store.normalized_path(ctx.job_id)
+    options, cfg = ctx.request.options, ctx.config.diarization
+    min_speakers = options.min_speakers or cfg.min_speakers
+    max_speakers = options.max_speakers or cfg.max_speakers
+
+    def run() -> list[Turn]:
+        with gpu.loaded(loader, "diarisasi") as diarizer:
+            return diarizer.diarize(wav, min_speakers, max_speakers)
+
+    raw = await asyncio.to_thread(run)
+    if not raw:
+        raise StageError("DIARIZATION_FAILED", "Tidak ada ucapan yang terdeteksi di rekaman.")
+    return _diarize_output(raw, [])
+
+
+def _diarize_output(raw: list[Turn], warnings: list[str]) -> dict[str, Any]:
+    labels = speaker_labels(raw)
+    turns = relabel_turns(raw, labels)
     return {
-        "turns": [
-            {"start_ms": t.start_ms, "end_ms": t.end_ms, "speaker": t.speaker} for t in turns
-        ],
+        "turns": transcribe_step.turns_to_dicts(turns),
+        "raw_labels": labels,
         "speakers": [
             {
                 "label": s.label,
@@ -188,12 +209,39 @@ async def diarize(ctx: RunContext) -> dict[str, Any]:  # STUB (B-M1-02)
             }
             for s in speaker_summaries(turns)
         ],
-        "warnings": [_stub_warning("diarize")],
+        "warnings": warnings,
     }
 
 
-async def transcribe(ctx: RunContext) -> dict[str, Any]:  # STUB (B-M1-02)
+async def transcribe(ctx: RunContext) -> dict[str, Any]:
     _require_audio(ctx)
+    loader = ctx.engines.asr
+    if loader is None:
+        return await _stub_transcribe(ctx)
+    try:
+        reader = WavReader(ctx.store.normalized_path(ctx.job_id))
+    except (AudioFormatError, OSError) as exc:
+        raise StageError("STT_FAILED", f"Audio hasil normalisasi tidak terbaca: {exc}") from exc
+    turns = transcribe_step.turns_from_dicts(ctx.out("diarize")["turns"])
+    probe_loader = ctx.engines.speech_probe
+    cfg = ctx.config
+
+    def run() -> transcribe_step.TranscribeOutcome:
+        probe = probe_loader() if probe_loader is not None else None
+        with gpu.loaded(loader, "ASR") as asr:
+            return transcribe_step.transcribe_chunks(reader, turns, cfg.chunks, cfg.vad, asr, probe)
+
+    outcome = await asyncio.to_thread(run)
+    if not outcome.segments:
+        raise StageError("STT_FAILED", "Tidak ada ucapan yang berhasil ditranskripsi.")
+    return {
+        "segments": [dict(s.__dict__) for s in outcome.segments],
+        "stats": outcome.stats.as_dict(),
+        "warnings": outcome.warnings,
+    }
+
+
+async def _stub_transcribe(ctx: RunContext) -> dict[str, Any]:  # STUB (B-M1-02)
     await _stub_pause(ctx)
     duration = ctx.out("normalize")["duration_ms"]
     if duration <= 0:
@@ -233,7 +281,7 @@ async def clean(ctx: RunContext) -> dict[str, Any]:
     }
 
 
-# ---------- stub ----------
+# ---------- mesin atau stub ----------
 
 
 async def segment(ctx: RunContext) -> dict[str, Any]:  # STUB (B-M1-02)
