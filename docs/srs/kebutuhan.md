@@ -1,8 +1,8 @@
 # Indeks Kebutuhan SINORA (ringkas)
 
-> Ringkasan dari `SRS_SINORA_v0.3.md` (dengan catatan **revisi 0.4 berdasarkan rapat mitra 2**, 25 September 2026) untuk rujukan cepat. Jika berbeda, SRS yang berlaku. Kolom **Pemilik** mengikuti pembagian peran di `docs/roles/`.
+> Ringkasan dari `SRS_SINORA_v0.4.md` (dengan catatan **revisi 0.4 berdasarkan rapat mitra 2**, 25 September 2026) untuk rujukan cepat. Jika berbeda, SRS yang berlaku. Kolom **Pemilik** mengikuti pembagian peran di `docs/roles/`.
 >
-> **Revisi 0.4:** KF-03, KF-04, KF-10, KF-13, KF-14, dan KF-17 dirumuskan ulang; KF-18 dihapus dari rencana (pengembangan lanjutan); KF-24 baru; prioritas disusun ulang; isu terbuka IS-09 s.d. IS-14. Rujukan: `docs/mitra/2026-09-25_rapat-mitra-2.md`, ADR-002, ADR-003, kontrak 2.0. Berkas `.docx` resmi akan dibuat ulang ke versi 0.4 oleh Orang C.
+> **Revisi 0.4:** KF-03, KF-04, KF-10, KF-13, KF-14, dan KF-17 dirumuskan ulang; KF-18 dihapus dari rencana (pengembangan lanjutan); KF-24 baru; prioritas disusun ulang; isu terbuka IS-09 s.d. IS-14. Rujukan: `docs/mitra/2026-09-25_rapat-mitra-2.md`, ADR-002, ADR-003, kontrak 2.0. Berkas resmi: `SRS_SINORA_v0.4_draf.docx`.
 
 Prioritas: Wajib = MVP (Pekan 8), Tinggi = rilis akhir, Sedang = bila waktu cukup. Verifikasi: I Inspeksi, A Analisis, D Demonstrasi, U Uji. Sumber: M mitra, T tim, R regulasi.
 

@@ -41,6 +41,6 @@ Kepemilikan path lengkap ada di `.github/CODEOWNERS`.
 
 ## Dokumen
 
-- Kebutuhan: `docs/srs/kebutuhan.md` (ringkas), `docs/srs/SRS_SINORA_v0.3.md` (lengkap)
+- Kebutuhan: `docs/srs/kebutuhan.md` (ringkas), `docs/srs/SRS_SINORA_v0.4.md` (lengkap; resmi `SRS_SINORA_v0.4_draf.docx`)
 - Kontrak: `contracts/README.md`
 - Keputusan arsitektur: `docs/adr/`
