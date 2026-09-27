@@ -11,6 +11,8 @@ name: ${COMPOSE_PROJECT_NAME:-sinora}-ai
 
 x-ai-env: &ai-env
   SINORA_AI_MODE: ${SINORA_AI_MODE:-real}
+  # Backend pipeline (model asli) wajib SINORA_AI_MODE=real dan REDIS_URL.
+  SINORA_AI_JOBS_BACKEND: ${SINORA_AI_JOBS_BACKEND:-pipeline}
   # Kontrak 2.1: tiga rahasia terpisah.
   AI_API_KEY: ${AI_API_KEY:?AI_API_KEY kosong, jalankan infra/scripts/gen-secrets.sh}
   AI_JWT_SECRET: ${AI_JWT_SECRET:?AI_JWT_SECRET kosong, jalankan infra/scripts/gen-secrets.sh}

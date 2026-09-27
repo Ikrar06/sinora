@@ -129,7 +129,7 @@ services/ai/
 Semua berkas berada di `SINORA_AI_DATA_DIR` (hanya di mesin AI): `uploads/{upload_id}/` (bagian, berkas gabungan, `playback.mp3`) dan `jobs/{job_id}/stage_{nama}.json`. `orchestrator` melewati tahap yang checkpoint-nya sudah ada saat retry (KF-21). Setelah tiap tahap: perbarui status, kirim callback `job.progress`. Urutan tahap: `normalize` → `diarize` → `transcribe` → `clean` → `segment` → `extract` → `compose` → `validate` → `done`.
 
 ### R5.0 Unggahan (`/v1/uploads`, B6.2)
-- JWT HS256 dengan `AI_SHARED_SECRET`: periksa `scope`, `exp` (kedaluwarsa → `401 token_expired`), dan `sub` sama dengan `meeting_id` unggahan (`403 forbidden_meeting`).
+- JWT HS256 dengan `AI_JWT_SECRET` (kontrak 2.1): periksa `scope`, `exp` (kedaluwarsa → `401 token_expired`), dan `sub` sama dengan `meeting_id` unggahan (`403 forbidden_meeting`).
 - `PUT .../parts/{n}` idempoten: tulis ke berkas sementara lalu ganti nama secara atomik; ukuran 1 byte sampai 8 MiB.
 - `complete`: gabung bagian 1..`total_parts` (tolak `409 parts_missing`), hitung sha256, ffprobe (`422 audio_decode_failed`), tolak durasi > 4 jam (`422 audio_too_long`), status `ready`. Konversi MP3 64 kbps untuk pemutar berjalan di latar (`playback_ready`).
 - `GET .../playback?token=` mendukung `Range` (206) dan `Accept-Ranges`.
