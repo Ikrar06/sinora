@@ -98,6 +98,14 @@ class Settings(BaseSettings):
     job_timeout_seconds: int = Field(
         default=6 * 3600, ge=60, validation_alias=_env("SINORA_AI_JOB_TIMEOUT_SECONDS")
     )
+    # Mesin nyata (engines/factory.py): kosong = semua stub, "all", atau daftar dipisah koma.
+    real_engines: str = Field(default="", validation_alias=_env("SINORA_AI_REAL_ENGINES"))
+    ollama_url: str = Field(
+        default="http://127.0.0.1:11434", validation_alias=_env("SINORA_AI_OLLAMA_URL")
+    )
+    llm_timeout_seconds: float = Field(
+        default=600.0, gt=0, validation_alias=_env("SINORA_AI_LLM_TIMEOUT_SECONDS")
+    )
 
     @property
     def allowed_origin(self) -> str:

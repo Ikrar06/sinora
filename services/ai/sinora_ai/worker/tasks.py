@@ -10,6 +10,7 @@ import httpx
 
 from sinora_ai.callback import CallbackQueue, CallbackSender
 from sinora_ai.config import Settings, get_settings
+from sinora_ai.engines.factory import build_engines
 from sinora_ai.jobs.store import JobState, JobStore, now_iso
 from sinora_ai.pipeline.config import load_pipeline_config
 from sinora_ai.pipeline.orchestrator import run_pipeline
@@ -71,6 +72,7 @@ async def execute(
         try:
             config = load_pipeline_config(settings.config_dir, settings.pipeline_config)
             media = make_media(settings, command_runner)
+            engines = build_engines(settings, config)
         except Exception as exc:  # konfigurasi rusak atau ffmpeg hilang: gagal jelas, bukan crash
             log.exception("job %s: lingkungan worker tidak siap", job_id)
             mark_failed(store, job_id, "INTERNAL", f"Lingkungan worker tidak siap: {exc}", notify)
@@ -84,6 +86,7 @@ async def execute(
             contracts_dir=settings.contracts_dir,
             resolve_sources=upload_resolver(settings, request),
             stub_seconds=settings.stub_stage_seconds,
+            engines=engines,
         )
         await run_pipeline(ctx, notify)
     finally:

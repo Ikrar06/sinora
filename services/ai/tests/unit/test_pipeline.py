@@ -147,8 +147,11 @@ def test_job_melewati_semua_tahap_dengan_checkpoint(tmp_path: Path) -> None:
         assert not result["narrative"][0]["flagged"]
         assert set(result["timings_ms"]) == set(PIPELINE)
         assert result["models"]["stt"] == "faster-whisper/large-v3-turbo"
-        for stage in ("diarize", "transcribe", "clean", "segment", "extract", "compose"):
+        for stage in ("diarize", "transcribe", "segment", "extract", "compose"):
             assert f"Tahap {stage} masih stub" in result["warnings"]
+        # clean nyata: tanpa peringatan stub, text_clean hasil aturan
+        assert "Tahap clean masih stub" not in result["warnings"]
+        assert all(s["text_clean"] for s in result["segments"])
 
     events = recorder.events()
     assert events == [("job.progress", s) for s in PIPELINE] + [("job.succeeded", "done")]

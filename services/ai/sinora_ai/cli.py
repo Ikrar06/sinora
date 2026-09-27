@@ -98,6 +98,17 @@ def run_checks(settings: Settings) -> list[Check]:
     except Exception as exc:
         checks.append(Check("pipeline_config", False, str(exc), required=pipeline))
 
+    try:
+        from sinora_ai.engines.factory import parse_real_engines
+
+        real_engines = parse_real_engines(settings.real_engines)
+        detail = ", ".join(sorted(real_engines)) or "semua stub"
+        checks.append(Check("engines", True, f"nyata: {detail}", required=False))
+        if "llm" in real_engines:
+            checks.append(_ollama_check(settings, pipeline))
+    except ValueError as exc:
+        checks.append(Check("engines", False, str(exc), required=pipeline))
+
     for name, binary in (("ffmpeg", settings.ffmpeg_bin), ("ffprobe", settings.ffprobe_bin)):
         found = shutil.which(binary)
         checks.append(Check(name, found is not None, found or "tidak ditemukan", required=real))
@@ -140,6 +151,23 @@ def run_checks(settings: Settings) -> list[Check]:
     return checks
 
 
+def _ollama_check(settings: Settings, required: bool) -> Check:
+    import httpx
+
+    try:
+        response = httpx.get(f"{settings.ollama_url.rstrip('/')}/api/tags", timeout=5.0)
+        response.raise_for_status()
+        models = [m.get("name", "?") for m in response.json().get("models", [])]
+        return Check(
+            "ollama",
+            True,
+            f"{settings.ollama_url} ({', '.join(models) or 'tanpa model'})",
+            required=required,
+        )
+    except Exception as exc:
+        return Check("ollama", False, f"{settings.ollama_url}: {exc}", required=required)
+
+
 def doctor(as_json: bool) -> int:
     checks = run_checks(_settings_for_doctor())
     failed = [c for c in checks if c.required and not c.ok]
@@ -158,6 +186,7 @@ def doctor(as_json: bool) -> int:
 
 def _run(args: argparse.Namespace) -> int:
     from sinora_ai.api.main import make_media
+    from sinora_ai.engines.factory import build_engines
     from sinora_ai.jobs.store import JobStore
     from sinora_ai.pipeline.config import load_pipeline_config
     from sinora_ai.pipeline.orchestrator import PIPELINE_STAGES, run_pipeline
@@ -198,6 +227,11 @@ def _run(args: argparse.Namespace) -> int:
     config = load_pipeline_config(
         settings.config_dir, Path(args.config) if args.config else settings.pipeline_config
     )
+    try:
+        engines = build_engines(settings, config)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
     ctx = RunContext(
         job_id=job_id,
         request=request,
@@ -208,6 +242,7 @@ def _run(args: argparse.Namespace) -> int:
         resolve_sources=lambda: [SourceAudio(audio)],
         stub_seconds=settings.stub_stage_seconds,
         make_playback=False,
+        engines=engines,
     )
     result = asyncio.run(run_pipeline(ctx, stop_after=stop_after))
     state = store.load(job_id)

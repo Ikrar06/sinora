@@ -20,7 +20,8 @@ Urutan `clean_rules`:
    `ka`, `ko`, `ta`, dan `kah` tidak dibuang (`makassar.KEPT_PARTICLES`).
 4. Rapikan spasi dan tanda baca yang tertinggal.
 
-`clean_text` menjalankan aturan lalu koreksi glosarium (`glossary.correct_terms`).
+`clean_text` menjalankan aturan lalu koreksi glosarium (`glossary.correct_terms`); kata istilah
+glosarium yang diulang dua kali disatukan, tidak direduplikasi (`no_reduplicate`).
 Seruan bermakna (iye, iyo, tawwa, kodong, ededeh) tidak dibuang.
 """
 
@@ -28,7 +29,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from typing import Literal
 
@@ -36,6 +37,7 @@ from sinora_ai.textproc.facts import is_number_token
 from sinora_ai.textproc.fuzzy import Scorer
 from sinora_ai.textproc.glossary import Correction, GlossaryConfig, GlossaryEntry, correct_terms
 from sinora_ai.textproc.makassar import FILLERS, INTERJECTIONS, PARTICLES
+from sinora_ai.textproc.text import normalize
 
 EditKind = Literal["filler", "repeat", "particle"]
 
@@ -75,6 +77,9 @@ class CleanConfig:
     particles: frozenset[str] = field(default=PARTICLES)
     fillers: frozenset[str] = field(default=FILLERS)
     function_words: frozenset[str] = field(default=DEFAULT_FUNCTION_WORDS)
+    no_reduplicate: frozenset[str] = frozenset()
+    """Kata (huruf kecil) yang bila diulang dua kali disatukan, bukan direduplikasi. `clean_text`
+    mengisinya dengan kata istilah glosarium ("bapeda bapeda" adalah gagap, bukan bentuk ulang)."""
 
 
 @dataclass(frozen=True)
@@ -110,7 +115,13 @@ def clean_text(
     glossary_config: GlossaryConfig | None = None,
     scorer: Scorer | None = None,
 ) -> CleanResult:
-    rules = clean_rules(text_raw, config)
+    cfg = config or CleanConfig()
+    # Kata yang (mirip) istilah glosarium tidak boleh direduplikasi agar koreksi tetap bisa jalan.
+    probe = correct_terms(text_raw, glossary, glossary_config, scorer)
+    protected = {w for c in probe.corrections for w in normalize(c.original).split()}
+    protected |= {w for g in glossary for w in normalize(g.term).split()}
+    cfg = replace(cfg, no_reduplicate=cfg.no_reduplicate | protected)
+    rules = clean_rules(text_raw, cfg)
     fixed = correct_terms(rules.text, glossary, glossary_config, scorer)
     return CleanResult(fixed.text, rules.text, rules.edits, fixed.corrections)
 
@@ -200,7 +211,12 @@ def _collapse_repeats(
         if len(run) > 1:
             head, last = toks[run[0]], toks[run[-1]]
             word = head.low
-            simple = word in cfg.function_words or word in cfg.particles or word in INTERJECTIONS
+            simple = (
+                word in cfg.function_words
+                or word in cfg.particles
+                or word in INTERJECTIONS
+                or word in cfg.no_reduplicate
+            )
             spaced = _SPACE_GAP_RE.fullmatch(text[head.end : last.start]) is not None
             if len(run) == 2 and cfg.reduplicate_pairs and not simple and spaced:
                 replacement = f"{head.text}-{last.text}"

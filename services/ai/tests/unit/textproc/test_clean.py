@@ -196,3 +196,14 @@ def test_leksikon_konsisten() -> None:
     for p in ("ka", "ko", "ta", "kah"):
         assert p in KEPT_PARTICLES
     assert {p.rstrip("'") for p in PARTICLE_MEANINGS} == CLITICS
+
+
+def test_istilah_glosarium_yang_diulang_tidak_direduplikasi() -> None:
+    glos = [GlossaryEntry("Bappeda"), GlossaryEntry("Brida")]
+    assert clean_text("bapeda bapeda juga", glos).text == "Bappeda juga"
+    assert clean_text("Brida Brida sudah kirim", glos).text == "Brida sudah kirim"
+    # kata isi biasa tetap direduplikasi
+    assert clean_text("baik baik saja", glos).text == "baik-baik saja"
+    assert clean_rules("bapeda bapeda", CleanConfig(no_reduplicate=frozenset({"bapeda"}))).text == (
+        "bapeda"
+    )
