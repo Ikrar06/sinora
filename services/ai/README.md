@@ -94,6 +94,9 @@ docker run ... --gpus all sinora-ai:gpu python -m sinora_ai.worker.run     # wor
 | `SINORA_AI_PIPELINE_CONFIG` | - | Berkas kandidat konfigurasi (digabung di atas `default.yaml`) |
 | `SINORA_AI_CFG__<bagian>__<kunci>` | - | Timpaan satu kunci, misalnya `SINORA_AI_CFG__asr__model=small` (nilai dibaca sebagai YAML) |
 | `SINORA_AI_STUB_STAGE_SECONDS` | `0` | Jeda buatan per tahap stub (demo dan tes) |
+| `SINORA_AI_REAL_ENGINES` | kosong | Mesin nyata: `all` atau daftar dari `diarization,asr,vad,embedding,llm`; sisanya stub |
+| `SINORA_AI_OLLAMA_URL` | `http://127.0.0.1:11434` | Server Ollama lokal (hanya diakses worker) |
+| `SINORA_AI_LLM_TIMEOUT_SECONDS` | `600` | Batas waktu satu permintaan LLM |
 | `SINORA_AI_CALLBACK_DRAIN_SECONDS` | `30` | Batas tunggu worker mengirim sisa callback di akhir job |
 | `SINORA_AI_WORKER_LOCK_TTL_SECONDS` | `30` | TTL kunci satu worker di Redis (diperbarui berkala) |
 | `SINORA_AI_JOB_TIMEOUT_SECONDS` | `21600` | Batas waktu satu job di RQ (6 jam) |
@@ -232,13 +235,15 @@ Alur curl di atas berlaku apa adanya: `POST /v1/jobs` → callback `job.progress
 | `normalize` | **Nyata** | - | ffmpeg: gabung `upload_ids` berurutan lewat dekode, loudnorm, WAV PCM 16 kHz mono (`normalized.wav`), durasi dari ffprobe, dan `playback.mp3` untuk pemutar job. Unggahan tidak `ready`/terhapus: `AUDIO_NOT_FOUND`; gagal dekode: `AUDIO_DECODE_FAILED`; total > 4 jam: `AUDIO_TOO_LONG` |
 | `diarize` | Stub | `speakers.speaker_labels`, `relabel_turns`, `speaker_summaries` | Satu pembicara `SPK_1` sepanjang audio |
 | `transcribe` | Stub | `speakers.renumber_segments` | Satu segmen per 30 detik, teks `[stub] segmen n (mm:ss-mm:ss)` |
-| `clean` | Stub (menunggu tahap nyata) | `clean`, `glossary` belum disambungkan | `text_clean` = `text_raw` |
+| `clean` | **Nyata** | `clean.clean_text` (aturan + `glossary`), `facts.find_new_facts` | Aturan R5.4 dan koreksi glosarium dari `POST /v1/jobs` (ambang `clean.glossary_fuzzy_threshold`). Bila `clean.llm_polish` dan LLM nyata: perapian ejaan per 20 segmen dengan prompt `clean_v1`; hasil yang menambah angka/tanggal/nama atau mengubah terlalu banyak ditolak per segmen. Galat LLM hanya menjadi peringatan |
 | `segment` | Stub | - (`topics` menunggu embedding) | Satu topik `T1` |
 | `extract` | Stub | `merge.assign_topics`, `number_items` | Satu butir `pokok_pembahasan` berbukti segmen 1 |
 | `compose` | Stub | `narrative.assemble_narrative` | Satu paragraf per ±5 menit, berbukti |
 | `validate` | **Semi-nyata** | `evidence.validate_block`, `narrative.check_narrative`, `find_opening`/`find_closing` | Kutipan dicek terhadap segmen, struktur narasi dicek, lalu skema `ai_result` 2.0 (`jsonschema`). Gagal: `LLM_INVALID_OUTPUT` |
 
 Setiap tahap stub menambah `warnings: "Tahap <nama> masih stub"` dan ditandai `# STUB (B-M1-02)` di `sinora_ai/pipeline/stages.py`.
+
+**Mesin nyata (`SINORA_AI_REAL_ENGINES`).** Tahap memakai mesin lewat protokol di `sinora_ai/engines/` (ASR, diarisasi, VAD, embedding, LLM); mesin yang tidak dipilih tetap stub, sehingga CI dan mode mock tidak pernah memuat model. Nilai: kosong (default, semua stub), `all`, atau daftar dipisah koma (`llm`, `embedding`, `vad`, `asr`, `diarization`). LLM memakai Ollama lokal di `SINORA_AI_OLLAMA_URL` (JSON schema, `think=false`, suhu 0; model dilepas dengan `keep_alive: 0` di akhir setiap tahap LLM). `sinora-ai doctor` menampilkan mesin nyata dan memeriksa Ollama bila `llm` dipilih.
 
 **Checkpoint dan retry (KF-21).** Setiap tahap menulis `jobs/{job_id}/stage_<nama>.json` (atomik). `POST /v1/jobs/{id}/retry` mempertahankan `job_id`, melewati tahap yang checkpoint-nya valid, dan mengulang checkpoint yang rusak. `seq` di `job.json` naik terus lintas retry. Pemicu gagal untuk uji: judul rapat berawalan `[fail:<tahap>]` (misalnya `[fail:transcribe]`) gagal di tahap itu pada percobaan pertama saja.
 
@@ -324,7 +329,9 @@ sinora_ai/
 ├── contract.py          # validasi skema kontrak saat runtime
 ├── gpu.py               # muat/lepas model, pencatat VRAM (torch diimpor malas)
 ├── jobs/                # store (job.json, checkpoint, idempotensi di disk), backend (mock/pipeline)
-├── pipeline/            # config (YAML + timpaan), stages (normalize nyata, stub), orchestrator
+├── engines/             # protokol mesin (ASR, diarisasi, VAD, embedding, LLM) + factory
+├── llm/                 # ollama_client (JSON schema, ulang sekali, keep_alive 0)
+├── pipeline/            # config, stages, orchestrator, clean (tahap clean), prompts/ (berversi)
 ├── worker/              # queue (RQ), tasks (execute), run (kunci, pemulihan job yatim)
 ├── api/                 # main (CORS, lifespan), auth, routes_uploads, routes_jobs, routes_live
 ├── uploads/             # store, meta (JSON atomik), paths, media (ffprobe/ffmpeg), processor

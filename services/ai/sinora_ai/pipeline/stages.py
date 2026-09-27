@@ -1,7 +1,7 @@
-"""Tahap pipeline (R5). `normalize` nyata; tahap AI lain masih STUB (B-M1-02) dan menghasilkan
-keluaran valid minimal yang konsisten, memakai `textproc` untuk label pembicara, nomor segmen,
-nomor butir, perakitan narasi, dan validasi bukti. Setiap stub menambah peringatan
-"Tahap <nama> masih stub" ke `warnings`.
+"""Tahap pipeline (R5). `normalize` dan `clean` nyata; tahap yang butuh mesin (`engines`) memakai
+mesin nyata bila tersedia, dan bila tidak menghasilkan keluaran pengganti yang valid dan konsisten
+(memakai `textproc` untuk label pembicara, nomor segmen, nomor butir, perakitan narasi, dan
+validasi bukti) serta peringatan "Tahap <nama> masih stub" di `warnings`.
 """
 
 from __future__ import annotations
@@ -15,7 +15,9 @@ from typing import Any
 
 from sinora_ai.config import MAX_DURATION_MS
 from sinora_ai.contract import schema_errors
+from sinora_ai.engines.base import STUB_ENGINES, Engines
 from sinora_ai.jobs.store import JobStore
+from sinora_ai.pipeline import clean as clean_step
 from sinora_ai.pipeline.config import PipelineConfig
 from sinora_ai.schemas import AiJobRequest, JobErrorCode, Stage
 from sinora_ai.textproc.evidence import Evidence, EvidenceConfig, index_segments, validate_block
@@ -76,6 +78,7 @@ class RunContext:
     """Berkas audio berurutan; melempar StageError AUDIO_NOT_FOUND bila tidak tersedia."""
     stub_seconds: float = 0.0
     make_playback: bool = True
+    engines: Engines = STUB_ENGINES
     outputs: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     def out(self, stage: str) -> dict[str, Any]:
@@ -208,10 +211,29 @@ async def transcribe(ctx: RunContext) -> dict[str, Any]:  # STUB (B-M1-02)
     }
 
 
-async def clean(ctx: RunContext) -> dict[str, Any]:  # STUB (B-M1-02): textproc.clean menyusul
-    await _stub_pause(ctx)
-    segments = [dict(s, text_clean=s["text_raw"]) for s in ctx.out("transcribe")["segments"]]
-    return {"segments": segments, "warnings": [_stub_warning("clean")]}
+# ---------- clean (nyata) ----------
+
+
+async def clean(ctx: RunContext) -> dict[str, Any]:
+    glossary = clean_step.glossary_entries(ctx.request.glossary)
+    outcome = clean_step.apply_rules(
+        ctx.out("transcribe")["segments"], glossary, ctx.config.clean.glossary_fuzzy_threshold
+    )
+    llm = ctx.engines.llm
+    if ctx.config.clean.llm_polish and llm is not None:
+        try:
+            outcome = await clean_step.polish(llm, outcome, glossary)
+        finally:
+            await llm.unload()
+    return {
+        "segments": outcome.segments,
+        "stats": outcome.stats.as_dict(),
+        "prompt": clean_step.PROMPT if llm is not None and ctx.config.clean.llm_polish else None,
+        "warnings": outcome.warnings,
+    }
+
+
+# ---------- stub ----------
 
 
 async def segment(ctx: RunContext) -> dict[str, Any]:  # STUB (B-M1-02)
@@ -348,6 +370,4 @@ STAGE_FUNCS: dict[Stage, StageFn] = {
     "compose": compose,
     "validate": validate,
 }
-STUB_STAGES: frozenset[str] = frozenset(
-    {"diarize", "transcribe", "clean", "segment", "extract", "compose"}
-)
+STUB_STAGES: frozenset[str] = frozenset({"diarize", "transcribe", "segment", "extract", "compose"})
