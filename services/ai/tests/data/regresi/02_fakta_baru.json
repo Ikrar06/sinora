@@ -1,0 +1,174 @@
+{
+  "keterangan": "LLM menambah angka dan nama yang tidak diucapkan; assignee dan tenggat karangan dikosongkan.",
+  "meeting": {
+    "title": "Rapat Anggaran Kegiatan Inovasi",
+    "date": "2026-09-23",
+    "agenda": null,
+    "participants": [
+      "Kepala Bidang",
+      "Staf Verifikasi"
+    ],
+    "participants_summary": null
+  },
+  "segments": [
+    {
+      "id": 1,
+      "start_ms": 0,
+      "end_ms": 19000,
+      "speaker": "SPK_1",
+      "text_raw": "lanjut ke anggaran kegiatan tahun ini di'",
+      "text_clean": ""
+    },
+    {
+      "id": 2,
+      "start_ms": 20000,
+      "end_ms": 39000,
+      "speaker": "SPK_2",
+      "text_raw": "anggaranta untuk kegiatan inovasi itu seratus tujuh puluh empat juta ji",
+      "text_clean": ""
+    },
+    {
+      "id": 3,
+      "start_ms": 40000,
+      "end_ms": 59000,
+      "speaker": "SPK_1",
+      "text_raw": "iye nanti bidang perencanaan yang cek realisasinya",
+      "text_clean": ""
+    },
+    {
+      "id": 4,
+      "start_ms": 60000,
+      "end_ms": 79000,
+      "speaker": "SPK_2",
+      "text_raw": "siap pak, kami tunggu hasil ceknya",
+      "text_clean": ""
+    }
+  ],
+  "llm": {
+    "PseudoAgenda": [
+      {
+        "topics": []
+      }
+    ],
+    "TitlesOutput": [
+      {
+        "titles": [
+          {
+            "id": 1,
+            "title": "Anggaran kegiatan inovasi"
+          }
+        ]
+      }
+    ],
+    "ExtractionOutput": [
+      {
+        "items": [
+          {
+            "section": "pokok_pembahasan",
+            "text": "Anggaran kegiatan inovasi tahun ini sebesar 174 juta rupiah.",
+            "speakers": [
+              "SPK_2"
+            ],
+            "evidence": [
+              {
+                "segment_id": 2,
+                "quote": "anggaranta untuk kegiatan inovasi itu seratus tujuh puluh empat juta"
+              }
+            ]
+          },
+          {
+            "section": "tindak_lanjut",
+            "text": "Bidang perencanaan mengecek realisasi anggaran.",
+            "speakers": [
+              "SPK_1"
+            ],
+            "evidence": [
+              {
+                "segment_id": 3,
+                "quote": "bidang perencanaan yang cek realisasinya"
+              }
+            ],
+            "assignee": "Pak Andi",
+            "due_date": "2026-10-30"
+          }
+        ]
+      }
+    ],
+    "ItemsOutput": [
+      {
+        "items": [
+          {
+            "id": "I1",
+            "text": "Anggaran kegiatan inovasi tahun ini sebesar Rp174 juta."
+          },
+          {
+            "id": "I2",
+            "text": "Bidang perencanaan akan mengecek realisasi anggaran paling lambat 30 Oktober."
+          }
+        ]
+      }
+    ],
+    "NarrativeOutput": [
+      {
+        "paragraphs": [
+          {
+            "text": "SPK_2 menyampaikan bahwa anggaran kegiatan inovasi tahun ini sebesar 175 juta rupiah dari Bappeda.",
+            "evidence": [
+              {
+                "segment_id": 2,
+                "quote": "anggaranta untuk kegiatan inovasi itu seratus tujuh puluh empat juta ji"
+              }
+            ],
+            "item_ids": [
+              "I1"
+            ]
+          },
+          {
+            "text": "SPK_1 meminta bidang perencanaan mengecek realisasi anggaran.",
+            "evidence": [
+              {
+                "segment_id": 3,
+                "quote": "bidang perencanaan yang cek realisasinya"
+              }
+            ],
+            "item_ids": [
+              "I2"
+            ]
+          }
+        ]
+      }
+    ],
+    "RewriteOutput": [
+      {
+        "text": "SPK_2 menyampaikan bahwa anggaran kegiatan inovasi tahun ini sebesar 175 juta rupiah."
+      }
+    ]
+  },
+  "harapan": {
+    "sections": [
+      "pokok_pembahasan",
+      "tindak_lanjut"
+    ],
+    "items_flagged": [
+      false,
+      false
+    ],
+    "item_fields": {
+      "I2": {
+        "assignee": null,
+        "due_date": null,
+        "text": "Bidang perencanaan mengecek realisasi anggaran."
+      }
+    },
+    "paragraphs": 2,
+    "paragraph_flags": [
+      "new_fact_in_text",
+      null
+    ],
+    "warnings_contains": [
+      "assignee 'Pak Andi' tidak diucapkan",
+      "due_date '2026-10-30' tidak diucapkan",
+      "masih memuat fakta di luar bukti"
+    ]
+  }
+}

@@ -345,8 +345,19 @@ def has_cuda() -> bool:
         return False
 
 
+TEST_OLLAMA_URL = os.environ.get("SINORA_AI_OLLAMA_URL", "http://127.0.0.1:11434")
+
+
+def has_ollama() -> bool:
+    try:
+        return httpx.get(f"{TEST_OLLAMA_URL.rstrip('/')}/api/tags", timeout=1.0).is_success
+    except httpx.HTTPError:
+        return False
+
+
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     checks = {
+        "llm": (has_ollama, f"Ollama tidak terjangkau di {TEST_OLLAMA_URL}"),
         "ffmpeg": (has_ffmpeg, "ffmpeg/ffprobe tidak ditemukan"),
         "redis": (has_redis, f"Redis tidak terjangkau di {TEST_REDIS_URL}"),
         "gpu": (has_cuda, "torch atau CUDA tidak tersedia (uv sync --extra gpu)"),

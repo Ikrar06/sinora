@@ -1,0 +1,118 @@
+{
+  "keterangan": "Butir dan paragraf dengan kutipan yang tidak ada di transkrip tetap ada dan ditandai.",
+  "meeting": {
+    "title": "Rapat Sosialisasi Inovasi",
+    "date": "2026-09-23",
+    "agenda": "Sosialisasi inovasi ke kecamatan",
+    "participants": [
+      "Kepala Bidang",
+      "Staf Verifikasi"
+    ],
+    "participants_summary": null
+  },
+  "segments": [
+    {
+      "id": 1,
+      "start_ms": 0,
+      "end_ms": 19000,
+      "speaker": "SPK_1",
+      "text_raw": "untuk sosialisasi inovasi ke kecamatan belum ada jadwalnya",
+      "text_clean": ""
+    },
+    {
+      "id": 2,
+      "start_ms": 20000,
+      "end_ms": 39000,
+      "speaker": "SPK_2",
+      "text_raw": "iye nanti kita koordinasikan dulu dengan camat",
+      "text_clean": ""
+    }
+  ],
+  "llm": {
+    "ExtractionOutput": [
+      {
+        "items": [
+          {
+            "section": "keputusan",
+            "text": "Sosialisasi dilaksanakan bulan depan di seluruh kecamatan.",
+            "speakers": [
+              "SPK_1"
+            ],
+            "evidence": [
+              {
+                "segment_id": 1,
+                "quote": "sosialisasi dilaksanakan bulan depan di semua kecamatan"
+              }
+            ]
+          },
+          {
+            "section": "tindak_lanjut",
+            "text": "SPK_2 berkoordinasi dengan camat.",
+            "speakers": [
+              "SPK_2"
+            ],
+            "evidence": [
+              {
+                "segment_id": 2,
+                "quote": "kita koordinasikan dulu dengan camat"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "ItemsOutput": [
+      {
+        "items": []
+      }
+    ],
+    "NarrativeOutput": [
+      {
+        "paragraphs": [
+          {
+            "text": "SPK_1 menyampaikan bahwa jadwal sosialisasi inovasi ke kecamatan belum ada.",
+            "evidence": [],
+            "item_ids": [
+              "I1"
+            ]
+          },
+          {
+            "text": "SPK_2 akan berkoordinasi dengan camat.",
+            "evidence": [
+              {
+                "segment_id": 9,
+                "quote": "kita koordinasikan dulu dengan camat"
+              }
+            ],
+            "item_ids": [
+              "I2",
+              "I9"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "harapan": {
+    "sections": [
+      "keputusan",
+      "tindak_lanjut"
+    ],
+    "items_flagged": [
+      true,
+      false
+    ],
+    "item_flag_reasons": [
+      "evidence_not_found",
+      null
+    ],
+    "paragraphs": 2,
+    "paragraph_flags": [
+      "evidence_empty",
+      "evidence_not_found"
+    ],
+    "warnings_contains": [
+      "item_ids tidak dikenal dibuang: I9"
+    ]
+  }
+}

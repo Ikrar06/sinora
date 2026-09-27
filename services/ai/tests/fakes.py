@@ -109,3 +109,31 @@ class FakeProbe:
 
     def speech_ratio(self, pcm: bytes) -> float:
         return self.ratio
+
+
+@dataclass
+class ScriptedLlm:
+    """LLM tiruan yang memutar respons terekam per nama skema, berurutan. `"INVALID"` → galat
+    keluaran tidak valid (seperti Ollama yang tetap salah setelah satu perbaikan)."""
+
+    script: dict[str, list[Any]]
+    name: str = "scripted/llm"
+    calls: list[str] = field(default_factory=list)
+    unloads: int = 0
+
+    async def generate(self, *, system: str, prompt: str, schema: type[M]) -> M:
+        from sinora_ai.engines.base import LlmInvalidOutput
+
+        name = schema.__name__
+        self.calls.append(name)
+        queue = self.script.get(name, [])
+        used = self.calls.count(name)
+        if used > len(queue):
+            raise AssertionError(f"panggilan {name} ke-{used} tidak ada di skrip")
+        out = queue[used - 1]
+        if out == "INVALID":
+            raise LlmInvalidOutput("keluaran tidak sesuai skema (skrip)")
+        return schema.model_validate(out)
+
+    async def unload(self) -> None:
+        self.unloads += 1
