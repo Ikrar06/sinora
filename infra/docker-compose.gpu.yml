@@ -4,8 +4,8 @@
 #
 # Butuh NVIDIA Container Toolkit. Peramban menjangkau ai-api lewat tunnel HTTPS;
 # isi APP_URL dengan alamat web agar CORS mengizinkannya.
-# Target image "gpu" dari services/ai/Dockerfile menyusul (B-M1-02); sementara
-# AI_BUILD_TARGET=real-cpu (unggahan asli dengan ffmpeg, job masih mock).
+# Image target "gpu" dari services/ai/Dockerfile (CUDA 13, torch cu130, ffmpeg; sekitar
+# 12 GB setelah diekstrak). Tanpa GPU: AI_BUILD_TARGET=real-cpu (unggahan asli, job mock).
 
 name: ${COMPOSE_PROJECT_NAME:-sinora}-ai
 
@@ -39,7 +39,7 @@ services:
   ai-api:
     build:
       context: ../services/ai
-      target: ${AI_BUILD_TARGET:-real-cpu}
+      target: ${AI_BUILD_TARGET:-gpu}
     restart: unless-stopped
     environment: *ai-env
     # Satu-satunya port yang dibuka; tunnel HTTPS diarahkan ke sini.
@@ -56,7 +56,7 @@ services:
   ai-worker:
     build:
       context: ../services/ai
-      target: ${AI_BUILD_TARGET:-real-cpu}
+      target: ${AI_BUILD_TARGET:-gpu}
     profiles: [worker]
     restart: unless-stopped
     environment: *ai-env
