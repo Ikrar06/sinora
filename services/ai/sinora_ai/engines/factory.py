@@ -11,7 +11,14 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from sinora_ai.config import Settings
-from sinora_ai.engines.base import AsrEngine, Diarizer, Engines, LlmClient, SpeechProbe
+from sinora_ai.engines.base import (
+    AsrEngine,
+    Diarizer,
+    Embedder,
+    Engines,
+    LlmClient,
+    SpeechProbe,
+)
 from sinora_ai.pipeline.config import PipelineConfig
 
 ENGINE_NAMES: tuple[str, ...] = ("diarization", "asr", "vad", "embedding", "llm")
@@ -84,14 +91,21 @@ def probe_loader() -> Callable[[], SpeechProbe]:
     return load
 
 
+def embedder_loader(config: PipelineConfig) -> Callable[[], Embedder]:
+    def load() -> Embedder:
+        from sinora_ai.engines.st_embedder import SentenceTransformerEmbedder
+
+        return SentenceTransformerEmbedder(config.embedding.model, device=config.embedding.device)
+
+    return load
+
+
 def build_engines(settings: Settings, config: PipelineConfig) -> Engines:
     real = parse_real_engines(settings.real_engines)
-    unsupported = sorted(real - {"llm", "asr", "diarization", "vad"})
-    if unsupported:
-        raise ValueError(f"Mesin nyata belum tersedia di versi ini: {', '.join(unsupported)}")
     return Engines(
         diarizer=diarizer_loader(config) if "diarization" in real else None,
         asr=asr_loader(settings, config) if "asr" in real else None,
         speech_probe=probe_loader() if "vad" in real else None,
+        embedder=embedder_loader(config) if "embedding" in real else None,
         llm=build_llm(settings, config) if "llm" in real else None,
     )

@@ -30,6 +30,7 @@ gpu = [
     "faster-whisper>=1.2",
     "pyannote-audio>=4.0",
     "silero-vad>=6.0",
+    "sentence-transformers>=5.0",
 ]
 
 [dependency-groups]
