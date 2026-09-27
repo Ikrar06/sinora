@@ -46,7 +46,7 @@ docker compose -f infra/docker-compose.gpu.yml up -d --build                   #
 docker compose -f infra/docker-compose.gpu.yml --profile worker up -d --build  # + ai-worker + ollama (GPU)
 ```
 
-Butuh NVIDIA Container Toolkit. `ai-api` dijangkau peramban lewat tunnel HTTPS; `APP_URL` wajib berisi alamat web (origin CORS).
+Butuh NVIDIA Container Toolkit. Image bawaan target `gpu` (sekitar 12 GB); tanpa GPU isi `AI_BUILD_TARGET=real-cpu` (unggahan asli, job mock). `ai-api` dijangkau peramban lewat tunnel HTTPS; `APP_URL` wajib berisi alamat web (origin CORS).
 
 **Di mesin GPU, ubah `infra/.env`:** `SINORA_AI_MODE=real` dan `SINORA_AI_JOBS_BACKEND=pipeline`. Nilai bawaan `.env.example` (`mock`) ditujukan untuk komputer pengembangan dan menimpa default `pipeline` di compose GPU; kombinasi `mock` + `pipeline` membuat layanan menolak start.
 
