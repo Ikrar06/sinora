@@ -27,6 +27,9 @@ gpu = [
     "nvidia-cublas-cu12>=12.9",
     "nvidia-ml-py>=12.570",
     "torch>=2.14",
+    "faster-whisper>=1.2",
+    "pyannote-audio>=4.0",
+    "silero-vad>=6.0",
 ]
 
 [dependency-groups]

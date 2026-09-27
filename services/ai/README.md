@@ -97,6 +97,7 @@ docker run ... --gpus all sinora-ai:gpu python -m sinora_ai.worker.run     # wor
 | `SINORA_AI_REAL_ENGINES` | kosong | Mesin nyata: `all` atau daftar dari `diarization,asr,vad,embedding,llm`; sisanya stub |
 | `SINORA_AI_OLLAMA_URL` | `http://127.0.0.1:11434` | Server Ollama lokal (hanya diakses worker) |
 | `SINORA_AI_LLM_TIMEOUT_SECONDS` | `600` | Batas waktu satu permintaan LLM |
+| `SINORA_MODEL_DIR` | kosong | Cache model faster-whisper (unduh sekali, lalu `HF_HUB_OFFLINE=1`) |
 | `SINORA_AI_CALLBACK_DRAIN_SECONDS` | `30` | Batas tunggu worker mengirim sisa callback di akhir job |
 | `SINORA_AI_WORKER_LOCK_TTL_SECONDS` | `30` | TTL kunci satu worker di Redis (diperbarui berkala) |
 | `SINORA_AI_JOB_TIMEOUT_SECONDS` | `21600` | Batas waktu satu job di RQ (6 jam) |
@@ -233,8 +234,8 @@ Alur curl di atas berlaku apa adanya: `POST /v1/jobs` → callback `job.progress
 | Tahap | Status | Modul `textproc` yang dipakai | Keluaran saat ini |
 |---|---|---|---|
 | `normalize` | **Nyata** | - | ffmpeg: gabung `upload_ids` berurutan lewat dekode, loudnorm, WAV PCM 16 kHz mono (`normalized.wav`), durasi dari ffprobe, dan `playback.mp3` untuk pemutar job. Unggahan tidak `ready`/terhapus: `AUDIO_NOT_FOUND`; gagal dekode: `AUDIO_DECODE_FAILED`; total > 4 jam: `AUDIO_TOO_LONG` |
-| `diarize` | Stub | `speakers.speaker_labels`, `relabel_turns`, `speaker_summaries` | Satu pembicara `SPK_1` sepanjang audio |
-| `transcribe` | Stub | `speakers.renumber_segments` | Satu segmen per 30 detik, teks `[stub] segmen n (mm:ss-mm:ss)` |
+| `diarize` | **Nyata** bila `diarization` dipilih, selain itu stub | `speakers.speaker_labels`, `relabel_turns`, `speaker_summaries` | pyannote `speaker-diarization-community-1` (keluaran eksklusif), `min/max_speakers` dari `options` job lalu konfigurasi, label `SPK_1..n` menurut kemunculan pertama. Tanpa giliran: `DIARIZATION_FAILED`. Stub: satu pembicara sepanjang audio |
+| `transcribe` | **Nyata** bila `asr` dipilih, selain itu stub | `turns.build_chunks`, `hallucination.assess_chunk`, `speakers.renumber_segments` | Potongan per giliran (padding 0,3 s, < 0,5 s dibuang atau ditempel), gerbang energi + Silero VAD (bila `vad` dipilih), faster-whisper per potongan tanpa konteks antar-potongan, filter halusinasi, satu segmen per potongan teks ASR dengan waktu di linimasa rekaman. Tanpa teks: `STT_FAILED`. Stub: satu segmen per 30 detik |
 | `clean` | **Nyata** | `clean.clean_text` (aturan + `glossary`), `facts.find_new_facts` | Aturan R5.4 dan koreksi glosarium dari `POST /v1/jobs` (ambang `clean.glossary_fuzzy_threshold`). Bila `clean.llm_polish` dan LLM nyata: perapian ejaan per 20 segmen dengan prompt `clean_v1`; hasil yang menambah angka/tanggal/nama atau mengubah terlalu banyak ditolak per segmen. Galat LLM hanya menjadi peringatan |
 | `segment` | Stub | - (`topics` menunggu embedding) | Satu topik `T1` |
 | `extract` | Stub | `merge.assign_topics`, `number_items` | Satu butir `pokok_pembahasan` berbukti segmen 1 |
@@ -242,6 +243,8 @@ Alur curl di atas berlaku apa adanya: `POST /v1/jobs` → callback `job.progress
 | `validate` | **Semi-nyata** | `evidence.validate_block`, `narrative.check_narrative`, `find_opening`/`find_closing` | Kutipan dicek terhadap segmen, struktur narasi dicek, lalu skema `ai_result` 2.0 (`jsonschema`). Gagal: `LLM_INVALID_OUTPUT` |
 
 Setiap tahap stub menambah `warnings: "Tahap <nama> masih stub"` dan ditandai `# STUB (B-M1-02)` di `sinora_ai/pipeline/stages.py`.
+
+**Extra `gpu`** (`uv sync --extra gpu`, dipakai target Docker `gpu`): torch, faster-whisper, pyannote-audio, silero-vad. Instalasi tanpa extra (CI, mock) tidak memasang satu pun. Uji mesin nyata di PC GPU: `uv run pytest -m gpu` (butuh model di cache).
 
 **Mesin nyata (`SINORA_AI_REAL_ENGINES`).** Tahap memakai mesin lewat protokol di `sinora_ai/engines/` (ASR, diarisasi, VAD, embedding, LLM); mesin yang tidak dipilih tetap stub, sehingga CI dan mode mock tidak pernah memuat model. Nilai: kosong (default, semua stub), `all`, atau daftar dipisah koma (`llm`, `embedding`, `vad`, `asr`, `diarization`). LLM memakai Ollama lokal di `SINORA_AI_OLLAMA_URL` (JSON schema, `think=false`, suhu 0; model dilepas dengan `keep_alive: 0` di akhir setiap tahap LLM). `sinora-ai doctor` menampilkan mesin nyata dan memeriksa Ollama bila `llm` dipilih.
 

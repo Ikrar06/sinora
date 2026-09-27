@@ -38,3 +38,30 @@ def test_llm_nyata_memakai_konfigurasi(tmp_path: Path) -> None:
 
 def test_stub_names() -> None:
     assert Engines(asr=lambda: None).stub_names() == ["diarization", "vad", "embedding", "llm"]  # type: ignore[arg-type,return-value]
+
+
+def test_mesin_gpu_hanya_pemuat_tanpa_impor_model(tmp_path: Path) -> None:
+    import sys
+
+    config = load_pipeline_config(DEFAULT_CONFIG_DIR, environ={})
+    settings = make_settings(tmp_path, real_engines="asr,diarization,vad", model_dir=tmp_path)
+    engines = build_engines(settings, config)
+    assert callable(engines.asr) and callable(engines.diarizer) and callable(engines.speech_probe)
+    assert engines.stub_names() == ["embedding", "llm"]
+    # membuat Engines tidak memuat model atau mengimpor pustaka berat
+    for mod in ("faster_whisper", "pyannote.audio", "silero_vad", "torch"):
+        assert mod not in sys.modules
+
+
+def test_asr_qwen3_belum_tersedia(tmp_path: Path) -> None:
+    config = load_pipeline_config(
+        DEFAULT_CONFIG_DIR, environ={"SINORA_AI_CFG__asr__engine": "qwen3_asr"}
+    )
+    with pytest.raises(ValueError, match="qwen3_asr belum diimplementasikan"):
+        build_engines(make_settings(tmp_path, real_engines="asr"), config)
+
+
+def test_embedding_nyata_belum_tersedia(tmp_path: Path) -> None:
+    config = load_pipeline_config(DEFAULT_CONFIG_DIR, environ={})
+    with pytest.raises(ValueError, match="belum tersedia di versi ini: embedding"):
+        build_engines(make_settings(tmp_path, real_engines="embedding"), config)
