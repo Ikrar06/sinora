@@ -61,7 +61,8 @@ def test_asr_qwen3_belum_tersedia(tmp_path: Path) -> None:
         build_engines(make_settings(tmp_path, real_engines="asr"), config)
 
 
-def test_embedding_nyata_belum_tersedia(tmp_path: Path) -> None:
+def test_embedding_nyata_pemuat(tmp_path: Path) -> None:
     config = load_pipeline_config(DEFAULT_CONFIG_DIR, environ={})
-    with pytest.raises(ValueError, match="belum tersedia di versi ini: embedding"):
-        build_engines(make_settings(tmp_path, real_engines="embedding"), config)
+    engines = build_engines(make_settings(tmp_path, real_engines="embedding"), config)
+    assert callable(engines.embedder)
+    assert engines.stub_names() == ["diarization", "asr", "vad", "llm"]

@@ -16,9 +16,11 @@ from typing import Any
 from sinora_ai import gpu
 from sinora_ai.config import MAX_DURATION_MS
 from sinora_ai.contract import schema_errors
-from sinora_ai.engines.base import STUB_ENGINES, Engines
+from sinora_ai.engines.base import STUB_ENGINES, Embedder, Engines
+from sinora_ai.engines.bow_embedder import BowEmbedder
 from sinora_ai.jobs.store import JobStore
 from sinora_ai.pipeline import clean as clean_step
+from sinora_ai.pipeline import segment as segment_step
 from sinora_ai.pipeline import transcribe as transcribe_step
 from sinora_ai.pipeline.audio import AudioFormatError, WavReader
 from sinora_ai.pipeline.config import PipelineConfig
@@ -284,11 +286,36 @@ async def clean(ctx: RunContext) -> dict[str, Any]:
 # ---------- mesin atau stub ----------
 
 
-async def segment(ctx: RunContext) -> dict[str, Any]:  # STUB (B-M1-02)
-    await _stub_pause(ctx)
+async def segment(ctx: RunContext) -> dict[str, Any]:
+    segments = _segments(ctx)
     duration = ctx.out("normalize")["duration_ms"]
-    topic = {"id": "T1", "title": "Topik (stub)", "start_ms": 0, "end_ms": duration}
-    return {"topics": [topic | {"source": "detected"}], "warnings": [_stub_warning("segment")]}
+    meeting = ctx.request.meeting
+    llm = ctx.engines.llm
+    loader = ctx.engines.embedder
+    warnings: list[str] = []
+
+    async def run(embedder: Embedder) -> segment_step.SegmentOutcome:
+        return await segment_step.run_segment(
+            segments, duration, meeting.title, meeting.agenda, ctx.config.segment, embedder, llm
+        )
+
+    try:
+        if loader is None:
+            warnings.append(
+                "Segmentasi topik memakai kemiripan kata kunci (model embedding tidak dipakai)"
+            )
+            outcome = await run(BowEmbedder())
+        else:
+            with gpu.loaded(loader, "embedding") as embedder:
+                outcome = await run(embedder)
+    finally:
+        if llm is not None:
+            await llm.unload()
+    return {
+        "topics": outcome.topics,
+        "method": outcome.method,
+        "warnings": [*warnings, *outcome.warnings],
+    }
 
 
 async def extract(ctx: RunContext) -> dict[str, Any]:  # STUB (B-M1-02)
@@ -418,4 +445,4 @@ STAGE_FUNCS: dict[Stage, StageFn] = {
     "compose": compose,
     "validate": validate,
 }
-STUB_STAGES: frozenset[str] = frozenset({"diarize", "transcribe", "segment", "extract", "compose"})
+STUB_STAGES: frozenset[str] = frozenset({"diarize", "transcribe", "extract", "compose"})
