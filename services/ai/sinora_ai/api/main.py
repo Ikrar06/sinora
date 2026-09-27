@@ -141,6 +141,7 @@ def create_app(
     app.state.settings = cfg
     app.state.uploads = store
     app.state.processor = processor
+    app.state.live_runtime = routes_live.build_live_runtime(cfg)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[cfg.allowed_origin],

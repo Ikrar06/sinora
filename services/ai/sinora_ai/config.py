@@ -103,6 +103,10 @@ class Settings(BaseSettings):
     ollama_url: str = Field(
         default="http://127.0.0.1:11434", validation_alias=_env("SINORA_AI_OLLAMA_URL")
     )
+    live_wait_poll_seconds: float = Field(
+        default=5.0, gt=0, validation_alias=_env("SINORA_AI_LIVE_WAIT_POLL_SECONDS")
+    )
+    """Jeda pemeriksaan penanda live saat worker menunda job baru (R5.9)."""
     model_dir: Path | None = Field(default=None, validation_alias=_env("SINORA_MODEL_DIR"))
     """Direktori cache model faster-whisper (unduh sekali, lalu offline)."""
     llm_timeout_seconds: float = Field(

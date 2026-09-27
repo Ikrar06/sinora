@@ -8,7 +8,7 @@ Status saat ini:
 |---|---|---|
 | `/v1/uploads` | Tanpa ffmpeg: durasi dari header WAV, playback berkas asli | **Asli**: ffprobe, MP3 64 kbps mono di latar, status tahan restart |
 | `/v1/jobs` | Mock (fixture) | `SINORA_AI_JOBS_BACKEND=mock`: fixture + peringatan di `warnings`. `SINORA_AI_JOBS_BACKEND=pipeline`: **job sungguhan** lewat Redis + worker, semua tahap dengan checkpoint (tahap AI masih stub) |
-| `/v1/live` | Naskah tetap | Naskah tetap |
+| `/v1/live` | Naskah tetap | Naskah tetap, atau **transkrip live nyata** (faster-whisper `small`) bila `asr` ada di `SINORA_AI_REAL_ENGINES` |
 
 Backend `pipeline` wajib `SINORA_AI_MODE=real` dan `REDIS_URL`; lihat [Backend pipeline](#backend-pipeline-b-m1-02).
 
@@ -98,6 +98,7 @@ docker run ... --gpus all sinora-ai:gpu python -m sinora_ai.worker.run     # wor
 | `SINORA_AI_OLLAMA_URL` | `http://127.0.0.1:11434` | Server Ollama lokal (hanya diakses worker) |
 | `SINORA_AI_LLM_TIMEOUT_SECONDS` | `600` | Batas waktu satu permintaan LLM |
 | `SINORA_MODEL_DIR` | kosong | Cache model faster-whisper (unduh sekali, lalu `HF_HUB_OFFLINE=1`) |
+| `SINORA_AI_LIVE_WAIT_POLL_SECONDS` | `5` | Jeda pemeriksaan penanda sesi live saat worker menunda job baru |
 | `SINORA_AI_CALLBACK_DRAIN_SECONDS` | `30` | Batas tunggu worker mengirim sisa callback di akhir job |
 | `SINORA_AI_WORKER_LOCK_TTL_SECONDS` | `30` | TTL kunci satu worker di Redis (diperbarui berkala) |
 | `SINORA_AI_JOB_TIMEOUT_SECONDS` | `21600` | Batas waktu satu job di RQ (6 jam) |
@@ -266,9 +267,14 @@ Setiap tahap stub menambah `warnings: "Tahap <nama> masih stub"` dan ditandai `#
 ```bash
 uv run sinora-ai run --audio rekaman.wav --meta meta.json --out hasil.json          # AiResult penuh
 uv run sinora-ai run --audio rekaman.wav --meta meta.json --out partial.json --stages normalize,diarize
+# ulang satu tahap dari checkpoint (misalnya membandingkan kandidat LLM pada transkrip yang sama):
+uv run sinora-ai stage extract --input hasil.json.work/jobs/<job_id>/stage_segment.json \
+    --out extract.json --config configs/candidates/llm_gemma4_12b.yaml
 ```
 
-`meta.json` berisi `meeting`, `glossary`, `options` (bentuk B6.2). Checkpoint ada di `<out>.work/`, sehingga menjalankan ulang melanjutkan dari tahap terakhir. `--config` memakai berkas kandidat.
+`meta.json` berisi `meeting`, `glossary`, `options` (bentuk B6.2). Checkpoint ada di `<out>.work/`, sehingga menjalankan ulang melanjutkan dari tahap terakhir. `--config` memakai berkas kandidat. `stage` (semua tahap kecuali `normalize`) membaca checkpoint tahap-tahap sebelumnya, menulis ulang checkpoint tahap itu, dan menghapus checkpoint sesudahnya agar `run` berikutnya menghitung ulang; `--work-dir <DIR> [--job <id>]` bisa dipakai sebagai ganti `--input`.
+
+**Saran nama pembicara (R5.11).** `validate` mengisi `speakers[].suggested_name` dari perkenalan diri ("nama saya ...", "saya Kepala Bidang ...", "saya dari bidang ...") atau sapaan saat mempersilakan ("silakan Pak Kabid") untuk pembicara berikutnya. Bila `meeting.participants` diisi, hanya saran yang cocok dengan peserta yang dipakai. Tidak pernah diterapkan otomatis; tanpa sidik suara.
 
 **Konfigurasi (R6, KNF-27).** `configs/default.yaml` berisi default ADR-002: faster-whisper `large-v3-turbo` `int8_float16` tanpa konteks antar-potongan, `short_segments: drop`, Silero VAD, pyannote `community-1`, `qwen3.5:9b` dengan `think: false` dan `num_ctx` 16384. Penantang ada di `configs/candidates/`. Kunci yang salah ketik ditolak saat start.
 
@@ -299,6 +305,7 @@ Sisi kontrak (endpoint, status, kode galat, skema respons) sama untuk kedua mode
 | Hasil | `contracts/fixtures/ai_result.example.json` dengan `job_id` dan `meeting_id` diganti. Di **mode real**, `warnings` ditambah `"Hasil contoh: pipeline asli belum tersedia"`. **Segmen, cap waktu, dan `audio.duration_ms` pada hasil contoh tidak sesuai dengan audio yang diunggah, jadi pemutaran grounding (lompat ke bukti) belum akurat** sampai pipeline asli tersedia |
 | JWT | Wajib HS256 dengan `sub` dan `exp`. `401 token_expired` jika kedaluwarsa, `401 token_invalid` jika rusak atau masa berlaku lebih dari 15 menit (`exp - iat`, atau `exp - now` + toleransi 30 detik bila tanpa `iat`), `403 token_scope` jika scope salah, `403 forbidden_meeting` jika `sub` bukan rapat pemilik unggahan |
 | Live | `Origin` selain `APP_URL` (atau tanpa `Origin`) ditolak saat handshake (HTTP 403). Token tidak valid: koneksi diterima, server mengirim `{"type":"error","code":"token_expired"|"token_scope"|"token_invalid",...}`, lalu menutup dengan kode 1008 |
+| Live nyata | Mode real dengan `asr` nyata: frame PCM16LE 16 kHz mono → `partial` sekitar tiap `live.partial_interval_ms`, `final` setelah hening `live.final_silence_ms` atau ucapan 10 detik, `stop` mengirim `final` ucapan terbuka lalu menutup 1000. Frame tidak sah: `{"type":"error","code":"frame_invalid"}`. Mesin gagal dimuat: `STT_FAILED` lalu tutup 1011. Model dimuat sekali per proses. Selama sesi, penanda `sinora:live:active` di Redis membuat worker menunda **mulai** job baru (R5.9; dicek tiap `SINORA_AI_LIVE_WAIT_POLL_SECONDS`) |
 | Galat | Semua galat HTTP berbentuk `{"error":{"code","message"}}`, termasuk validasi isian (`validation_error`) dan rute tak dikenal (`not_found`) |
 
 ## Pengembangan
@@ -330,7 +337,7 @@ sinora_ai/
 ├── errors.py            # ApiError → {"error":{code,message}}
 ├── callback.py          # HMAC-SHA256 + retry
 ├── devtoken.py          # JWT uji untuk pengembangan
-├── cli.py               # sinora-ai doctor | run | worker (R7)
+├── cli.py               # sinora-ai doctor | run | stage | worker (R7)
 ├── contract.py          # validasi skema kontrak saat runtime
 ├── gpu.py               # muat/lepas model, pencatat VRAM (torch diimpor malas)
 ├── jobs/                # store (job.json, checkpoint, idempotensi di disk), backend (mock/pipeline)
