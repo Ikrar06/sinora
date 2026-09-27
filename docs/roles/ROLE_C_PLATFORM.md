@@ -172,9 +172,9 @@ Publikasi port: `web` (8000) dan `ai-api` (8100). Untuk demo, `ai-api` dijangkau
 ### C5.3 `.env.example` (`infra/env/.env.example`)
 
 Variabel B6.1 + variabel Laravel + variabel AI, masing-masing berkomentar:
-- Web: `APP_URL`, `AI_SERVICE_URL`, `AI_PUBLIC_URL`, `AI_SHARED_SECRET`, `AI_CALLBACK_URL`, `QUEUE_CONNECTION=database`, `CACHE_STORE=database`, `SESSION_DRIVER=database`, `SESSION_LIFETIME=30`. **Hapus** `SINORA_DATA_DIR` bersama, `AI_PUBLIC_WS_URL` (diganti `AI_PUBLIC_URL`), dan `REDIS_*` untuk web.
-- AI: `SINORA_AI_MODE`, `SINORA_AI_DATA_DIR`, `SINORA_MODEL_DIR`, `HF_HOME`, `HF_HUB_OFFLINE=1`, `OLLAMA_HOST`, `APP_URL` (origin CORS), `REDIS_URL` (hanya AI).
-- `infra/scripts/gen-secrets.sh` tetap mengisi `APP_KEY` dan `AI_SHARED_SECRET`.
+- Web: `APP_URL`, `AI_SERVICE_URL`, `AI_PUBLIC_URL`, `AI_API_KEY`, `AI_JWT_SECRET`, `AI_CALLBACK_SECRET` (kontrak 2.1, menggantikan `AI_SHARED_SECRET`), `AI_CALLBACK_URL`, `QUEUE_CONNECTION=database`, `CACHE_STORE=database`, `SESSION_DRIVER=database`, `SESSION_LIFETIME=30`. **Hapus** `SINORA_DATA_DIR` bersama, `AI_PUBLIC_WS_URL` (diganti `AI_PUBLIC_URL`), dan `REDIS_*` untuk web.
+- AI: `SINORA_AI_MODE`, `SINORA_AI_JOBS_BACKEND` (`mock` atau `pipeline`), `SINORA_AI_DATA_DIR`, `SINORA_MODEL_DIR`, `HF_HOME`, `HF_HUB_OFFLINE=1`, `OLLAMA_HOST`, `APP_URL` (origin CORS), `REDIS_URL` (hanya AI).
+- `infra/scripts/gen-secrets.sh` mengisi `APP_KEY`, `AI_API_KEY`, `AI_JWT_SECRET`, `AI_CALLBACK_SECRET`, `DB_PASSWORD`, dan `DB_ROOT_PASSWORD`.
 
 ### C5.4 CI (`.github/workflows/`)
 

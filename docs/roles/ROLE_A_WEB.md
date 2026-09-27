@@ -59,7 +59,7 @@ Kamu **tidak butuh GPU**. Selama M0 sampai M1 kamu memakai AI mode mock.
 2. Clone repo.
 3. Jalankan layanan pendukung dari compose milik C: `docker compose -f infra/docker-compose.yml --profile dev up` (MySQL + mock AI). Profil `shared-hosting-like` dipakai untuk uji sebelum rilis (T13).
    - Sebelum compose C siap, jalankan MySQL sendiri, lalu mock AI dengan `uvicorn` dari `services/ai` (`SINORA_AI_MODE=mock`).
-4. Di `apps/web`: `cp .env.example .env`, isi variabel B6.1 (`APP_URL`, `AI_SERVICE_URL`, `AI_PUBLIC_URL`, `AI_SHARED_SECRET`, `AI_CALLBACK_URL`), set `QUEUE_CONNECTION=database`, `CACHE_STORE=database`, `SESSION_DRIVER=database`, lalu `composer install`, `npm install`, `php artisan key:generate`, `php artisan migrate --seed`, `composer run dev`.
+4. Di `apps/web`: `cp .env.example .env`, isi variabel B6.1 (`APP_URL`, `AI_SERVICE_URL`, `AI_PUBLIC_URL`, `AI_API_KEY`, `AI_JWT_SECRET`, `AI_CALLBACK_SECRET`, `AI_CALLBACK_URL`; ketiga rahasia sama dengan `infra/.env` dari `gen-secrets.sh`), set `QUEUE_CONNECTION=database`, `CACHE_STORE=database`, `SESSION_DRIVER=database`, lalu `composer install`, `npm install`, `php artisan key:generate`, `php artisan migrate --seed`, `composer run dev`.
 5. Berkas lokal web (tanda tangan, PDF) disimpan di disk `local` (`storage/app/private`). Tidak ada volume bersama dan tidak ada `SINORA_DATA_DIR` di web.
 
 ## A4. Skema basis data (milikmu, kecuali tabel C)
