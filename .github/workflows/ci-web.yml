@@ -4,7 +4,8 @@ on:
     paths: ["apps/web/**", "contracts/**", ".github/workflows/ci-web.yml"]
   push:
     branches: [main]
-    paths: ["apps/web/**"]
+    # Tes web memvalidasi terhadap skema dan fixture kontrak.
+    paths: ["apps/web/**", "contracts/**"]
 jobs:
   test:
     runs-on: ubuntu-latest
