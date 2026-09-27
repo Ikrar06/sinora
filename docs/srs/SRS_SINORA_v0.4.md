@@ -8,17 +8,17 @@
 
 Mitra: Badan Riset dan Inovasi Daerah (Brida) Kota Makassar
 
-Versi 0.3 (Draf)
+Versi 0.4 (Draf)
 
-18 September 2026
+26 September 2026
 
 **Disusun oleh:**
 
 Ikrar Gempur Tirani (D121231015)
 
-\[Nama Anggota 2\] (\[NIM\])
+Christianto Trisatria Lapu' (D121231078)
 
-\[Nama Anggota 3\] (\[NIM\])
+Deryl Dionedith Tammu (D121231048)
 
 Diajukan untuk memenuhi sebagian persyaratan mata kuliah
 
@@ -47,9 +47,9 @@ Dokumen ini telah ditinjau dan disetujui sebagai acuan pengembangan oleh pihak-p
 | Dosen Pengampu                         |          |                  |             |
 | Ketua Tim Pengembang                   |          |                  |             |
 
-> Versi Markdown dari `SRS_SINORA_v0.3_draf.docx` untuk dibaca Claude Code. Sumber resmi tetap berkas .docx. Daftar isi dihapus; gunakan heading.
+> Versi Markdown dari `SRS_SINORA_v0.4_draf.docx` untuk dibaca Claude Code. Sumber resmi tetap berkas .docx; isi keduanya sama. Daftar isi dihapus; gunakan heading.
 >
-> **Revisi 0.4 berdasarkan rapat mitra 2 (25 September 2026)** sudah diterapkan pada berkas Markdown ini (lihat Riwayat Revisi, `docs/mitra/2026-09-25_rapat-mitra-2.md`, ADR-002, dan ADR-003). Berkas `.docx` akan dibuat ulang ke versi 0.4 oleh Orang C; nama berkas Markdown ini dipertahankan sampai saat itu.
+> **Revisi 0.4 berdasarkan rapat mitra 2 (25 September 2026)** sudah diterapkan pada berkas ini dan pada `SRS_SINORA_v0.4_draf.docx` (lihat Riwayat Revisi, `docs/mitra/2026-09-25_rapat-mitra-2.md`, ADR-002, dan ADR-003).
 >
 > Penafsiran revisi 0.4 untuk kebutuhan yang teksnya tidak diubah: KNF-04 untuk audio dipenuhi dengan token pemutar Layanan AI yang berlaku paling lama 15 menit; KNF-26 berlaku untuk Layanan AI, sedangkan Aplikasi Web dipasang pada shared hosting mengikuti panduan instalasi (ADR-003); KA-06 dipenuhi dengan antrean berbasis basis data di Aplikasi Web.
 

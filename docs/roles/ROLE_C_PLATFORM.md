@@ -334,7 +334,7 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 | `docs/adr/` | berjalan | ADR-001 stack, ADR-002 model (finalisasi benchmark), ADR-003 deploy shared hosting, ADR-004 versi stack web, ADR-005 basis data, ADR-006 transkrip live | Semua |
 | `docs/mitra/` | berjalan | Catatan rapat mitra (tanpa tangkapan layar dan transkrip, karena repo publik) | Semua |
 | `docs/integrasi-sigap.md` | berjalan | Opsi integrasi SIGAP | A, B, kamu |
-| `docs/srs/` | Pekan 3 | **Buat ulang `.docx` ke versi 0.4** dari revisi di `SRS_SINORA_v0.3.md` dan `kebutuhan.md`, lalu ganti nama berkas `.md` ke `v0.4` dan perbarui rujukannya | Kamu |
+| `docs/srs/` | Pekan 3 | `.docx` versi 0.4 dibuat ulang dari `SRS_SINORA_v0.4.md` dengan templat 0.3 (selesai 28 September 2026); revisi berikutnya diterapkan ke `.md` lalu `.docx` dibangun ulang | Kamu |
 | `docs/api/` | 13 | Keluaran Scribe dari A + contoh integrasi SIGAP | A, kamu |
 | `docs/manual/panduan_pengguna.md` | 12 s.d. 14 | Per peran, dengan tangkapan layar SINORA (bukan SIGAP) | Kamu |
 | `docs/manual/instalasi.md` | 11 s.d. 13 | Instalasi web di shared hosting, layanan AI di mesin GPU, tunnel, cadangan | Kamu, B |
@@ -459,7 +459,7 @@ SINORA (Sistem Notulensi Rapat Otomatis) adalah aplikasi web untuk Brida Kota Ma
 
 Lingkup (rapat mitra 2, 25 September 2026): SIGAP sudah menangani info rapat, undangan, daftar hadir, dokumentasi, dan PDF gabungan. **SINORA hanya mengisi kolom jalannya rapat**; undangan, daftar hadir, dan dokumentasi tidak dibangun di SINORA. Web berjalan di shared hosting (ADR-003) dan layanan AI di mesin GPU terpisah lewat HTTPS. Lihat `docs/mitra/2026-09-25_rapat-mitra-2.md`.
 
-Acuan utama: `docs/srs/SRS_SINORA_v0.3_draf.docx` dengan revisi 0.4 di `docs/srs/SRS_SINORA_v0.3.md` dan `docs/srs/kebutuhan.md` (kebutuhan KF-01 s.d. KF-24 dan KNF-01 s.d. KNF-29; KF-18 ditunda). Setiap tugas di panduan ini merujuk ID kebutuhan tersebut.
+Acuan utama: `docs/srs/SRS_SINORA_v0.4_draf.docx` (revisi 0.4; versi Markdown `docs/srs/SRS_SINORA_v0.4.md`) dan `docs/srs/kebutuhan.md` (kebutuhan KF-01 s.d. KF-24 dan KNF-01 s.d. KNF-29; KF-18 ditunda). Setiap tugas di panduan ini merujuk ID kebutuhan tersebut.
 
 Prinsip yang tidak boleh dilanggar:
 
