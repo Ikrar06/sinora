@@ -1,0 +1,58 @@
+# Changelog layanan AI (`services/ai`)
+
+Mencatat versi prompt, konfigurasi bawaan, dan model per rilis layanan AI. Perubahan kontrak dicatat terpisah di [`contracts/CHANGELOG.md`](../../contracts/CHANGELOG.md).
+
+## 0.2.0 · kandidat beku untuk demo dan gladi (28 September 2026)
+
+Kontrak: 2.1.0 (`AiResult` `schema_version` 2.0).
+
+### Model
+
+| Tahap | Model | Versi atau tag | Sumber |
+|---|---|---|---|
+| Diarisasi | `pyannote/speaker-diarization-community-1` | pyannote.audio 4.0.7 | cache HF lokal (`HF_HUB_OFFLINE=1`) |
+| ASR batch | faster-whisper `large-v3-turbo` (`mobiuslabsgmbh/faster-whisper-large-v3-turbo`), `int8_float16` | faster-whisper 1.2.1, ctranslate2 4.8.2 | cache HF lokal (`SINORA_MODEL_DIR`) |
+| ASR live | faster-whisper `small` (`Systran/faster-whisper-small`), `int8` | sama | cache HF lokal |
+| VAD | Silero VAD | silero-vad 6.2.3 (model di dalam paket) | pip |
+| Embedding | `BAAI/bge-m3`, CPU | sentence-transformers 6.1.0 | cache HF lokal |
+| LLM utama | `qwen3.5:9b` Q4_K_M, digest `6488c96fa5fa`, `think=false`, `num_ctx` 16384, suhu 0 | Ollama | `ollama pull qwen3.5:9b` |
+| LLM pemeriksa konsistensi | `gemma4:12b` Q4_K_M, digest `4eb23ef187e2`, `think=false` | Ollama | `ollama pull gemma4:12b` |
+| Runtime | torch 2.14.0 (CUDA 13), Python 3.12 | | |
+
+### Prompt (`sinora_ai/pipeline/prompts/`)
+
+| Tahap | Prompt | Catatan |
+|---|---|---|
+| clean | `clean_v1` | perapian LLM **mati** bawaan (`clean.llm: false`) |
+| segment | `topics_v1`, `topic_titles_v1` | pseudo-agenda dan judul topik |
+| extract | `extract_v2` | arahan tanpa "sepakat" menjadi tindak lanjut, peragaan bukan tugas, arah saran dipertahankan (`extract_v1` disimpan untuk perbandingan) |
+| compose | `narrative_v2`, `items_v1`, `rewrite_v1`, `consistency_v1` | narasi tanpa kalimat lisan tersalin; pemeriksa konsistensi per topik |
+
+### Konfigurasi bawaan yang berubah sejak 0.1.0 (`configs/default.yaml`)
+
+| Kunci | Nilai | Alasan (uji rekaman 12,6 menit) |
+|---|---|---|
+| `chunks.merge_gap_s` | 3,0 | WER 0,41 → 0,305 |
+| `clean.llm` | `false` | perapian LLM memperburuk WER dan tahap paling lambat |
+| `glossary` | 15 istilah dasar beserta varian salah dengar | istilah kunci notulensi, SIGAP, tanda tangan, dan daftar hadir tertulis benar |
+| `extract.prompt`, `compose.prompt` | `extract_v2`, `narrative_v2` | 12/13 poin acuan |
+| `extract.near_dup_word_overlap` | 0,5 | butir kembar disatukan |
+| `compose.consistency`, `compose.consistency_model` | `true`, `gemma4:12b` | salah isi dari tafsir LLM 1 → 0 |
+| `compose.map_terms` | `true` | istilah Inggris di narasi 7 → 0 |
+
+### Kinerja terukur (RTX 3060 12 GB, WSL2)
+
+| Rekaman | Durasi | Waktu proses | Puncak VRAM | Catatan |
+|---|---|---|---|---|
+| Rapat uji mitra | 12,6 menit | 246 detik | 9,9 GB | 12/13 poin acuan, WER 0,303 |
+| Rapat kerja DPR RI (publik) | 59,7 menit | 19,1 menit (unggah bertahap, antrean, pipeline) | 9,8 GB | KNF-13 ≤ 20 menit terpenuhi; tanpa OOM |
+
+### Operasional
+
+- LLM dimuat sekali untuk tahap LLM lalu dilepas setelah `compose`, sebelum tahap GPU lain, dan saat job gagal. Model pemeriksa dimuat sekali setelah semua topik tersusun.
+- `sinora-ai doctor` memeriksa cache model (whisper batch dan live, pyannote, embedding) serta tag model Ollama utama dan pemeriksa.
+- Target Docker `gpu` menyalakan semua mesin nyata secara bawaan (`SINORA_AI_REAL_ENGINES=all`, `HF_HUB_OFFLINE=1`).
+
+## 0.1.0 · kerangka layanan (26 September 2026)
+
+- Mode mock kontrak 2.0/2.1, unggahan asli, backend pipeline dengan antrean Redis dan checkpoint, mesin nyata tersuntik, CLI `doctor`, `run`, dan `stage`.
