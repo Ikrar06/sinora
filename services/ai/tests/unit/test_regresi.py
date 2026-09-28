@@ -35,10 +35,18 @@ def test_regresi(path: Path, tmp_path: Path) -> None:
         for key, value in fields.items():
             assert item[key] == value, (item_id, key)
 
+    for item_id, needle in exp.get("item_text_contains", {}).items():
+        assert needle in next(i for i in items if i["id"] == item_id)["text"], item_id
+    if "near_duplicates" in exp:
+        assert ctx.outputs["extract"]["stats"]["near_duplicates"] == exp["near_duplicates"]
+
     narrative = result["narrative"]
     assert len(narrative) == exp["paragraphs"]
     assert [p["no"] for p in narrative] == list(range(1, len(narrative) + 1))
     assert [p["flag_reason"] for p in narrative] == exp["paragraph_flags"]
+    for no, needle in exp.get("paragraph_text_contains", {}).items():
+        assert needle in narrative[int(no) - 1]["text"], (no, narrative[int(no) - 1]["text"])
+    assert all("review" not in p for p in narrative)  # catatan internal tidak masuk AiResult
     if "first_paragraph_starts" in exp:
         assert narrative[0]["text"].startswith(exp["first_paragraph_starts"])
     if "last_paragraph_starts" in exp:

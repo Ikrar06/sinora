@@ -142,6 +142,11 @@
       {
         "text": "SPK_2 menyampaikan bahwa anggaran kegiatan inovasi tahun ini sebesar 175 juta rupiah."
       }
+    ],
+    "ConsistencyOutput": [
+      {
+        "checks": []
+      }
     ]
   },
   "harapan": {

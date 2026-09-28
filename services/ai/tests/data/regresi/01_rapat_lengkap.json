@@ -194,6 +194,11 @@
           }
         ]
       }
+    ],
+    "ConsistencyOutput": [
+      {
+        "checks": []
+      }
     ]
   },
   "harapan": {

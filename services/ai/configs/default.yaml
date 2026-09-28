@@ -50,9 +50,13 @@ extract:
   overlap_min: 1
   quote_max_words: 20
   dedup_threshold: 0.9
+  near_dup_word_overlap: 0.5    # butir hampir sama (bukti + kata isi bertumpuk) disatukan; 1 = mati
 compose:
   prompt: narrative_v2          # narrative_v1 tetap tersedia untuk perbandingan
   mode: per_topic               # per_topic | single_pass (hanya rapat pendek)
+  consistency: true             # cek pernyataan terhadap transkrip; bertentangan → perbaiki/tandai
+  consistency_model: gemma4:12b # pemeriksa; qwen3.5:9b tanpa think terlalu longgar (uji 28 Sep)
+  map_terms: true               # istilah Inggris → istilah dinas (kecuali glosarium)
   single_pass_max_min: 15
 validate:
   fuzzy_threshold: 85

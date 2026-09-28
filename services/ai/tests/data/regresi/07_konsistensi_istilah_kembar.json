@@ -1,0 +1,251 @@
+{
+  "keterangan": "Kalimat buatan. Pemeriksa konsistensi memperbaiki saran yang terbalik dan menandai paragraf bersumber transkrip tidak jelas; istilah Inggris dipetakan; butir yang ditulis dua kali disatukan. Rincian yang dirangkum paragraf yang diperbaiki pemeriksa ikut ditandai untuk ditinjau.",
+  "meeting": {
+    "title": "Rapat Pengembangan Aplikasi Kepegawaian",
+    "date": "2026-09-24",
+    "agenda": "1. Teknologi aplikasi kepegawaian",
+    "participants": [
+      "Kepala Bidang",
+      "Pengembang"
+    ],
+    "participants_summary": null
+  },
+  "segments": [
+    {
+      "id": 1,
+      "start_ms": 0,
+      "end_ms": 38000,
+      "speaker": "SPK_1",
+      "text_raw": "untuk aplikasinya kita pakai yang ringan saja, kalau pakai kerangka yang berat servernya pemda tidak kuat",
+      "text_clean": ""
+    },
+    {
+      "id": 2,
+      "start_ms": 40000,
+      "end_ms": 78000,
+      "speaker": "SPK_1",
+      "text_raw": "jadi sebaiknya pakai PHP biasa saja, jangan yang pakai node",
+      "text_clean": ""
+    },
+    {
+      "id": 3,
+      "start_ms": 80000,
+      "end_ms": 118000,
+      "speaker": "SPK_2",
+      "text_raw": "baik pak, nanti outputnya bisa langsung di export ke excel",
+      "text_clean": ""
+    },
+    {
+      "id": 4,
+      "start_ms": 120000,
+      "end_ms": 158000,
+      "speaker": "SPK_1",
+      "text_raw": "itu yang anu, kalo bisa pake anu tawwa sampe di kantor ji",
+      "text_clean": ""
+    },
+    {
+      "id": 5,
+      "start_ms": 160000,
+      "end_ms": 198000,
+      "speaker": "SPK_2",
+      "text_raw": "nanti datanya kita review dulu sebelum dikirim ke bidang",
+      "text_clean": ""
+    }
+  ],
+  "llm": {
+    "ExtractionOutput": [
+      {
+        "items": [
+          {
+            "section": "pokok_pembahasan",
+            "text": "SPK_1 menyarankan aplikasi memakai PHP biasa karena server pemda tidak kuat untuk kerangka yang berat.",
+            "speakers": [
+              "SPK_1"
+            ],
+            "evidence": [
+              {
+                "segment_id": 1,
+                "quote": "kalau pakai kerangka yang berat servernya pemda tidak kuat"
+              },
+              {
+                "segment_id": 2,
+                "quote": "sebaiknya pakai PHP biasa saja"
+              }
+            ]
+          },
+          {
+            "section": "pokok_pembahasan",
+            "text": "Pembicara menyarankan PHP biasa untuk aplikasi agar ringan di server pemda.",
+            "speakers": [
+              "SPK_1"
+            ],
+            "evidence": [
+              {
+                "segment_id": 2,
+                "quote": "jadi sebaiknya pakai PHP biasa saja"
+              }
+            ]
+          },
+          {
+            "section": "pokok_pembahasan",
+            "text": "SPK_2 menjelaskan output dapat langsung di-export ke Excel.",
+            "speakers": [
+              "SPK_2"
+            ],
+            "evidence": [
+              {
+                "segment_id": 3,
+                "quote": "nanti outputnya bisa langsung di export ke excel"
+              }
+            ]
+          },
+          {
+            "section": "pokok_pembahasan",
+            "text": "Data akan di-review sebelum dikirim ke bidang.",
+            "speakers": [
+              "SPK_2"
+            ],
+            "evidence": [
+              {
+                "segment_id": 5,
+                "quote": "nanti datanya kita review dulu sebelum dikirim ke bidang"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "ItemsOutput": [
+      {
+        "items": [
+          {
+            "id": "I1",
+            "text": "SPK_1 menyarankan aplikasi memakai PHP biasa karena server pemda tidak kuat untuk kerangka yang berat."
+          },
+          {
+            "id": "I2",
+            "text": "SPK_2 menjelaskan bahwa output dapat langsung di-export ke Excel."
+          },
+          {
+            "id": "I3",
+            "text": "SPK_2 menyampaikan bahwa data akan di-review sebelum dikirim ke bidang."
+          }
+        ]
+      }
+    ],
+    "NarrativeOutput": [
+      {
+        "paragraphs": [
+          {
+            "text": "SPK_1 menyarankan aplikasi memakai Node karena PHP biasa terlalu berat untuk server pemda.",
+            "evidence": [
+              {
+                "segment_id": 2,
+                "quote": "jadi sebaiknya pakai PHP biasa saja, jangan yang pakai node"
+              }
+            ],
+            "item_ids": [
+              "I1"
+            ]
+          },
+          {
+            "text": "SPK_2 menjelaskan bahwa output dapat langsung di-export ke Excel.",
+            "evidence": [
+              {
+                "segment_id": 3,
+                "quote": "nanti outputnya bisa langsung di export ke excel"
+              }
+            ],
+            "item_ids": [
+              "I2"
+            ]
+          },
+          {
+            "text": "SPK_1 menyampaikan hal terkait pengiriman ke kantor.",
+            "evidence": [
+              {
+                "segment_id": 4,
+                "quote": "kalo bisa pake anu tawwa sampe di kantor"
+              }
+            ],
+            "item_ids": []
+          },
+          {
+            "text": "Data akan di-review terlebih dahulu sebelum dikirim ke bidang.",
+            "evidence": [
+              {
+                "segment_id": 5,
+                "quote": "nanti datanya kita review dulu sebelum dikirim ke bidang"
+              }
+            ],
+            "item_ids": [
+              "I3"
+            ]
+          }
+        ]
+      }
+    ],
+    "ConsistencyOutput": [
+      {
+        "checks": [
+          {
+            "id": "P1",
+            "status": "bertentangan",
+            "masalah": "Arah saran terbalik: yang disarankan PHP biasa, Node ditolak.",
+            "perbaikan": "SPK_1 menyarankan aplikasi memakai PHP biasa, bukan node, agar ringan."
+          },
+          {
+            "id": "P2",
+            "status": "sesuai",
+            "masalah": "",
+            "perbaikan": ""
+          },
+          {
+            "id": "P3",
+            "status": "ragu",
+            "masalah": "Transkrip segmen 4 tidak jelas.",
+            "perbaikan": ""
+          }
+        ]
+      }
+    ]
+  },
+  "harapan": {
+    "sections": [
+      "pokok_pembahasan",
+      "pokok_pembahasan",
+      "pokok_pembahasan"
+    ],
+    "items_flagged": [
+      true,
+      false,
+      false
+    ],
+    "item_text_contains": {
+      "I2": "keluaran dapat langsung diekspor ke Excel",
+      "I3": "ditinjau"
+    },
+    "paragraphs": 4,
+    "paragraph_flags": [
+      null,
+      null,
+      "new_fact_in_text",
+      null
+    ],
+    "paragraph_text_contains": {
+      "1": "memakai PHP biasa, bukan node",
+      "2": "keluaran",
+      "4": "ditinjau"
+    },
+    "near_duplicates": 1,
+    "warnings_contains": [
+      "ditandai pemeriksa konsistensi"
+    ],
+    "item_flag_reasons": [
+      "new_fact_in_text",
+      null,
+      null
+    ]
+  },
+  "harapan_llm": {}
+}

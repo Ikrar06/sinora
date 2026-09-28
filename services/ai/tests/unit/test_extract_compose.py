@@ -177,4 +177,108 @@ def test_tahap_extract_nyata_mencatat_prompt(tmp_path: Path) -> None:
     out = asyncio.run(stages.extract(ctx))
     assert out["items"] == []
     assert out["prompt"] == "extract_v2"
-    assert out["stats"] == {"windows": 2, "failed_windows": 0}
+    assert out["stats"] == {"windows": 2, "failed_windows": 0, "near_duplicates": 0}
+
+
+# ---------- pemeriksaan konsistensi ----------
+
+
+def _consistency_group() -> tuple[Any, Any]:
+    from sinora_ai.pipeline.compose import Group
+    from sinora_ai.textproc.evidence import Evidence
+    from sinora_ai.textproc.merge import DraftItem
+    from sinora_ai.textproc.narrative import Paragraph
+
+    segs = [
+        TranscriptSegment(1, 0, 5000, "SPK_1", "sebaiknya pakai aplikasi lama saja", ""),
+        TranscriptSegment(2, 5000, 9000, "SPK_2", "baik, nanti kami siapkan", ""),
+    ]
+    item = DraftItem(
+        "pokok_pembahasan",
+        "SPK_1 menyarankan aplikasi baru.",
+        (Evidence(1, "sebaiknya pakai aplikasi lama saja"),),
+        ("SPK_1",),
+        id="I1",
+    )
+    para = Paragraph(
+        "SPK_1 menyarankan aplikasi baru.",
+        (Evidence(1, "sebaiknya pakai aplikasi lama"),),
+        ("I1",),
+    )
+    group = Group("T", segs, [item], {s.id: s for s in segs})
+    return group, para
+
+
+@pytest.mark.parametrize(
+    ("perbaikan", "fixed"),
+    [
+        ("SPK_1 menyarankan tetap memakai aplikasi lama.", True),
+        ("SPK_1 menyarankan aplikasi lama sejak 2019.", False),
+    ],  # perbaikan menambah fakta
+)
+def test_konsistensi_perbaikan_diterima_hanya_tanpa_fakta_baru(perbaikan: str, fixed: bool) -> None:
+    from sinora_ai.pipeline.compose import ComposeStats, check_consistency
+
+    group, para = _consistency_group()
+    llm = FakeLlm(
+        lambda s, p, schema: {
+            "checks": [
+                {
+                    "id": "P1",
+                    "status": "bertentangan",
+                    "masalah": "arah saran terbalik",
+                    "perbaikan": perbaikan,
+                },
+                {"id": "I1", "status": "ragu", "masalah": "id rincian diabaikan", "perbaikan": ""},
+            ]
+        }
+    )
+    items = {i.id: i for i in group.items}
+    stats, warnings = ComposeStats(), []
+    out = asyncio.run(check_consistency(llm, group, [para], items, PARAMS, stats, warnings))
+    assert (out[0].text == perbaikan) is fixed
+    assert (out[0].review is None) is fixed
+    # rincian tidak diperiksa langsung, tetapi ikut ditinjau karena paragrafnya bermasalah
+    assert items["I1"].review == "paragraf terkait bertentangan: arah saran terbalik"
+    assert (stats.consistency_fixed, stats.consistency_flagged) == (int(fixed), 1 - int(fixed))
+    prompt = llm.calls[0][2]
+    assert "[1] SPK_1" in prompt and "[2] SPK_2" in prompt  # konteks segmen sekitar
+
+
+def test_konsistensi_keluaran_tidak_valid_dilewati() -> None:
+    from sinora_ai.engines.base import LlmInvalidOutput
+    from sinora_ai.pipeline.compose import ComposeStats, check_consistency
+
+    group, para = _consistency_group()
+    llm = FakeLlm(lambda s, p, schema: LlmInvalidOutput("rusak"))
+    warnings: list[str] = []
+    out = asyncio.run(check_consistency(llm, group, [para], {}, PARAMS, ComposeStats(), warnings))
+    assert out == [para]
+    assert "Pemeriksaan konsistensi topik 'T' dilewati" in warnings[0]
+
+
+def test_pemeriksa_model_lain_dipanggil_setelah_semua_topik_dan_model_utama_dilepas() -> None:
+    from sinora_ai.pipeline.compose import run_compose
+
+    events: list[str] = []
+
+    class Main(FakeLlm):
+        async def unload(self) -> None:
+            events.append("unload utama")
+
+    def main_resp(s: str, p: str, schema: Any) -> Any:
+        events.append(schema.__name__)
+        return {"paragraphs": [{"text": "SPK_1 melaporkan berkas sudah masuk.",
+                                "evidence": [{"segment_id": 1, "quote": "berkas sudah"}],
+                                "item_ids": []}]}  # fmt: skip
+
+    def judge_resp(s: str, p: str, schema: Any) -> Any:
+        events.append("periksa")
+        return {"checks": []}
+
+    topics = [TopicSpan("T1", 0, 300_000), TopicSpan("T2", 300_000, 420_000)]
+    out = asyncio.run(
+        run_compose(Main(main_resp), SEGS, [], topics, {}, PARAMS, FakeLlm(judge_resp))
+    )
+    assert events == ["NarrativeOutput", "NarrativeOutput", "unload utama", "periksa", "periksa"]
+    assert len(out.narrative.paragraphs) == 2

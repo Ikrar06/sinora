@@ -102,6 +102,11 @@ class Engines:
     speech_probe: Callable[[], SpeechProbe] | None = None
     embedder: Callable[[], Embedder] | None = None
     llm: LlmClient | None = None
+    checker: LlmClient | None = None
+    """LLM pemeriksa konsistensi bila modelnya berbeda dari `llm` (None = pakai `llm`)."""
+
+    def llm_clients(self) -> list[LlmClient]:
+        return [c for c in (self.llm, self.checker) if c is not None]
 
     def stub_names(self) -> list[str]:
         """Nama mesin yang masih stub (untuk log dan `doctor`)."""

@@ -9,6 +9,7 @@ from sinora_ai.textproc.merge import (
     assign_topics,
     chrono_key,
     dedup_items,
+    dedup_near,
     first_evidence_ms,
     number_items,
 )
@@ -145,3 +146,34 @@ def test_number_items_kronologis() -> None:
 def test_chrono_key() -> None:
     assert chrono_key(5, [Evidence(2, "x")], STARTS) == (0, 60_000, 5)
     assert chrono_key(5, [], STARTS) == (1, 0, 5)
+
+
+# ---------- butir hampir sama dalam satu jendela ----------
+
+
+def _d(section: str, text: str, *segs: int) -> DraftItem:
+    return DraftItem(section, text, tuple(Evidence(s, f"kutipan {s}") for s in segs), ("SPK_1",))
+
+
+def test_dedup_near_menyatukan_pokok_yang_ditulis_dua_kali() -> None:
+    items = [
+        _d("usulan", "Usulan agar aplikasi pelaporan dipisah dari sistem kepegawaian.", 7),
+        _d("pokok_pembahasan", "Pembicara menyarankan aplikasi pelaporan dipisahkan dari sistem "
+           "kepegawaian dan cukup memakai salin-tempel.", 7),
+        _d("pokok_pembahasan", "Operator mengisi informasi kegiatan secara manual.", 7),
+    ]  # fmt: skip
+    out = dedup_near(items)
+    assert [i.section for i in out.items] == ["usulan", "pokok_pembahasan"]
+    assert "salin-tempel" in out.items[0].text  # teks yang kata isinya lebih banyak
+    assert out.merged_from == ((0, 1), (2,))
+
+
+def test_dedup_near_tidak_menyatukan_pokok_berbeda_atau_section_lain() -> None:
+    items = [
+        _d("pokok_pembahasan", "Formulir memuat nama kegiatan dan kanvas tanda tangan.", 3),
+        _d("pokok_pembahasan", "Hasil laporan bisa diekspor menjadi berkas PDF.", 3),
+        _d("tindak_lanjut", "Bidang teknis menyiapkan formulir nama kegiatan.", 3),
+        _d("pokok_pembahasan", "Formulir memuat nama kegiatan dan tanda tangan.", 9),  # bukti lain
+    ]
+    assert len(dedup_near(items).items) == 4
+    assert len(dedup_near(items[:1] * 2, min_word_overlap=1.0).items) == 2  # 1 = mati

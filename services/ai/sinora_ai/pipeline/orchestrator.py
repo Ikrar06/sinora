@@ -65,13 +65,11 @@ def _needs_free_gpu(ctx: RunContext, stage: str) -> bool:
 
 async def release_llm(ctx: RunContext) -> None:
     """Lepas model LLM dari VRAM; galat diabaikan (dicatat) agar tidak menggagalkan job."""
-    llm = ctx.engines.llm
-    if llm is None:
-        return
-    try:
-        await llm.unload()
-    except Exception:
-        log.exception("job %s: gagal melepas LLM", ctx.job_id)
+    for llm in ctx.engines.llm_clients():
+        try:
+            await llm.unload()
+        except Exception:
+            log.exception("job %s: gagal melepas LLM", ctx.job_id)
 
 
 async def run_pipeline(

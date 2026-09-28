@@ -37,17 +37,25 @@ def parse_real_engines(raw: str) -> frozenset[str]:
     return frozenset(names)
 
 
-def build_llm(settings: Settings, config: PipelineConfig) -> LlmClient:
+def build_llm(settings: Settings, config: PipelineConfig, model: str | None = None) -> LlmClient:
     from sinora_ai.llm.ollama_client import OllamaClient
 
     return OllamaClient(
-        config.llm.model,
+        model or config.llm.model,
         settings.ollama_url,
         temperature=config.llm.temperature,
         num_ctx=config.llm.num_ctx,
         think=config.llm.think,
         timeout_seconds=settings.llm_timeout_seconds,
     )
+
+
+def _checker_model(config: PipelineConfig) -> str | None:
+    """Model pemeriksa konsistensi bila berbeda dari model LLM utama."""
+    model = config.compose.consistency_model
+    if not config.compose.consistency or not model or model == config.llm.model:
+        return None
+    return model
 
 
 def asr_loader(settings: Settings, config: PipelineConfig) -> Callable[[], AsrEngine]:
@@ -108,4 +116,9 @@ def build_engines(settings: Settings, config: PipelineConfig) -> Engines:
         speech_probe=probe_loader() if "vad" in real else None,
         embedder=embedder_loader(config) if "embedding" in real else None,
         llm=build_llm(settings, config) if "llm" in real else None,
+        checker=(
+            build_llm(settings, config, checker_model)
+            if "llm" in real and (checker_model := _checker_model(config))
+            else None
+        ),
     )
