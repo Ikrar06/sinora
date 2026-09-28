@@ -347,22 +347,22 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 - [x] **Hari 1 pagi:** repo, CODEOWNERS, template, label, milestone (C3), oleh @Ikrar06.
 - [ ] Proteksi `main` dan board GitHub Projects (C3), diatur manual oleh pemilik repo.
 - [x] `CLAUDE.md`, `README.md`, `.gitignore`, `.editorconfig` (C4), dari starter kit.
-- [ ] Review kontrak 2.0 (PR `contract-change`) dan catat pengesahannya.
-- [ ] **Perbarui `infra/env/.env.example` (C5.3):** hapus `SINORA_DATA_DIR` bersama; ganti `AI_PUBLIC_WS_URL` dengan `AI_PUBLIC_URL`; pastikan `APP_URL` ada dan dipakai sebagai origin CORS AI; set `QUEUE_CONNECTION=database`, `CACHE_STORE=database`, `SESSION_DRIVER=database`; hapus `REDIS_*` dari bagian web; tambah `SINORA_AI_DATA_DIR` untuk AI; perbarui `gen-secrets.sh` bila perlu.
-- [ ] **Compose (C5.1):** profil `dev` tanpa Redis untuk web dan tanpa volume bersama (mysql + ai-mock); profil baru `shared-hosting-like` (web PHP tanpa Redis/Node/Chromium/ffmpeg, mysql, cron `schedule:run`, batas unggah PHP kecil).
-- [ ] **CI sesuai kontrak 2.0 (C5.4):** `ci-contracts.yml` menjalankan `contracts/validate.sh`; `ci-web.yml` tanpa ekstensi redis dan dengan driver `database`; `ci-infra.yml` memvalidasi profil baru.
-- [ ] **Perbarui `.claude/rules/`:** `web.md` (hapus helper `DataPath`/`SINORA_DATA_DIR`/`/data`; klien AI di `app/Domain/Notulensi/Ai/`; kompatibel shared hosting: tanpa Redis, Node, Chromium, ffmpeg di server; PDF dengan DomPDF), `ai.md` (checkpoint di `SINORA_AI_DATA_DIR`, tanpa konteks antar-potongan, glosarium di tahap `clean`, narasi dengan bukti), dan `platform.md` (profil `shared-hosting-like`, tunnel HTTPS untuk AI).
-- [ ] Tambah label `kf:KF-24`.
-- [ ] Kirim daftar pertanyaan IS-01 s.d. IS-14 ke mitra (prioritas IS-09, IS-12, IS-14); minta izin rekaman.
+- [x] Review kontrak 2.0 (PR `contract-change`) dan catat pengesahannya. *(2.0 di PR #3, 2.1 di PR #26; dicatat di ADR-001 bagian Pengesahan kontrak)*
+- [x] **Perbarui `infra/env/.env.example` (C5.3):** *(PR #13; rahasia 2.1 di PR #26)* hapus `SINORA_DATA_DIR` bersama; ganti `AI_PUBLIC_WS_URL` dengan `AI_PUBLIC_URL`; pastikan `APP_URL` ada dan dipakai sebagai origin CORS AI; set `QUEUE_CONNECTION=database`, `CACHE_STORE=database`, `SESSION_DRIVER=database`; hapus `REDIS_*` dari bagian web; tambah `SINORA_AI_DATA_DIR` untuk AI; perbarui `gen-secrets.sh` bila perlu.
+- [x] **Compose (C5.1):** *(PR #13)* profil `dev` tanpa Redis untuk web dan tanpa volume bersama (mysql + ai-mock); profil baru `shared-hosting-like` (web PHP tanpa Redis/Node/Chromium/ffmpeg, mysql, cron `schedule:run`, batas unggah PHP kecil).
+- [x] **CI sesuai kontrak 2.0 (C5.4):** *(PR #13, #36, #38)* `ci-contracts.yml` menjalankan `contracts/validate.sh`; `ci-web.yml` tanpa ekstensi redis dan dengan driver `database`; `ci-infra.yml` memvalidasi profil baru.
+- [x] **Perbarui `.claude/rules/`:** *(PR #12, #13, #26)* `web.md` (hapus helper `DataPath`/`SINORA_DATA_DIR`/`/data`; klien AI di `app/Domain/Notulensi/Ai/`; kompatibel shared hosting: tanpa Redis, Node, Chromium, ffmpeg di server; PDF dengan DomPDF), `ai.md` (checkpoint di `SINORA_AI_DATA_DIR`, tanpa konteks antar-potongan, glosarium di tahap `clean`, narasi dengan bukti), dan `platform.md` (profil `shared-hosting-like`, tunnel HTTPS untuk AI).
+- [ ] Tambah label `kf:KF-24`. *(skrip `setup-github.sh` sudah memuat KF-24 di PR #13; label dibuat pemilik repo dengan menjalankan skrip itu)*
+- [ ] Kirim daftar pertanyaan IS-01 s.d. IS-14 ke mitra (prioritas IS-09, IS-12, IS-14); minta izin rekaman. *(dokumen siap di `docs/mitra/pertanyaan-isu-terbuka.md`, PR #15; tinggal dikirim)*
 - **Selesai jika:** A dan B bisa clone, menjalankan compose `dev` dengan mock AI 2.0, profil `shared-hosting-like` bisa dinyalakan, dan CI kontrak memakai `validate.sh`.
 
 ### M1 · Pekan 3 (2 s.d. 8 Okt)
-- [ ] `web.Dockerfile` tanpa Chromium, Node runtime, dan ffmpeg + compose GPU untuk AI (pakai Dockerfile AI dari B).
-- [ ] Buat ulang SRS `.docx` versi 0.4 (C11).
-- [ ] Manifest data, skrip unduh data publik, formulir persetujuan, kerangka 5 skenario.
+- [ ] `web.Dockerfile` tanpa Chromium, Node runtime, dan ffmpeg + compose GPU untuk AI (pakai Dockerfile AI dari B). *(compose GPU selesai di PR #13 dan #38; `web.Dockerfile` belum)*
+- [x] Buat ulang SRS `.docx` versi 0.4 (C11). *(PR #37)*
+- [x] Manifest data, skrip unduh data publik, formulir persetujuan, kerangka 5 skenario. *(PR #14)*
 - [ ] Mockup templat PDF DomPDF meniru halaman notula SIGAP (C7) → validasi mitra (IS-02, IS-11).
 - [ ] Setelah T4 (Hari 3): mulai modul admin (pengguna).
-- [ ] Mulai SDD.
+- [x] Mulai SDD. *(kerangka dan bagian infrastruktur di PR #16)*
 
 ### M1 · Pekan 4 (9 s.d. 15 Okt)
 - [ ] Rekam simulasi skenario 1 sampai 3; anotasi transkrip 10 menit, RTTM, topik, notula dan narasi acuan.
