@@ -444,6 +444,8 @@ Isi `infra/.env` dengan `SINORA_AI_MODE=real`, `SINORA_AI_JOBS_BACKEND=pipeline`
 
 ### 6. Tunnel HTTPS untuk demo (ADR-003)
 
+**Alamat tetap (disarankan):** Tailscale Funnel dengan layanan systemd; lihat [`deploy/README.md`](deploy/README.md). Quick tunnel di bawah hanya untuk uji sesaat.
+
 ```bash
 cloudflared tunnel --url http://127.0.0.1:8100        # quick tunnel; mencetak https://<acak>.trycloudflare.com
 curl https://<acak>.trycloudflare.com/v1/health       # cek dari luar

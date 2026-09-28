@@ -1,0 +1,19 @@
+[Unit]
+Description=SINORA AI · worker pipeline (satu proses, GPU)
+Documentation=file://%h/sinora/services/ai/deploy/README.md
+After=sinora-ai-redis.service
+Wants=sinora-ai-redis.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/sinora/services/ai
+EnvironmentFile=%h/.config/sinora-ai/ai.env
+ExecStart=/bin/bash -c 'source scripts/env.sh >/dev/null && exec %h/.local/bin/uv run --no-sync python -m sinora_ai.worker.run'
+# Worker menyelesaikan callback yang tertunda sebelum berhenti; job yang terputus ditandai gagal
+# saat worker menyala lagi dan dilanjutkan lewat retry dari checkpoint.
+TimeoutStopSec=60
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

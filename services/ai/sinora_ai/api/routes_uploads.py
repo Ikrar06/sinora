@@ -120,7 +120,7 @@ async def complete_upload(
 async def playback(
     upload_id: str,
     request: Request,
-    token: str = Query(...),
+    token: str = Query(default=""),  # kosong → 401 token_invalid (kontrak), bukan 422
     settings: Settings = Depends(settings_dep),
     store: UploadStore = Depends(uploads_dep),
     processor: AudioProcessor = Depends(processor_dep),
