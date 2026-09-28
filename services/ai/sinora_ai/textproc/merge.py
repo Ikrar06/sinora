@@ -4,6 +4,11 @@
   bukti dan pembicara digabung, `assignee`/`due_date` diambil dari butir pertama yang mengisinya.
   Bila dua butir mengisi nilai berbeda, nilai dikosongkan dan dicatat di `warnings` karena tidak
   bisa dipastikan mana yang diucapkan.
+- `dedup_near`: butir yang hampir sama dari satu jendela (LLM kadang menulis satu pokok dua kali
+  dengan kalimat berbeda) disatukan bila buktinya bertumpuk (≥ `min_evidence_overlap` dari bukti
+  butir yang lebih sedikit) **dan** kata isinya bertumpuk (koefisien tumpang ≥ `min_word_overlap`).
+  Hanya untuk `section` sama, atau pasangan `pokok_pembahasan`/`usulan`. Teks yang dipertahankan
+  adalah yang kata isinya paling banyak; bukti dan pembicara digabung.
 - `assign_topics`: `topic_id` dari topik yang memuat waktu mulai segmen bukti paling awal.
 - `number_items`: urutkan kronologis menurut segmen bukti paling awal dan beri id `I1..In`.
 """
@@ -28,6 +33,8 @@ class DraftItem:
     due_date: str | None = None
     topic_id: str | None = None
     id: str | None = None
+    review: str | None = None
+    """Catatan pemeriksa konsistensi (bertentangan/ragu); `validate` menandai butir ini."""
 
 
 @dataclass(frozen=True)
@@ -88,6 +95,78 @@ def dedup_items(
         )
         sources[target].append(idx)
     return MergeResult(tuple(kept), tuple(tuple(s) for s in sources), tuple(warnings))
+
+
+# Kata tugas dan kata kerja pelaporan yang tidak membedakan isi butir.
+_STOPWORDS: frozenset[str] = frozenset(
+    {
+        "pembicara", "bahwa", "yang", "dan", "di", "ke", "dari", "untuk", "dengan", "agar",
+        "atau", "adalah", "pada", "dalam", "ini", "itu", "juga", "akan", "sebagai", "secara",
+        "tidak", "bukan", "melainkan", "serta", "oleh", "saat", "harus", "dapat", "bisa", "perlu",
+        "karena", "sehingga", "seperti", "hal", "tersebut", "para", "menjelaskan", "menyatakan",
+        "menyarankan", "menekankan", "mengusulkan", "menyampaikan", "menegaskan", "usulan",
+        "rapat", "peserta",
+    }
+)  # fmt: skip
+# Pasangan section yang boleh disatukan selain section yang sama (urutan = prioritas section).
+_NEAR_SECTIONS = ("usulan", "pokok_pembahasan")
+
+
+def content_words(text: str) -> frozenset[str]:
+    """Kata isi (tanpa kata tugas dan label `SPK_n`), dipangkas 6 huruf agar imbuhan akhir
+    ("mengekspor"/"mengekspornya") tidak membedakan."""
+    words = normalize(text).replace("-", " ").split()
+    return frozenset(
+        w[:6] for w in words if len(w) > 2 and w not in _STOPWORDS and not w.startswith("spk")
+    )
+
+
+def _overlap(a: frozenset[str] | set[int], b: frozenset[str] | set[int]) -> float:
+    return len(a & b) / min(len(a), len(b)) if a and b else 0.0
+
+
+def dedup_near(
+    items: Sequence[DraftItem], min_evidence_overlap: float = 0.5, min_word_overlap: float = 0.5
+) -> MergeResult:
+    """Satukan butir yang hampir sama (lihat docstring modul). `min_word_overlap` 1 = mati."""
+    kept: list[DraftItem] = []
+    sources: list[list[int]] = []
+    for idx, item in enumerate(items):
+        segs = {e.segment_id for e in item.evidence}
+        words = content_words(item.text)
+        target = None
+        for k, other in enumerate(kept):
+            same = other.section == item.section
+            near = {other.section, item.section} <= set(_NEAR_SECTIONS)
+            if not (same or near) or min_word_overlap >= 1:
+                continue
+            if _overlap(segs, {e.segment_id for e in other.evidence}) < min_evidence_overlap:
+                continue
+            if _overlap(words, content_words(other.text)) >= min_word_overlap:
+                target = k
+                break
+        if target is None:
+            kept.append(item)
+            sources.append([idx])
+            continue
+        base = kept[target]
+        richer = item if len(words) > len(content_words(base.text)) else base
+        section = min(base.section, item.section, key=_section_rank)
+        kept[target] = replace(
+            base,
+            section=section,
+            text=richer.text,
+            evidence=_union_evidence(base.evidence, item.evidence),
+            speakers=tuple(dict.fromkeys((*base.speakers, *item.speakers))),
+            assignee=base.assignee or item.assignee,
+            due_date=base.due_date or item.due_date,
+        )
+        sources[target].append(idx)
+    return MergeResult(tuple(kept), tuple(tuple(s) for s in sources))
+
+
+def _section_rank(section: str) -> int:
+    return _NEAR_SECTIONS.index(section) if section in _NEAR_SECTIONS else -1
 
 
 def _pick(a: str | None, b: str | None, conflicted: bool) -> tuple[str | None, bool]:

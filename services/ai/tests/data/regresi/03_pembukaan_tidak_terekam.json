@@ -105,6 +105,11 @@
           }
         ]
       }
+    ],
+    "ConsistencyOutput": [
+      {
+        "checks": []
+      }
     ]
   },
   "harapan": {

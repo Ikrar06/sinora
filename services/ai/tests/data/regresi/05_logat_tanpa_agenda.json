@@ -142,6 +142,11 @@
     ],
     "NarrativeOutput": [
       "INVALID"
+    ],
+    "ConsistencyOutput": [
+      {
+        "checks": []
+      }
     ]
   },
   "harapan": {

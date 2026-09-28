@@ -64,6 +64,8 @@ class Paragraph:
     evidence: tuple[Evidence, ...] = ()
     item_ids: tuple[str, ...] = ()
     no: int = 0
+    review: str | None = None
+    """Catatan pemeriksa konsistensi (bertentangan/ragu); `validate` menandai paragraf ini."""
 
 
 @dataclass(frozen=True)

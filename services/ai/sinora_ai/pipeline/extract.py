@@ -34,6 +34,7 @@ from sinora_ai.textproc.merge import (
     TopicSpan,
     assign_topics,
     dedup_items,
+    dedup_near,
     number_items,
 )
 from sinora_ai.textproc.speakers import TranscriptSegment
@@ -70,6 +71,7 @@ class ExtractOutcome:
     warnings: list[str] = field(default_factory=list)
     windows: int = 0
     failed_windows: int = 0
+    near_duplicates: int = 0
 
 
 def repair_evidence(
@@ -170,6 +172,9 @@ async def run_extract(
                 drafts.append(draft)
     merged = dedup_items(drafts, cfg.dedup_threshold)
     outcome.warnings += merged.warnings
+    near = dedup_near(merged.items, min_word_overlap=cfg.near_dup_word_overlap)
+    outcome.near_duplicates = len(merged.items) - len(near.items)
+    merged = near
     starts = {s.id: s.start_ms for s in segments}
     outcome.items = number_items(assign_topics(list(merged.items), topics, starts), starts)
     return outcome

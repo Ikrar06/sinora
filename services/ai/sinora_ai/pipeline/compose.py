@@ -27,6 +27,7 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
+from typing import Literal, TypeVar
 
 from pydantic import BaseModel, Field
 
@@ -44,11 +45,13 @@ from sinora_ai.textproc.narrative import (
     find_opening,
 )
 from sinora_ai.textproc.speakers import TranscriptSegment
+from sinora_ai.textproc.terms import map_terms
 from sinora_ai.textproc.windows import format_segments
 
 NARRATIVE_PROMPT = "narrative_v2"
 REWRITE_PROMPT = "rewrite_v1"
 ITEMS_PROMPT = "items_v1"
+CONSISTENCY_PROMPT = "consistency_v1"
 ITEMS_BLOCK = 20
 PLACEHOLDER = "Bagian rekaman ini belum dapat dirangkum otomatis; periksa transkrip."
 _OPENING_RE = re.compile(r"^\s*rapat\s+dibuka\b", re.IGNORECASE)
@@ -78,6 +81,19 @@ class ItemsOutput(BaseModel):
     items: list[ItemTextOut] = Field(default_factory=list)
 
 
+class ConsistencyCheck(BaseModel):
+    # Urutan properti = urutan tulis LLM: perbandingan dulu, baru status.
+    id: str
+    perbandingan: str = ""
+    status: Literal["sesuai", "bertentangan", "ragu"]
+    masalah: str = ""
+    perbaikan: str = ""
+
+
+class ConsistencyOutput(BaseModel):
+    checks: list[ConsistencyCheck]
+
+
 @dataclass
 class ComposeStats:
     groups: int = 0
@@ -88,6 +104,9 @@ class ComposeStats:
     fallback_groups: int = 0
     items_rewritten: int = 0
     items_rejected: int = 0
+    consistency_fixed: int = 0
+    consistency_flagged: int = 0
+    terms_mapped: int = 0
 
     def as_dict(self) -> dict[str, int]:
         return dict(self.__dict__)
@@ -120,6 +139,10 @@ class ComposeParams:
     narrative_prompt: str = NARRATIVE_PROMPT
     facts: FactConfig = field(default_factory=FactConfig)
     """Cek fakta baru: istilah glosarium rapat dan dasar serta akronim umum dikenal."""
+    consistency: bool = True
+    """Periksa pernyataan narasi dan rincian terhadap transkrip (sekali panggil per topik)."""
+    map_terms: bool = True
+    """Petakan istilah Inggris ke istilah dinas setelah LLM (`textproc.terms`)."""
 
 
 def groups_for(
@@ -305,7 +328,9 @@ async def run_compose(
     topics: Sequence[TopicSpan],
     titles: Mapping[str, str],
     params: ComposeParams,
+    checker: LlmClient | None = None,
 ) -> ComposeOutcome:
+    """`checker`: LLM pemeriksa konsistensi bila modelnya berbeda (None = `llm`)."""
     stats = ComposeStats()
     warnings: list[str] = []
     by_id = {s.id: s for s in segments}
@@ -315,13 +340,33 @@ async def run_compose(
     for g in groups:
         g.all_segments = by_id
     stats.groups = len(groups)
+    item_map = {i.id: i for i in items}
     parts = [
         await compose_group(llm, g, params, opening_id, closing_id, stats, warnings) for g in groups
     ]
+    if params.consistency:
+        # Semua topik tersusun dulu, baru diperiksa: model pemeriksa lain dimuat sekali saja.
+        judge = checker or llm
+        if judge is not llm:
+            await llm.unload()
+        parts = [
+            await check_consistency(judge, g, part, item_map, params, stats, warnings)
+            for g, part in zip(groups, parts, strict=True)
+        ]
+    items = [item_map[i.id] for i in items]
+    if params.map_terms:
+        known = params.facts.known_terms
+        parts = [[_mapped(p, known, stats) for p in part] for part in parts]
+        items = [_mapped(i, known, stats) for i in items]
     assembled = assemble_narrative(
         parts, {s.id: s.start_ms for s in segments}, {i.id for i in items if i.id}
     )
     stats.paragraphs = len(assembled.paragraphs)
+    if stats.consistency_flagged:
+        warnings.append(
+            f"{stats.consistency_flagged} pernyataan ditandai pemeriksa konsistensi "
+            "(bertentangan dengan transkrip atau transkrip tidak jelas); mohon ditinjau"
+        )
     if stats.still_new_facts:
         warnings.append(
             f"{stats.still_new_facts} paragraf masih memuat fakta di luar bukti "
@@ -329,3 +374,94 @@ async def run_compose(
         )
     unique = list(dict.fromkeys([*warnings, *assembled.warnings]))
     return ComposeOutcome(assembled, items, stats, unique)
+
+
+_M = TypeVar("_M", Paragraph, DraftItem)
+
+
+def _mapped(obj: _M, known: frozenset[str], stats: ComposeStats) -> _M:
+    text, changes = map_terms(obj.text, known)
+    stats.terms_mapped += len(changes)
+    return replace(obj, text=text) if changes else obj
+
+
+def _context_ids(
+    evidence: Sequence[Evidence], order: Sequence[int], position: Mapping[int, int]
+) -> list[int]:
+    """Segmen bukti beserta satu segmen sebelum dan sesudahnya (konteks pemeriksaan)."""
+    ids: set[int] = set()
+    for e in evidence:
+        pos = position.get(e.segment_id)
+        if pos is None:
+            continue
+        ids.update(order[max(0, pos - 1) : pos + 2])
+    return sorted(ids, key=lambda i: position[i])
+
+
+async def check_consistency(
+    llm: LlmClient,
+    group: Group,
+    paragraphs: list[Paragraph],
+    items: dict[str | None, DraftItem],
+    params: ComposeParams,
+    stats: ComposeStats,
+    warnings: list[str],
+) -> list[Paragraph]:
+    """Periksa paragraf topik ini terhadap transkrip sumbernya (satu panggilan LLM per topik).
+
+    `bertentangan` dengan perbaikan yang tidak menambah fakta → teks diganti; selebihnya (dan
+    `ragu`) diberi catatan `review` sehingga `validate` menandainya untuk dikonfirmasi notulis.
+    Rincian tidak dikirim ke pemeriksa (hemat waktu, uji 28 Sep: dua kali lipat lebih lambat);
+    rincian yang dirangkum paragraf yang diperbaiki atau ditandai ikut diberi catatan `review`."""
+    by_id = group.all_segments or {s.id: s for s in group.segments}
+    order = sorted(by_id, key=lambda i: (by_id[i].start_ms, i))
+    position = {sid: n for n, sid in enumerate(order)}
+    statements: dict[str, tuple[str, Sequence[Evidence]]] = {}
+    for n, p in enumerate(paragraphs, start=1):
+        if p.text != PLACEHOLDER and p.evidence:
+            statements[f"P{n}"] = (p.text, p.evidence)
+    if not statements:
+        return paragraphs
+    context: set[int] = set()
+    payload = []
+    for sid, (text, evidence) in statements.items():
+        ids = _context_ids(evidence, order, position)
+        context.update(ids)
+        payload.append({"id": sid, "teks": text, "sumber": [e.segment_id for e in evidence]})
+    lines = format_segments([by_id[i] for i in sorted(context, key=lambda i: position[i])])
+    prompt = f"Transkrip:\n{lines}\n\nPernyataan:\n" + json.dumps(payload, ensure_ascii=False)
+    try:
+        result = await llm.generate(
+            system=prompts.load(CONSISTENCY_PROMPT), prompt=prompt, schema=ConsistencyOutput
+        )
+    except LlmInvalidOutput as exc:
+        warnings.append(f"Pemeriksaan konsistensi topik '{group.title}' dilewati ({exc.message})")
+        return paragraphs
+    out = list(paragraphs)
+    for check in result.checks:
+        if check.id not in statements or check.status == "sesuai":
+            continue
+        text, evidence = statements[check.id]
+        fix = " ".join(check.perbaikan.split())
+        support = _evidence_texts(evidence, by_id)
+        fixed = (
+            check.status == "bertentangan"
+            and bool(fix)
+            and fix != text
+            and not find_new_facts(fix, support, params.facts)
+        )
+        note = None if fixed else f"{check.status}: {' '.join(check.masalah.split())}".strip()
+        if fixed:
+            stats.consistency_fixed += 1
+        else:
+            stats.consistency_flagged += 1
+        k = int(check.id[1:]) - 1
+        linked = out[k].item_ids
+        out[k] = replace(out[k], text=fix) if fixed else replace(out[k], review=note)
+        for item_id in linked:
+            item = items.get(item_id)
+            if item is not None and item.review is None:
+                items[item_id] = replace(
+                    item, review=f"paragraf terkait {check.status}: {check.masalah}".strip()
+                )
+    return out

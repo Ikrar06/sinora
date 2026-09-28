@@ -80,3 +80,17 @@ def test_embedding_nyata_pemuat(tmp_path: Path) -> None:
     engines = build_engines(make_settings(tmp_path, real_engines="embedding"), config)
     assert callable(engines.embedder)
     assert engines.stub_names() == ["diarization", "asr", "vad", "llm"]
+
+
+def test_llm_pemeriksa_hanya_bila_modelnya_berbeda(tmp_path: Path) -> None:
+    base = load_pipeline_config(DEFAULT_CONFIG_DIR, environ={})
+    settings = make_settings(tmp_path, real_engines="llm")
+    engines = build_engines(settings, base)
+    assert isinstance(engines.checker, OllamaClient)
+    assert engines.checker.model == base.compose.consistency_model != base.llm.model
+    assert engines.llm_clients() == [engines.llm, engines.checker]
+    for override in ({"consistency_model": None}, {"consistency": False},
+                     {"consistency_model": base.llm.model}):  # fmt: skip
+        cfg = base.model_copy(update={"compose": base.compose.model_copy(update=override)})
+        assert build_engines(settings, cfg).checker is None
+    assert build_engines(make_settings(tmp_path, real_engines=""), base).checker is None

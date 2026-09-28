@@ -351,7 +351,11 @@ async def extract(ctx: RunContext) -> dict[str, Any]:
     return {
         "items": [_item_dict(i) for i in outcome.items],
         "prompt": ctx.config.extract.prompt,
-        "stats": {"windows": outcome.windows, "failed_windows": outcome.failed_windows},
+        "stats": {
+            "windows": outcome.windows,
+            "failed_windows": outcome.failed_windows,
+            "near_duplicates": outcome.near_duplicates,
+        },
         "warnings": outcome.warnings,
     }
 
@@ -398,7 +402,7 @@ def _item_dict(item: DraftItem) -> dict[str, Any]:
         "evidence": [{"segment_id": e.segment_id, "quote": e.quote} for e in item.evidence],
         "assignee": item.assignee,
         "due_date": item.due_date,
-    }
+    } | ({"review": item.review} if item.review else {})
 
 
 def _paragraph_dicts(paragraphs: Sequence[Paragraph]) -> list[dict[str, Any]]:
@@ -409,6 +413,7 @@ def _paragraph_dicts(paragraphs: Sequence[Paragraph]) -> list[dict[str, Any]]:
             "evidence": [{"segment_id": e.segment_id, "quote": e.quote} for e in p.evidence],
             "item_ids": list(p.item_ids),
         }
+        | ({"review": p.review} if p.review else {})
         for p in paragraphs
     ]
 
@@ -428,13 +433,15 @@ async def compose(ctx: RunContext) -> dict[str, Any]:
         quote_max_words=cfg.extract.quote_max_words,
         evidence_threshold=cfg.validate_.fuzzy_threshold,
         narrative_prompt=cfg.compose.prompt,
+        consistency=cfg.compose.consistency,
+        map_terms=cfg.compose.map_terms,
         facts=_fact_config(ctx),
     )
     titles = {t["id"]: t["title"] for t in ctx.out("segment")["topics"]}
     items = [_draft(i) for i in ctx.out("extract")["items"]]
     try:
         outcome = await compose_step.run_compose(
-            llm, segments, items, _topic_spans(ctx), titles, params
+            llm, segments, items, _topic_spans(ctx), titles, params, ctx.engines.checker
         )
     except LlmUnavailable as exc:
         raise StageError("LLM_UNAVAILABLE", exc.message) from exc
@@ -487,12 +494,12 @@ async def validate(ctx: RunContext) -> dict[str, Any]:
         check = validate_block(
             item["text"], _evidence(item), index, EvidenceConfig(threshold, facts=facts)
         )
-        items.append(item | {"flagged": check.flagged, "flag_reason": check.flag_reason})
+        items.append(_flag(item, check.flagged, check.flag_reason))
     narrative = []
     strict = EvidenceConfig(threshold, allow_fuzzy=False, facts=facts)
     for para in ctx.out("compose")["narrative"]:
         check = validate_block(para["text"], _evidence(para), index, strict)
-        narrative.append(para | {"flagged": check.flagged, "flag_reason": check.flag_reason})
+        narrative.append(_flag(para, check.flagged, check.flag_reason))
 
     starts = _starts(segments)
     problems = check_narrative(
@@ -529,6 +536,17 @@ async def validate(ctx: RunContext) -> dict[str, Any]:
     if errors:
         raise StageError("LLM_INVALID_OUTPUT", "Hasil tidak lolos skema: " + "; ".join(errors[:5]))
     return {"result": result, "warnings": []}
+
+
+def _flag(block: dict[str, Any], flagged: bool, reason: str | None) -> dict[str, Any]:
+    """Tanda validasi bukti; catatan pemeriksa konsistensi (`review`) juga menandai blok.
+
+    Kontrak hanya mengenal tiga alasan, jadi pernyataan yang bertentangan dengan transkrip atau
+    bersumber transkrip yang tidak jelas memakai `new_fact_in_text` (isi di luar bukti)."""
+    out = {k: v for k, v in block.items() if k != "review"}
+    if block.get("review") and not flagged:
+        flagged, reason = True, "new_fact_in_text"
+    return out | {"flagged": flagged, "flag_reason": reason}
 
 
 def _speakers_with_names(

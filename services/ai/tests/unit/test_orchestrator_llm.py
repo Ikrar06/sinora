@@ -90,3 +90,11 @@ def test_llm_dilepas_saat_job_gagal_dan_galat_unload_diabaikan(
     assert ctx2.engines.llm is not None
     monkeypatch.setattr(ctx2.engines.llm, "unload", broken)
     assert asyncio.run(orchestrator.run_pipeline(ctx2)) is not None  # job tetap berhasil
+
+
+def test_llm_pemeriksa_ikut_dilepas(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    ctx, events = _fake_pipeline(monkeypatch, tmp_path)
+    checker = FakeLlm(lambda s, p, schema: {})
+    ctx.engines = Engines(llm=ctx.engines.llm, checker=checker)
+    asyncio.run(orchestrator.run_pipeline(ctx))
+    assert checker.unloads == events.count("unload") == 4

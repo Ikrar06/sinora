@@ -31,7 +31,9 @@ def load(path: Path) -> dict[str, Any]:
     return data
 
 
-def run_case(case: dict[str, Any], llm: LlmClient, work: Path) -> RunContext:
+def run_case(
+    case: dict[str, Any], llm: LlmClient, work: Path, checker: LlmClient | None = None
+) -> RunContext:
     request = AiJobRequest.model_validate(
         job_request("upl_regresi", meeting=case["meeting"], glossary=[{"term": "Brida"}])
     )
@@ -47,7 +49,7 @@ def run_case(case: dict[str, Any], llm: LlmClient, work: Path) -> RunContext:
         media=cast(Media, object()),
         contracts_dir=CONTRACTS,
         resolve_sources=lambda: [],
-        engines=Engines(llm=llm),
+        engines=Engines(llm=llm, checker=checker),
     )
     segments = case["segments"]
     duration = max(s["end_ms"] for s in segments)

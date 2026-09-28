@@ -115,6 +115,10 @@ def run_checks(settings: Settings) -> list[Check]:
         checks.append(Check("engines", True, f"nyata: {detail}", required=False))
         if "llm" in real_engines:
             checks.append(_ollama_check(settings, pipeline, cfg.llm.model if cfg else None))
+            checker = cfg.compose.consistency_model if cfg and cfg.compose.consistency else None
+            if cfg and checker and checker != cfg.llm.model:
+                check = _ollama_check(settings, pipeline, checker)
+                checks.append(Check("ollama_pemeriksa", check.ok, check.detail, check.required))
         if cfg is not None:
             checks.extend(_model_checks(settings, cfg, real_engines))
     except ValueError as exc:

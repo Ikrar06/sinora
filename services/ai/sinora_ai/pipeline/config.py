@@ -101,6 +101,8 @@ class ExtractConfig(_Section):
     overlap_min: float = Field(ge=0)
     quote_max_words: int = Field(ge=1)
     dedup_threshold: float = Field(ge=0, le=1)
+    near_dup_word_overlap: float = Field(default=0.5, ge=0, le=1)
+    """Butir hampir sama (bukti dan kata isi bertumpuk ≥ nilai ini) disatukan; 1 = mati."""
 
 
 class ComposeConfig(_Section):
@@ -108,6 +110,13 @@ class ComposeConfig(_Section):
     """Prompt narasi (narrative_v1 tetap ada untuk perbandingan)."""
     mode: Literal["per_topic", "single_pass"]
     single_pass_max_min: float = Field(ge=0)
+    consistency: bool = True
+    """Pemeriksaan konsistensi narasi dan rincian terhadap transkrip (prompt consistency_v1)."""
+    consistency_model: str | None = None
+    """Model Ollama pemeriksa (None = model `llm`). Model lain dimuat sekali setelah semua topik
+    tersusun; model utama dilepas dulu agar tidak berebut VRAM."""
+    map_terms: bool = True
+    """Pemetaan istilah Inggris ke istilah dinas setelah LLM."""
 
 
 class ValidateConfig(_Section):
