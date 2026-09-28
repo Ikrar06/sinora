@@ -1,5 +1,7 @@
 <?php
 
+use App\Livewire\Admin\UserForm;
+use App\Livewire\Admin\UserIndex;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -13,3 +15,9 @@ use Illuminate\Support\Facades\Route;
 |
 | menghasilkan GET /admin/users dengan nama `admin.users.index`.
 */
+
+// Pengguna (UC-12, KF-19)
+Route::livewire('users', UserIndex::class)->name('users.index');
+Route::livewire('users/create', UserForm::class)->name('users.create');
+Route::livewire('users/{user}/edit', UserForm::class)->name('users.edit');
+

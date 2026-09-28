@@ -14,6 +14,10 @@
 /apps/web/app/Console/Commands/PurgeRecordings.php  @Yanxe01
 /apps/web/routes/admin.php                          @Yanxe01
 /apps/web/routes/verify.php                         @Yanxe01
+# Tes fitur milik C di apps/web (admin, pengaturan/glosarium, PDF, verifikasi).
+/apps/web/tests/Feature/Admin/                      @Yanxe01
+/apps/web/tests/Unit/Support/                       @Yanxe01
+/apps/web/tests/Feature/Pdf/                        @Yanxe01
 /apps/web/database/migrations/*glossary*            @Yanxe01
 /apps/web/database/migrations/*app_settings*        @Yanxe01
 /services/ai/                                       @Ikrar06
