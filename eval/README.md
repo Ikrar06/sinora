@@ -18,15 +18,21 @@ Dataset, anotasi, dan skrip evaluasi kualitas SINORA (pemilik: Orang C, panduan 
 | `scenarios/` | Kerangka 5 skenario simulasi rapat (C9.2) |
 | `consent/` | Formulir persetujuan peserta simulasi |
 | `annotations/<id>/` | Transkrip potongan, RTTM, topik, notula dan narasi acuan (C9.3) |
-| `scripts/` | `manifest.py` (validasi), `download_public.py` (unduh data publik) |
+| `scripts/` | `manifest.py` (validasi), `download_public.py` (unduh data publik), `metrics/` (WER/CER, DER, Pk/WindowDiff, recall, mutu bukti dan narasi, kinerja), `report.py` (laporan) |
 | `results/` | Laporan `<tanggal>_<config>.md` |
 | `data/` | Audio mentah (tidak di-commit) |
 
 ## Perintah
 
 ```bash
+python -m venv eval/.venv && eval/.venv/Scripts/pip install -r eval/requirements.txt   # sekali (Linux/macOS: eval/.venv/bin/pip)
 python eval/scripts/manifest.py                       # validasi manifest
 python eval/scripts/download_public.py --dry-run      # rencana unduh data publik
 python eval/scripts/download_public.py                # unduh (butuh yt-dlp dan ffmpeg)
 python -m pytest eval/tests                           # tes skrip
+python eval/scripts/report.py --result hasil.json --annotations eval/annotations/<id> --config default
+# isi kolom "konfirmasi" (ya/tidak) di eval/results/<id>_items.csv, lalu:
+python eval/scripts/report.py ... --confirmed eval/results/<id>_items.csv   # recall final KNF-20
 ```
+
+Pencocokan butir keputusan sementara memakai kemiripan leksikal; `sentence-transformers` (kemiripan makna, ambang 0,75 di C9.4) ditambahkan saat benchmark dimulai.

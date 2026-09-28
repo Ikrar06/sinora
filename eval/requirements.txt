@@ -1,0 +1,8 @@
+# Dependensi skrip evaluasi (eval/, milik C). Ringan dulu; sentence-transformers menyusul saat benchmark.
+pyyaml>=6
+jiwer>=4.0
+nltk>=3.9
+pyannote.metrics>=3.2
+# Pengembangan dan CI
+pytest>=7
+ruff>=0.6
