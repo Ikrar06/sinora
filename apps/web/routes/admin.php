@@ -1,5 +1,7 @@
 <?php
 
+use App\Livewire\Admin\GlossaryIndex;
+use App\Livewire\Admin\SettingsForm;
 use App\Livewire\Admin\UserForm;
 use App\Livewire\Admin\UserIndex;
 use Illuminate\Support\Facades\Route;
@@ -21,3 +23,6 @@ Route::livewire('users', UserIndex::class)->name('users.index');
 Route::livewire('users/create', UserForm::class)->name('users.create');
 Route::livewire('users/{user}/edit', UserForm::class)->name('users.edit');
 
+// Pengaturan dan glosarium (UC-13, KF-20, KF-13, KNF-07)
+Route::livewire('settings', SettingsForm::class)->name('settings');
+Route::livewire('glossary', GlossaryIndex::class)->name('glossary');
