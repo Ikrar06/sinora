@@ -1,9 +1,13 @@
 <?php
 
-// Variabel integrasi layanan AI (docs/roles/ROLE_A_WEB.md B6.1). Web dan AI
-// berjalan di mesin terpisah tanpa volume bersama (kontrak 2.1); semua
-// komunikasi lewat HTTPS memakai variabel berikut.
+// Konfigurasi SINORA. Bagian integrasi layanan AI mengikuti
+// docs/roles/ROLE_A_WEB.md B6.1: web dan AI berjalan di mesin terpisah tanpa
+// volume bersama (kontrak 2.1); semua komunikasi lewat HTTPS.
 return [
+
+    // View templat PDF notula (B6.5, milik C). Menerima satu variabel `$doc`
+    // bertipe App\Domain\Notulensi\Pdf\NotulaPdfData dan dirender DomPDF.
+    'pdf_view' => 'pdf.notula',
 
     // Dipanggil dari server (unggah, job status, hasil).
     'ai_service_url' => env('AI_SERVICE_URL'),
