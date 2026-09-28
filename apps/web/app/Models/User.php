@@ -7,11 +7,13 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use Laravel\Sanctum\HasApiTokens;
 
 /**
  * @property int $id
@@ -36,7 +38,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, TwoFactorAuthenticatable;
+    use HasApiTokens, HasFactory, Notifiable, TwoFactorAuthenticatable;
 
     /**
      * Get the attributes that should be cast.
@@ -64,6 +66,34 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->hasRole(UserRole::Admin);
+    }
+
+    /**
+     * Rapat yang dicatat pengguna sebagai notulis.
+     *
+     * @return HasMany<Meeting, $this>
+     */
+    public function recordedMeetings(): HasMany
+    {
+        return $this->hasMany(Meeting::class, 'secretary_user_id');
+    }
+
+    /**
+     * Rapat yang dipimpin pengguna (bila pimpinan ikut menandatangani).
+     *
+     * @return HasMany<Meeting, $this>
+     */
+    public function chairedMeetings(): HasMany
+    {
+        return $this->hasMany(Meeting::class, 'chair_user_id');
+    }
+
+    /**
+     * @return HasMany<Signature, $this>
+     */
+    public function signatures(): HasMany
+    {
+        return $this->hasMany(Signature::class);
     }
 
     /**
