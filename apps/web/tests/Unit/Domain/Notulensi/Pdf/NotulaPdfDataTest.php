@@ -82,32 +82,120 @@ class NotulaPdfDataTest extends TestCase
         $this->assertSame([], ContractSchema::errors(self::SKEMA, $array));
     }
 
+    private const LENGKAP = 'notula_pdf_data.example.json';
+
+    private const MINIMAL = 'notula_pdf_data.minimal.example.json';
+
+    private const JPEG = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
+
     /**
-     * @return array<string, array{callable(array<string, mixed>): array<string, mixed>, string}>
+     * Data yang ditolak DTO dan juga ditolak skema kontrak.
+     *
+     * @return array<string, array{string, callable(array<string, mixed>): array<string, mixed>, string}>
      */
     public static function pelanggaranInvarian(): array
     {
         return [
-            'jalannya rapat kosong' => [
-                fn (array $d): array => ['jalannya_rapat' => []] + $d,
-                'Jalannya rapat minimal berisi satu paragraf.',
-            ],
-            'tanpa tanda tangan' => [
-                fn (array $d): array => ['tanda_tangan' => []] + $d,
-                'Tanda tangan harus berjumlah satu atau dua.',
-            ],
-            'tiga tanda tangan' => [
-                fn (array $d): array => ['tanda_tangan' => [...$d['tanda_tangan'], $d['tanda_tangan'][0]]] + $d,
-                'Tanda tangan harus berjumlah satu atau dua.',
-            ],
-            'peran tidak dikenal' => [
-                fn (array $d): array => ['tanda_tangan' => [['peran' => 'sekretaris'] + $d['tanda_tangan'][0]]] + $d,
-                'Peran penanda tangan harus notulis atau pimpinan.',
-            ],
-            'tanpa notulis' => [
-                fn (array $d): array => ['tanda_tangan' => [$d['tanda_tangan'][1]]] + $d,
-                'Tanda tangan notulis wajib ada.',
-            ],
+            'jalannya rapat kosong' => [self::MINIMAL, function (array $d): array {
+                $d['jalannya_rapat'] = [];
+
+                return $d;
+            }, 'jalannya_rapat minimal berisi satu paragraf.'],
+            'paragraf kosong' => [self::MINIMAL, function (array $d): array {
+                $d['jalannya_rapat'][1] = '';
+
+                return $d;
+            }, 'jalannya_rapat[1] tidak boleh kosong.'],
+            'judul kosong' => [self::MINIMAL, function (array $d): array {
+                $d['rapat']['judul'] = '';
+
+                return $d;
+            }, 'rapat.judul tidak boleh kosong.'],
+            'judul hilang' => [self::MINIMAL, function (array $d): array {
+                unset($d['rapat']['judul']);
+
+                return $d;
+            }, 'rapat.judul wajib ada.'],
+            'instansi bukan objek' => [self::MINIMAL, function (array $d): array {
+                $d['instansi'] = 'Brida';
+
+                return $d;
+            }, 'instansi harus berupa objek atau daftar.'],
+            'kop bukan daftar' => [self::MINIMAL, function (array $d): array {
+                $d['instansi']['kop_baris'] = 'PEMERINTAH KOTA MAKASSAR';
+
+                return $d;
+            }, 'instansi.kop_baris harus berupa daftar teks.'],
+            'logo SVG' => [self::MINIMAL, function (array $d): array {
+                $d['instansi']['logo_kanan_data_uri'] = 'data:image/svg+xml;base64,PHN2Zz4=';
+
+                return $d;
+            }, 'instansi.logo_kanan_data_uri harus data URI PNG atau JPEG.'],
+            'tanpa tanda tangan' => [self::MINIMAL, function (array $d): array {
+                $d['tanda_tangan'] = [];
+
+                return $d;
+            }, 'tanda_tangan harus berisi satu atau dua penanda tangan.'],
+            'tiga tanda tangan' => [self::MINIMAL, function (array $d): array {
+                $d['tanda_tangan'][] = $d['tanda_tangan'][0];
+
+                return $d;
+            }, 'tanda_tangan harus berisi satu atau dua penanda tangan.'],
+            'peran tidak dikenal' => [self::MINIMAL, function (array $d): array {
+                $d['tanda_tangan'] = [['peran' => 'sekretaris'] + $d['tanda_tangan'][0]];
+
+                return $d;
+            }, 'tanda_tangan[0].peran harus notulis atau pimpinan.'],
+            'tanpa notulis' => [self::MINIMAL, function (array $d): array {
+                $d['tanda_tangan'] = [$d['tanda_tangan'][1]];
+
+                return $d;
+            }, 'tanda_tangan wajib memuat penanda tangan notulis.'],
+            'tanda tangan JPEG' => [self::MINIMAL, function (array $d): array {
+                $d['tanda_tangan'][0]['gambar_data_uri'] = self::JPEG;
+
+                return $d;
+            }, 'tanda_tangan[0].gambar_data_uri harus data URI PNG.'],
+            'tanda tangan berupa path berkas' => [self::MINIMAL, function (array $d): array {
+                $d['tanda_tangan'][1]['gambar_data_uri'] = 'signatures/pimpinan.png';
+
+                return $d;
+            }, 'tanda_tangan[1].gambar_data_uri harus data URI PNG.'],
+            'NIP berupa angka' => [self::MINIMAL, function (array $d): array {
+                $d['tanda_tangan'][1]['nip'] = 198001012005011001;
+
+                return $d;
+            }, 'tanda_tangan[1].nip harus berupa teks atau null.'],
+            'tindak lanjut tanpa teks' => [self::LENGKAP, function (array $d): array {
+                unset($d['tindak_lanjut'][0]['teks']);
+
+                return $d;
+            }, 'tindak_lanjut[0].teks wajib ada.'],
+            'kode verifikasi huruf kecil' => [self::LENGKAP, function (array $d): array {
+                $d['verifikasi']['kode'] = 'abcde12345';
+
+                return $d;
+            }, 'verifikasi.kode harus 10 karakter huruf besar atau angka.'],
+            'QR JPEG' => [self::LENGKAP, function (array $d): array {
+                $d['verifikasi']['qr_png_data_uri'] = self::JPEG;
+
+                return $d;
+            }, 'verifikasi.qr_png_data_uri harus data URI PNG.'],
+            'versi 0' => [self::MINIMAL, function (array $d): array {
+                $d['meta']['versi'] = 0;
+
+                return $d;
+            }, 'meta.versi harus bilangan bulat minimal 1.'],
+            'versi berupa teks' => [self::MINIMAL, function (array $d): array {
+                $d['meta']['versi'] = '2';
+
+                return $d;
+            }, 'meta.versi harus bilangan bulat minimal 1.'],
+            'jumlah halaman berupa teks' => [self::MINIMAL, function (array $d): array {
+                $d['meta']['halaman_total'] = 'satu';
+
+                return $d;
+            }, 'meta.halaman_total harus bilangan bulat atau null.'],
         ];
     }
 
@@ -115,9 +203,9 @@ class NotulaPdfDataTest extends TestCase
      * @param  callable(array<string, mixed>): array<string, mixed>  $ubah
      */
     #[DataProvider('pelanggaranInvarian')]
-    public function test_konstruktor_menolak_data_yang_melanggar_invarian(callable $ubah, string $pesan): void
+    public function test_konstruktor_menolak_data_yang_melanggar_invarian(string $fixture, callable $ubah, string $pesan): void
     {
-        $data = $ubah(ContractSchema::fixture('notula_pdf_data.minimal.example.json'));
+        $data = $ubah(ContractSchema::fixture($fixture));
 
         // Skema juga menolak data ini, jadi DTO tidak lebih longgar dari kontrak.
         $this->assertNotSame([], ContractSchema::errors(self::SKEMA, $data));
@@ -126,6 +214,61 @@ class NotulaPdfDataTest extends TestCase
         $this->expectExceptionMessage($pesan);
 
         NotulaPdfData::fromArray($data);
+    }
+
+    /**
+     * Aturan yang sengaja lebih ketat dari skema: skema menerima data ini,
+     * tetapi PDF-nya akan cacat (paragraf kosong bernomor, tanda tangan hilang
+     * karena templat mengelompokkan per peran).
+     *
+     * @return array<string, array{callable(array<string, mixed>): array<string, mixed>, string}>
+     */
+    public static function lebihKetatDariSkema(): array
+    {
+        return [
+            'paragraf hanya spasi' => [function (array $d): array {
+                $d['jalannya_rapat'][0] = '   ';
+
+                return $d;
+            }, 'jalannya_rapat[0] tidak boleh kosong.'],
+            'judul hanya spasi' => [function (array $d): array {
+                $d['rapat']['judul'] = ' ';
+
+                return $d;
+            }, 'rapat.judul tidak boleh kosong.'],
+            'dua notulis' => [function (array $d): array {
+                $d['tanda_tangan'][1] = $d['tanda_tangan'][0];
+
+                return $d;
+            }, 'tanda_tangan tidak boleh memuat peran notulis lebih dari sekali.'],
+        ];
+    }
+
+    /**
+     * @param  callable(array<string, mixed>): array<string, mixed>  $ubah
+     */
+    #[DataProvider('lebihKetatDariSkema')]
+    public function test_konstruktor_lebih_ketat_dari_skema_untuk_data_yang_merusak_pdf(callable $ubah, string $pesan): void
+    {
+        $data = $ubah(ContractSchema::fixture(self::MINIMAL));
+
+        $this->assertSame([], ContractSchema::errors(self::SKEMA, $data));
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage($pesan);
+
+        NotulaPdfData::fromArray($data);
+    }
+
+    public function test_logo_jpeg_dan_jumlah_halaman_kosong_diterima(): void
+    {
+        $data = ContractSchema::fixture(self::MINIMAL);
+        $data['instansi']['logo_kiri_data_uri'] = self::JPEG;
+        $data['meta']['halaman_total'] = null;
+
+        $doc = NotulaPdfData::fromArray($data);
+
+        $this->assertSame([], ContractSchema::errors(self::SKEMA, $doc));
     }
 
     public function test_from_array_menolak_kunci_wajib_yang_hilang(): void
