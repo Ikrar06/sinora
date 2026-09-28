@@ -181,3 +181,16 @@ def test_partikel_dan_sapaan_logat_tidak_jadi_istilah() -> None:
     ]
     text = "iyo pale, meki kita pergi daeng, tawwa"
     assert correct_terms(text, glos).text == text
+
+
+def test_varian_eksplisit_berklitik_diganti_dan_klitik_dipertahankan() -> None:
+    glossary = [
+        GlossaryEntry("daftar hadir", ("dokter hadir",)),
+        GlossaryEntry("notulensi", ("dokulensi",)),
+    ]
+    out = correct_terms("Ini dokter hadirnya, lalu poin dokulensinya diketik.", glossary)
+    assert out.text == "Ini daftar hadirnya, lalu poin notulensinya diketik."
+    # tanpa varian eksplisit, klitik tidak memicu penggantian
+    plain = correct_terms("dokternya hadir di rapat.", [GlossaryEntry("daftar hadir")])
+    assert plain.text == "dokternya hadir di rapat."
+    assert correct_terms("dokter hadirkah?", glossary).text == "daftar hadirkah?"

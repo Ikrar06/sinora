@@ -307,3 +307,56 @@ def test_salah_satu_tidak_dianggap_fakta_baru() -> None:
 def test_nama_dengan_partikel_logat_lain_di_bukti() -> None:
     assert find_new_facts("Rapat di Gowa", ["nanti di gowapi"]) == []
     assert find_new_facts("Rapat di Gowa", ["di gowamo saja"]) == []
+
+
+# ---------- istilah glosarium, akronim umum, dan "satu" sebagai kata sandang ----------
+
+KNOWN = FactConfig(known_terms=frozenset({"sigap", "laravel", "brida", "tanda tangan"}))
+
+
+def new(text: str, evidence: str, config: FactConfig | None = KNOWN) -> list[tuple[str, str]]:
+    return [(f.kind, f.value) for f in find_new_facts(text, [evidence], config)]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Notula diisi lewat aplikasi SIGAP milik Brida.",  # istilah glosarium
+        "Sistem memakai AI untuk merangkum pembicaraan.",  # akronim umum
+        "Hasilnya diekspor menjadi PDF lalu diunggah.",  # akronim umum
+        "Tim menyarankan kerangka kerja Laravel.",  # glosarium dasar
+        "Semua lampiran digabung jadi satu PDF.",  # "satu" sebagai kata sandang
+        "Laporan disusun menjadi satu dokumen yang utuh.",
+        "Peserta menyiapkan kanvas Tanda Tangan.",  # frasa glosarium
+    ],
+)
+def test_istilah_dikenal_dan_satu_sandang_bukan_fakta_baru(text: str) -> None:
+    assert new(text, "pembahasan tentang aplikasi dan laporan") == []
+
+
+@pytest.mark.parametrize(
+    ("text", "fact"),
+    [
+        ("Laporan dikumpulkan dalam satu minggu.", ("number", "1")),  # satu + satuan waktu
+        ("Laporan dikumpulkan dalam 1 minggu.", ("number", "1")),
+        ("Pembahasan dimulai dari poin nomor satu.", ("number", "1")),  # penanda urutan
+        ("Anggaran yang diusulkan satu juta.", ("number", "1000000")),  # satu + skala
+        ("Rapat dihadiri tiga orang.", ("number", "3")),
+        ("Laporan dikirim ke Dinas Kominfo.", ("name", "dinas kominfo")),  # nama di luar glosarium
+    ],
+)
+def test_angka_dan_nama_nyata_tetap_ditandai(text: str, fact: tuple[str, str]) -> None:
+    assert fact in new(text, "pembahasan tentang aplikasi dan laporan")
+
+
+def test_satu_sandang_bisa_dimatikan_dan_akronim_bisa_diatur() -> None:
+    evidence = "pembahasan tentang laporan"
+    strict = FactConfig(article_satu=False)
+    assert ("number", "1") in new("Semua digabung jadi satu PDF.", evidence, strict)
+    no_acronyms = FactConfig(acronyms=frozenset())
+    assert new("Sistem memakai AI.", evidence, no_acronyms) == [("name", "ai")]
+
+
+def test_satu_di_bukti_tetap_mendukung_angka_satu() -> None:
+    # bukti "satu" (walau sandang) tetap menjadi pendukung angka 1 di teks
+    assert new("Laporan dikumpulkan dalam 1 minggu.", "kumpulkan dalam satu minggu") == []

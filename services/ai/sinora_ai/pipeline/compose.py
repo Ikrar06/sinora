@@ -3,8 +3,9 @@
 1. Rincian `items[]` ditulis ulang ke bahasa baku (prompt `items_v1`); hasil per butir ditolak
    bila menambah angka, tanggal, atau nama yang tidak ada di teks asli dan buktinya.
 2. Per topik (atau sekali jalan bila `compose.mode = single_pass` dan rapat ≤
-   `compose.single_pass_max_min`), LLM menulis paragraf kronologis (prompt `narrative_v1`) dengan
-   bukti dan `item_ids`. Rapat panjang tidak disusun sekali jalan (uji asap: cakupan 57%).
+   `compose.single_pass_max_min`), LLM menulis paragraf kronologis (prompt `compose.prompt`,
+   bawaan `narrative_v2`) dengan bukti dan `item_ids`. Rapat panjang tidak disusun sekali jalan
+   (uji asap: cakupan 57%).
 3. Setiap paragraf disaring tanpa LLM:
    - kutipan bukti diganti potongan **persis** dari segmen rujukannya (`locate_quote`); yang
      tidak ditemukan dipertahankan agar `validate` menandainya;
@@ -33,7 +34,7 @@ from sinora_ai.engines.base import LlmClient, LlmInvalidOutput
 from sinora_ai.pipeline import prompts
 from sinora_ai.pipeline.extract import EvidenceOut, repair_evidence
 from sinora_ai.textproc.evidence import Evidence
-from sinora_ai.textproc.facts import Fact, find_new_facts
+from sinora_ai.textproc.facts import Fact, FactConfig, find_new_facts
 from sinora_ai.textproc.merge import DraftItem, TopicSpan, first_evidence_ms
 from sinora_ai.textproc.narrative import (
     AssembledNarrative,
@@ -45,7 +46,7 @@ from sinora_ai.textproc.narrative import (
 from sinora_ai.textproc.speakers import TranscriptSegment
 from sinora_ai.textproc.windows import format_segments
 
-NARRATIVE_PROMPT = "narrative_v1"
+NARRATIVE_PROMPT = "narrative_v2"
 REWRITE_PROMPT = "rewrite_v1"
 ITEMS_PROMPT = "items_v1"
 ITEMS_BLOCK = 20
@@ -116,6 +117,9 @@ class ComposeParams:
     single_pass_max_ms: int
     quote_max_words: int
     evidence_threshold: float
+    narrative_prompt: str = NARRATIVE_PROMPT
+    facts: FactConfig = field(default_factory=FactConfig)
+    """Cek fakta baru: istilah glosarium rapat dan dasar serta akronim umum dikenal."""
 
 
 def groups_for(
@@ -163,6 +167,7 @@ async def rewrite_items(
     by_id: Mapping[int, TranscriptSegment],
     stats: ComposeStats,
     warnings: list[str],
+    facts: FactConfig | None = None,
 ) -> list[DraftItem]:
     out = {i.id: i for i in items}
     system = prompts.load(ITEMS_PROMPT)
@@ -190,7 +195,7 @@ async def rewrite_items(
             if item is None or not text or item not in block:
                 continue
             support = [item.text, *_evidence_texts(item.evidence, by_id)]
-            if find_new_facts(text, support):
+            if find_new_facts(text, support, facts):
                 stats.items_rejected += 1
                 continue
             out[entry.id] = replace(item, text=text)
@@ -223,7 +228,7 @@ async def compose_group(
     has_opening = opening_id is not None and opening_id in by_id
     has_closing = closing_id is not None and closing_id in by_id
     system = prompts.render(
-        NARRATIVE_PROMPT,
+        params.narrative_prompt,
         meeting_title=params.meeting_title,
         meeting_date=params.meeting_date.isoformat(),
         topic_title=group.title,
@@ -269,10 +274,10 @@ async def compose_group(
         )
         if evidence:
             support = _evidence_texts(evidence, known)
-            new = find_new_facts(text, support)
+            new = find_new_facts(text, support, params.facts)
             if new:
                 rewritten = await _rewrite_paragraph(llm, text, new, [e.quote for e in evidence])
-                if rewritten and not find_new_facts(rewritten, support):
+                if rewritten and not find_new_facts(rewritten, support, params.facts):
                     text = rewritten
                     stats.rewritten += 1
                 else:
@@ -304,7 +309,7 @@ async def run_compose(
     stats = ComposeStats()
     warnings: list[str] = []
     by_id = {s.id: s for s in segments}
-    items = await rewrite_items(llm, items, by_id, stats, warnings) if items else []
+    items = await rewrite_items(llm, items, by_id, stats, warnings, params.facts) if items else []
     opening_id, closing_id = find_opening(segments), find_closing(segments)
     groups = groups_for(segments, items, topics, titles, params)
     for g in groups:

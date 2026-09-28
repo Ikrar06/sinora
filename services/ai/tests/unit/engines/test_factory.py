@@ -41,16 +41,30 @@ def test_stub_names() -> None:
 
 
 def test_mesin_gpu_hanya_pemuat_tanpa_impor_model(tmp_path: Path) -> None:
+    # Proses terpisah: tes lain boleh sudah mengimpor torch (gpu.release setelah pipeline).
+    import subprocess
     import sys
 
-    config = load_pipeline_config(DEFAULT_CONFIG_DIR, environ={})
-    settings = make_settings(tmp_path, real_engines="asr,diarization,vad", model_dir=tmp_path)
-    engines = build_engines(settings, config)
-    assert callable(engines.asr) and callable(engines.diarizer) and callable(engines.speech_probe)
-    assert engines.stub_names() == ["embedding", "llm"]
-    # membuat Engines tidak memuat model atau mengimpor pustaka berat
-    for mod in ("faster_whisper", "pyannote.audio", "silero_vad", "torch"):
-        assert mod not in sys.modules
+    code = f"""
+import sys
+from pathlib import Path
+from sinora_ai.config import DEFAULT_CONFIG_DIR
+from sinora_ai.engines.factory import build_engines
+from sinora_ai.pipeline.config import load_pipeline_config
+from tests.conftest import make_settings
+config = load_pipeline_config(DEFAULT_CONFIG_DIR, environ={{}})
+tmp = Path({str(tmp_path)!r})
+settings = make_settings(tmp, real_engines="asr,diarization,vad", model_dir=tmp)
+engines = build_engines(settings, config)
+assert callable(engines.asr) and callable(engines.diarizer) and callable(engines.speech_probe)
+assert engines.stub_names() == ["embedding", "llm"], engines.stub_names()
+# membuat Engines tidak memuat model atau mengimpor pustaka berat
+heavy = ("faster_whisper", "pyannote.audio", "silero_vad", "torch")
+loaded = [m for m in heavy if m in sys.modules]
+assert not loaded, loaded
+"""
+    proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr
 
 
 def test_asr_qwen3_belum_tersedia(tmp_path: Path) -> None:

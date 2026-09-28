@@ -1,0 +1,276 @@
+{
+  "keterangan": "Kalimat buatan. Arahan pimpinan tanpa kata \"sepakat\" menjadi tindak_lanjut; peragaan pembicara bukan tindak_lanjut; istilah glosarium dasar (SIGAP) dan \"satu PDF\" tidak ditandai sebagai fakta baru.",
+  "meeting": {
+    "title": "Rapat Koordinasi Aplikasi Pelaporan Kegiatan",
+    "date": "2026-09-24",
+    "agenda": "1. Aplikasi pelaporan kegiatan",
+    "participants": [
+      "Kepala Bidang",
+      "Operator"
+    ],
+    "participants_summary": null
+  },
+  "segments": [
+    {
+      "id": 1,
+      "start_ms": 0,
+      "end_ms": 38000,
+      "speaker": "SPK_1",
+      "text_raw": "jadi aplikasi pelaporan ini nanti dipakai semua bidang untuk isi laporan kegiatan di SIGAP",
+      "text_clean": ""
+    },
+    {
+      "id": 2,
+      "start_ms": 40000,
+      "end_ms": 78000,
+      "speaker": "SPK_2",
+      "text_raw": "coba kita isi dulu contohnya di sini, saya perlihatkan formnya",
+      "text_clean": ""
+    },
+    {
+      "id": 3,
+      "start_ms": 80000,
+      "end_ms": 118000,
+      "speaker": "SPK_2",
+      "text_raw": "kalau sudah terisi semua, laporannya bisa diunduh jadi satu PDF",
+      "text_clean": ""
+    },
+    {
+      "id": 4,
+      "start_ms": 120000,
+      "end_ms": 158000,
+      "speaker": "SPK_1",
+      "text_raw": "masalahnya selama ini laporan kegiatan masih diketik manual sama operator",
+      "text_clean": ""
+    },
+    {
+      "id": 5,
+      "start_ms": 160000,
+      "end_ms": 198000,
+      "speaker": "SPK_1",
+      "text_raw": "tolong nanti bidang teknis siapkan akun untuk semua operator sebelum dipakai",
+      "text_clean": ""
+    },
+    {
+      "id": 6,
+      "start_ms": 200000,
+      "end_ms": 238000,
+      "speaker": "SPK_1",
+      "text_raw": "tampilannya juga jangan yang berat, cukup yang sederhana saja supaya gampang dipakai",
+      "text_clean": ""
+    },
+    {
+      "id": 7,
+      "start_ms": 240000,
+      "end_ms": 278000,
+      "speaker": "SPK_2",
+      "text_raw": "iye pak, nanti kami rapikan panduan penggunaannya juga",
+      "text_clean": ""
+    },
+    {
+      "id": 8,
+      "start_ms": 280000,
+      "end_ms": 318000,
+      "speaker": "SPK_1",
+      "text_raw": "harus dicoba dulu di satu bidang sebelum dipakai semua bidang",
+      "text_clean": ""
+    }
+  ],
+  "llm": {
+    "ExtractionOutput": [
+      {
+        "items": [
+          {
+            "section": "pokok_pembahasan",
+            "text": "SPK_1 menjelaskan aplikasi pelaporan akan dipakai semua bidang untuk mengisi laporan kegiatan di SIGAP.",
+            "speakers": [
+              "SPK_1"
+            ],
+            "evidence": [
+              {
+                "segment_id": 1,
+                "quote": "aplikasi pelaporan ini nanti dipakai semua bidang untuk isi laporan kegiatan"
+              }
+            ]
+          },
+          {
+            "section": "pokok_pembahasan",
+            "text": "SPK_2 memperagakan pengisian formulir dan menjelaskan laporan dapat diunduh menjadi satu PDF.",
+            "speakers": [
+              "SPK_2"
+            ],
+            "evidence": [
+              {
+                "segment_id": 2,
+                "quote": "coba kita isi dulu contohnya di sini"
+              },
+              {
+                "segment_id": 3,
+                "quote": "laporannya bisa diunduh jadi satu PDF"
+              }
+            ]
+          },
+          {
+            "section": "pokok_pembahasan",
+            "text": "SPK_1 menyampaikan kendala laporan kegiatan masih diketik manual oleh operator.",
+            "speakers": [
+              "SPK_1"
+            ],
+            "evidence": [
+              {
+                "segment_id": 4,
+                "quote": "laporan kegiatan masih diketik manual sama operator"
+              }
+            ]
+          },
+          {
+            "section": "tindak_lanjut",
+            "text": "Bidang teknis diminta menyiapkan akun untuk semua operator.",
+            "speakers": [
+              "SPK_1"
+            ],
+            "evidence": [
+              {
+                "segment_id": 5,
+                "quote": "tolong nanti bidang teknis siapkan akun untuk semua operator"
+              }
+            ],
+            "assignee": "bidang teknis"
+          },
+          {
+            "section": "tindak_lanjut",
+            "text": "SPK_1 mengarahkan agar aplikasi diuji coba di satu bidang sebelum dipakai semua bidang.",
+            "speakers": [
+              "SPK_1"
+            ],
+            "evidence": [
+              {
+                "segment_id": 8,
+                "quote": "harus dicoba dulu di satu bidang sebelum dipakai semua bidang"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "ItemsOutput": [
+      {
+        "items": [
+          {
+            "id": "I1",
+            "text": "SPK_1 menjelaskan bahwa aplikasi pelaporan akan dipakai semua bidang untuk mengisi laporan kegiatan di SIGAP."
+          },
+          {
+            "id": "I2",
+            "text": "SPK_2 memperagakan pengisian formulir dan menjelaskan bahwa laporan dapat diunduh menjadi satu PDF."
+          },
+          {
+            "id": "I3",
+            "text": "SPK_1 menyampaikan kendala bahwa laporan kegiatan masih diketik manual oleh operator."
+          },
+          {
+            "id": "I4",
+            "text": "Bidang teknis diminta menyiapkan akun untuk semua operator."
+          },
+          {
+            "id": "I5",
+            "text": "SPK_1 mengarahkan agar aplikasi diuji coba di satu bidang sebelum dipakai semua bidang."
+          }
+        ]
+      }
+    ],
+    "NarrativeOutput": [
+      {
+        "paragraphs": [
+          {
+            "text": "SPK_1 menjelaskan bahwa aplikasi pelaporan akan dipakai semua bidang untuk mengisi laporan kegiatan di SIGAP. Kendala saat ini, laporan kegiatan masih diketik manual oleh operator.",
+            "evidence": [
+              {
+                "segment_id": 1,
+                "quote": "aplikasi pelaporan ini nanti dipakai semua bidang"
+              },
+              {
+                "segment_id": 4,
+                "quote": "laporan kegiatan masih diketik manual sama operator"
+              }
+            ],
+            "item_ids": [
+              "I1",
+              "I3"
+            ]
+          },
+          {
+            "text": "Selanjutnya, SPK_2 memperagakan pengisian formulir di SIGAP dan menjelaskan bahwa laporan yang sudah terisi dapat diunduh menjadi satu PDF.",
+            "evidence": [
+              {
+                "segment_id": 2,
+                "quote": "coba kita isi dulu contohnya di sini"
+              },
+              {
+                "segment_id": 3,
+                "quote": "kalau sudah terisi semua"
+              }
+            ],
+            "item_ids": [
+              "I2"
+            ]
+          },
+          {
+            "text": "Menanggapi hal itu, SPK_1 meminta bidang teknis menyiapkan akun untuk semua operator dan mengarahkan agar aplikasi diuji coba di satu bidang sebelum dipakai semua bidang.",
+            "evidence": [
+              {
+                "segment_id": 5,
+                "quote": "tolong nanti bidang teknis siapkan akun untuk semua operator"
+              },
+              {
+                "segment_id": 8,
+                "quote": "harus dicoba dulu di satu bidang"
+              }
+            ],
+            "item_ids": [
+              "I4",
+              "I5"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "harapan": {
+    "sections": [
+      "pokok_pembahasan",
+      "pokok_pembahasan",
+      "pokok_pembahasan",
+      "tindak_lanjut",
+      "tindak_lanjut"
+    ],
+    "items_flagged": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "item_fields": {
+      "I4": {
+        "assignee": "bidang teknis",
+        "due_date": null
+      }
+    },
+    "paragraphs": 3,
+    "paragraph_flags": [
+      null,
+      null,
+      null
+    ],
+    "warnings_contains": []
+  },
+  "harapan_llm": {
+    "sections_include": [
+      "tindak_lanjut"
+    ],
+    "tindak_lanjut_bukan_dari_segmen": [
+      2
+    ]
+  }
+}

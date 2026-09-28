@@ -136,3 +136,65 @@ def test_prompt_dirender_tanpa_placeholder_tersisa() -> None:
     text = prompts.render("clean_v1", glossary="- Brida")
     assert "$" not in text
     assert "- Brida" in text
+
+
+# ---------- glosarium dasar dan perapian LLM mati bawaan ----------
+
+
+def test_glosarium_dasar_digabung_tanpa_duplikat() -> None:
+    from sinora_ai.pipeline.config import GlossaryTermConfig
+
+    base = [
+        GlossaryTermConfig(term="SIGAP"),
+        GlossaryTermConfig(term="tanda tangan", variants=["tanah tangan"]),
+    ]
+    requested = [GlossaryTerm(term="sigap"), GlossaryTerm(term="Brida"), GlossaryTerm(term=" ")]
+    merged = step.merged_glossary(base, requested)
+    assert merged == [
+        GlossaryEntry("sigap"),  # bentuk permintaan job menimpa
+        GlossaryEntry("tanda tangan", ("tanah tangan",)),
+        GlossaryEntry("Brida"),
+    ]
+    assert step.known_terms(merged) == {"sigap", "tanda tangan", "Brida"}
+
+
+def test_glosarium_dasar_bawaan_memperbaiki_salah_dengar() -> None:
+    from sinora_ai.config import DEFAULT_CONFIG_DIR
+    from sinora_ai.pipeline.config import load_pipeline_config
+
+    cfg = load_pipeline_config(DEFAULT_CONFIG_DIR, environ={})
+    terms = {g.term for g in cfg.glossary}
+    for term in ("Brida", "SIGAP", "OPD", "notulensi", "notula", "notulen", "dokumentasi"):
+        assert term in terms
+    for term in ("tanda tangan", "daftar hadir", "undangan", "PDF", "Laravel"):
+        assert term in terms
+    glossary = step.merged_glossary(cfg.glossary, [GlossaryTerm(term="Brida")])
+    assert len(glossary) == len(cfg.glossary)
+    out = step.apply_rules(
+        [seg(1, "silakan isi kanvas tanah tangan lalu cek dokulensi di sigap.")], glossary, 90
+    )
+    assert out.segments[0]["text_clean"] == (
+        "silakan isi kanvas tanda tangan lalu cek notulensi di SIGAP."
+    )
+
+
+def test_tahap_clean_tanpa_perapian_llm_secara_bawaan(tmp_path: Any) -> None:
+    from sinora_ai.engines.base import Engines
+    from sinora_ai.pipeline import stages
+    from tests.unit.test_transcribe_stage import make_ctx
+
+    llm = FakeLlm(lambda s, p, schema: AssertionError("LLM tidak boleh dipanggil"))
+    ctx = make_ctx(tmp_path, Engines(llm=llm), wav=False)
+    ctx.outputs["transcribe"] = {"segments": [seg(1, "laporan dari berida sudah masuk")]}
+    out = asyncio.run(stages.clean(ctx))
+    assert ctx.config.clean.llm is False
+    assert out["prompt"] is None and llm.calls == []
+    assert out["glossary_terms"] >= 15
+    assert out["segments"][0]["text_clean"] == "laporan dari Brida sudah masuk"
+
+    ctx.config = ctx.config.model_copy(
+        update={"clean": ctx.config.clean.model_copy(update={"llm": True})}
+    )
+    llm.responder = lambda s, p, schema: {"segments": [{"id": 1, "text": "Laporan dari Brida."}]}
+    out = asyncio.run(stages.clean(ctx))
+    assert out["prompt"] == step.PROMPT and len(llm.calls) == 1

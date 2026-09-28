@@ -28,6 +28,8 @@ from sinora_ai.pipeline.audio import AudioFormatError, WavReader
 from sinora_ai.pipeline.config import PipelineConfig
 from sinora_ai.schemas import AiJobRequest, JobErrorCode, Stage
 from sinora_ai.textproc.evidence import Evidence, EvidenceConfig, index_segments, validate_block
+from sinora_ai.textproc.facts import FactConfig
+from sinora_ai.textproc.glossary import GlossaryEntry
 from sinora_ai.textproc.merge import DraftItem, TopicSpan, assign_topics, number_items
 from sinora_ai.textproc.names import suggest_names
 from sinora_ai.textproc.narrative import (
@@ -242,6 +244,7 @@ async def transcribe(ctx: RunContext) -> dict[str, Any]:
     return {
         "segments": [dict(s.__dict__) for s in outcome.segments],
         "stats": outcome.stats.as_dict(),
+        "audit": outcome.audit,
         "warnings": outcome.warnings,
     }
 
@@ -268,22 +271,31 @@ async def _stub_transcribe(ctx: RunContext) -> dict[str, Any]:  # STUB (B-M1-02)
 
 
 async def clean(ctx: RunContext) -> dict[str, Any]:
-    glossary = clean_step.glossary_entries(ctx.request.glossary)
+    glossary = _glossary(ctx)
     outcome = clean_step.apply_rules(
         ctx.out("transcribe")["segments"], glossary, ctx.config.clean.glossary_fuzzy_threshold
     )
     llm = ctx.engines.llm
-    if ctx.config.clean.llm_polish and llm is not None:
-        try:
-            outcome = await clean_step.polish(llm, outcome, glossary)
-        finally:
-            await llm.unload()
+    polish = ctx.config.clean.llm and llm is not None
+    if polish and llm is not None:
+        outcome = await clean_step.polish(llm, outcome, glossary)
     return {
         "segments": outcome.segments,
         "stats": outcome.stats.as_dict(),
-        "prompt": clean_step.PROMPT if llm is not None and ctx.config.clean.llm_polish else None,
+        "prompt": clean_step.PROMPT if polish else None,
+        "glossary_terms": len(glossary),
         "warnings": outcome.warnings,
     }
+
+
+def _glossary(ctx: RunContext) -> list[GlossaryEntry]:
+    """Glosarium dasar (konfigurasi) digabung glosarium permintaan job, tanpa duplikat."""
+    return clean_step.merged_glossary(ctx.config.glossary, ctx.request.glossary)
+
+
+def _fact_config(ctx: RunContext) -> FactConfig:
+    """Istilah glosarium rapat dan dasar tidak dianggap fakta baru (akronim umum juga)."""
+    return FactConfig(known_terms=clean_step.known_terms(_glossary(ctx)))
 
 
 # ---------- mesin atau stub ----------
@@ -302,18 +314,15 @@ async def segment(ctx: RunContext) -> dict[str, Any]:
             segments, duration, meeting.title, meeting.agenda, ctx.config.segment, embedder, llm
         )
 
-    try:
-        if loader is None:
-            warnings.append(
-                "Segmentasi topik memakai kemiripan kata kunci (model embedding tidak dipakai)"
-            )
-            outcome = await run(BowEmbedder())
-        else:
-            with gpu.loaded(loader, "embedding") as embedder:
-                outcome = await run(embedder)
-    finally:
-        if llm is not None:
-            await llm.unload()
+    # LLM tidak dilepas di sini: orchestrator melepasnya setelah tahap LLM terakhir (R5.9).
+    if loader is None:
+        warnings.append(
+            "Segmentasi topik memakai kemiripan kata kunci (model embedding tidak dipakai)"
+        )
+        outcome = await run(BowEmbedder())
+    else:
+        with gpu.loaded(loader, "embedding") as embedder:
+            outcome = await run(embedder)
     return {
         "topics": outcome.topics,
         "method": outcome.method,
@@ -339,11 +348,9 @@ async def extract(ctx: RunContext) -> dict[str, Any]:
         )
     except LlmUnavailable as exc:
         raise StageError("LLM_UNAVAILABLE", exc.message) from exc
-    finally:
-        await llm.unload()
     return {
         "items": [_item_dict(i) for i in outcome.items],
-        "prompt": extract_step.PROMPT,
+        "prompt": ctx.config.extract.prompt,
         "stats": {"windows": outcome.windows, "failed_windows": outcome.failed_windows},
         "warnings": outcome.warnings,
     }
@@ -420,6 +427,8 @@ async def compose(ctx: RunContext) -> dict[str, Any]:
         single_pass_max_ms=round(cfg.compose.single_pass_max_min * 60_000),
         quote_max_words=cfg.extract.quote_max_words,
         evidence_threshold=cfg.validate_.fuzzy_threshold,
+        narrative_prompt=cfg.compose.prompt,
+        facts=_fact_config(ctx),
     )
     titles = {t["id"]: t["title"] for t in ctx.out("segment")["topics"]}
     items = [_draft(i) for i in ctx.out("extract")["items"]]
@@ -429,12 +438,10 @@ async def compose(ctx: RunContext) -> dict[str, Any]:
         )
     except LlmUnavailable as exc:
         raise StageError("LLM_UNAVAILABLE", exc.message) from exc
-    finally:
-        await llm.unload()
     return {
         "narrative": _paragraph_dicts(outcome.narrative.paragraphs),
         "items": [_item_dict(i) for i in outcome.items],
-        "prompt": compose_step.NARRATIVE_PROMPT,
+        "prompt": cfg.compose.prompt,
         "stats": outcome.stats.as_dict(),
         "warnings": outcome.warnings,
     }
@@ -473,13 +480,16 @@ async def validate(ctx: RunContext) -> dict[str, Any]:
     segments = _segments(ctx)
     index = index_segments(segments)
     threshold = ctx.config.validate_.fuzzy_threshold
+    facts = _fact_config(ctx)
     items = []
     # compose menulis ulang rincian ke bahasa baku; stub compose tidak mengubahnya.
     for item in ctx.out("compose").get("items") or ctx.out("extract")["items"]:
-        check = validate_block(item["text"], _evidence(item), index, EvidenceConfig(threshold))
+        check = validate_block(
+            item["text"], _evidence(item), index, EvidenceConfig(threshold, facts=facts)
+        )
         items.append(item | {"flagged": check.flagged, "flag_reason": check.flag_reason})
     narrative = []
-    strict = EvidenceConfig(threshold, allow_fuzzy=False)
+    strict = EvidenceConfig(threshold, allow_fuzzy=False, facts=facts)
     for para in ctx.out("compose")["narrative"]:
         check = validate_block(para["text"], _evidence(para), index, strict)
         narrative.append(para | {"flagged": check.flagged, "flag_reason": check.flag_reason})

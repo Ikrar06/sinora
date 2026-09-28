@@ -207,11 +207,11 @@ def test_tahap_segment_tanpa_embedding_nyata(tmp_path: Any) -> None:
     assert out["warnings"][0].startswith("Segmentasi topik memakai kemiripan kata kunci")
 
 
-def test_tahap_segment_embedding_nyata_dan_llm_dilepas(tmp_path: Any) -> None:
+def test_tahap_segment_embedding_nyata_llm_tetap_termuat(tmp_path: Any) -> None:
     llm = FakeLlm(responder_for([]))
     ctx = stage_ctx(tmp_path, Engines(embedder=TaggedEmbedder, llm=llm))
     TaggedEmbedder.calls = 0
     out = asyncio.run(stages.segment(ctx))
     assert TaggedEmbedder.calls >= 1
-    assert llm.unloads == 1
+    assert llm.unloads == 0  # model dibiarkan termuat untuk extract/compose
     assert not any("kata kunci" in w for w in out["warnings"])

@@ -38,9 +38,7 @@ def run_case(case: dict[str, Any], llm: LlmClient, work: Path) -> RunContext:
     store = JobStore(work)
     state = store.create(request)
     config = load_pipeline_config(DEFAULT_CONFIG_DIR, environ={})
-    config = config.model_copy(
-        update={"clean": config.clean.model_copy(update={"llm_polish": False})}
-    )
+    config = config.model_copy(update={"clean": config.clean.model_copy(update={"llm": False})})
     ctx = RunContext(
         job_id=state.job_id,
         request=request,

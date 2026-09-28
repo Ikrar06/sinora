@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 ENV_PREFIX = "SINORA_AI_CFG__"
 
@@ -35,6 +35,9 @@ class ChunksConfig(_Section):
     min_chunk_s: float = Field(ge=0)
     short_segments: Literal["drop", "merge"]
     merge_max_gap_s: float = Field(ge=0)
+    """Jarak maksimal menempelkan potongan pendek (kebijakan `merge`)."""
+    merge_gap_s: float = Field(default=3.0, ge=0)
+    """Giliran berurutan pembicara sama digabung bila jedanya <= nilai ini (uji e2e: 3 detik)."""
 
 
 class VadConfig(_Section):
@@ -56,7 +59,17 @@ class AsrConfig(_Section):
 
 class CleanConfig(_Section):
     glossary_fuzzy_threshold: float = Field(ge=0, le=100)
-    llm_polish: bool
+    llm: bool = False
+    """Perapian ejaan dengan LLM setelah aturan textproc. Default mati (uji e2e: memperburuk WER
+    dan paling lambat); nama lama `llm_polish` tetap diterima dan menimpa `llm`."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _legacy_llm_polish(cls, data: Any) -> Any:
+        if isinstance(data, dict) and "llm_polish" in data:
+            data = dict(data)
+            data["llm"] = data.pop("llm_polish")
+        return data
 
 
 class LlmConfig(_Section):
@@ -82,6 +95,8 @@ class SegmentConfig(_Section):
 
 
 class ExtractConfig(_Section):
+    prompt: str = "extract_v2"
+    """Berkas prompt di `pipeline/prompts/` (extract_v1 tetap ada untuk perbandingan)."""
     window_min: float = Field(gt=0)
     overlap_min: float = Field(ge=0)
     quote_max_words: int = Field(ge=1)
@@ -89,6 +104,8 @@ class ExtractConfig(_Section):
 
 
 class ComposeConfig(_Section):
+    prompt: str = "narrative_v2"
+    """Prompt narasi (narrative_v1 tetap ada untuk perbandingan)."""
     mode: Literal["per_topic", "single_pass"]
     single_pass_max_min: float = Field(ge=0)
 
@@ -105,6 +122,13 @@ class LiveConfig(_Section):
     final_silence_ms: int = Field(ge=100)
 
 
+class GlossaryTermConfig(_Section):
+    term: str = Field(min_length=1)
+    variants: list[str] = Field(default_factory=list)
+    """Bentuk salah dengar yang selalu diganti ke `term` bila cocok persis."""
+    note: str | None = None
+
+
 class PipelineConfig(_Section):
     device: Literal["cuda", "cpu"]
     diarization: DiarizationConfig
@@ -119,6 +143,8 @@ class PipelineConfig(_Section):
     compose: ComposeConfig
     validate_: ValidateConfig = Field(alias="validate")
     live: LiveConfig
+    glossary: list[GlossaryTermConfig] = Field(default_factory=list)
+    """Glosarium dasar, digabung dengan glosarium permintaan job tanpa duplikat."""
 
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 

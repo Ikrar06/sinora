@@ -11,6 +11,7 @@ chunks:
   min_chunk_s: 0.5
   short_segments: drop          # drop | merge (merge butuh filter halusinasi terkalibrasi)
   merge_max_gap_s: 5.0
+  merge_gap_s: 3.0              # gabung giliran pembicara sama bila jeda <= 3 dtk (uji e2e: WER 0,41 -> 0,305)
 vad:
   engine: silero
   min_speech_ratio: 0.2
@@ -26,7 +27,7 @@ asr:
   hotwords: null                # kandidat uji M4
 clean:
   glossary_fuzzy_threshold: 90
-  llm_polish: true
+  llm: false                    # perapian LLM mati: aturan textproc + glosarium saja (uji e2e)
 llm:
   provider: ollama
   model: qwen3.5:9b
@@ -44,11 +45,13 @@ segment:
   opening_minutes: 8
   merge_threshold: 0.85
 extract:
+  prompt: extract_v2            # extract_v1 tetap tersedia untuk perbandingan
   window_min: 6
   overlap_min: 1
   quote_max_words: 20
   dedup_threshold: 0.9
 compose:
+  prompt: narrative_v2          # narrative_v1 tetap tersedia untuk perbandingan
   mode: per_topic               # per_topic | single_pass (hanya rapat pendek)
   single_pass_max_min: 15
 validate:
@@ -59,3 +62,26 @@ live:
   compute_type: int8
   partial_interval_ms: 1000
   final_silence_ms: 700
+# Glosarium dasar Brida (KF-13), digabung dengan glosarium permintaan job tanpa duplikat.
+# `variants` adalah bentuk salah dengar ASR yang selalu diganti bila cocok persis.
+glossary:
+  - term: Brida
+  - term: SIGAP
+  - term: OPD
+  - term: notulensi
+    variants: [dokulensi, notulensih]
+  - term: notula
+  - term: notulen
+  - term: notulis
+  - term: dokumentasi
+  - term: tanda tangan
+    variants: [tanah tangan, tanda tanggan]
+  - term: daftar hadir
+    variants: [dokter hadir]
+  - term: undangan
+  - term: PDF
+  - term: Laravel
+    variants: [kelar avel]
+  - term: shared hosting
+    variants: [share posting, sharing hosting, share hosting]
+  - term: jalannya rapat
