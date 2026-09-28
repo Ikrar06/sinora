@@ -1,7 +1,7 @@
 """Tahap `extract` (R5.6, KF-10) dan pembersihan butir sebelum `merge` (R5.7).
 
-Per jendela 6 menit (tumpang 1 menit), LLM dengan prompt `extract_v1` dan skema
-`ExtractionOutput` mengusulkan butir. Setiap butir lalu disaring tanpa LLM:
+Per jendela 6 menit (tumpang 1 menit), LLM dengan prompt `extract.prompt` (bawaan `extract_v2`)
+dan skema `ExtractionOutput` mengusulkan butir. Setiap butir lalu disaring tanpa LLM:
 
 - kutipan dicocokkan ke teks segmen rujukannya dan diganti potongan **persis**
   (`textproc.evidence.locate_quote`), dipotong paling banyak `extract.quote_max_words` kata;
@@ -39,7 +39,8 @@ from sinora_ai.textproc.merge import (
 from sinora_ai.textproc.speakers import TranscriptSegment
 from sinora_ai.textproc.windows import WindowConfig, build_windows, clip_quote, format_segments
 
-PROMPT = "extract_v1"
+PROMPT = "extract_v2"
+"""Prompt bawaan; `ExtractConfig.prompt` menimpanya (extract_v1 tetap ada untuk perbandingan)."""
 Section = Literal[
     "pembukaan", "pokok_pembahasan", "keputusan", "tindak_lanjut", "usulan", "penutup"
 ]
@@ -147,7 +148,7 @@ async def run_extract(
     )
     outcome = ExtractOutcome([], windows=len(windows))
     system = prompts.render(
-        PROMPT, meeting_title=meeting_title, meeting_date=meeting_date.isoformat()
+        cfg.prompt, meeting_title=meeting_title, meeting_date=meeting_date.isoformat()
     )
     drafts: list[DraftItem] = []
     for window in windows:

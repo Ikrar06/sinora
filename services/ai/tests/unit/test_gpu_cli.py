@@ -114,3 +114,58 @@ def test_doctor_melaporkan_cuda(
     assert checks["cuda"]["ok"]
     assert "VRAM bebas" in checks["cuda"]["detail"]
     assert sys.platform == "linux"
+
+
+def test_doctor_memeriksa_cache_model_mesin_nyata(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _env(monkeypatch, tmp_path, SINORA_AI_REAL_ENGINES="asr,diarization,embedding,vad")
+    cached = {"BAAI/bge-m3", "pyannote/speaker-diarization-community-1"}
+    asked: list[str] = []
+
+    def fake_cached(repo: str, cache_dir: Path | None = None) -> str | None:
+        asked.append(repo)
+        return None if repo in cached else "belum ada di cache (LocalEntryNotFoundError)"
+
+    monkeypatch.setattr(cli, "_hf_cached", fake_cached)
+    assert cli.main(["doctor"]) == 1
+    out = capsys.readouterr().out
+    assert "[GAGAL] model_asr" in out and "large-v3-turbo" in out
+    assert "[OK ] model_diarisasi" in out and "[OK ] model_embedding" in out
+    assert "Belum siap: 2 pemeriksaan wajib gagal (model_asr, model_asr_live)." in out
+    assert "BAAI/bge-m3" in asked
+
+    cached.update(asked)
+    assert cli.main(["doctor"]) == 0
+    assert capsys.readouterr().out.rstrip().endswith("Siap.")
+
+
+def test_doctor_tanpa_mesin_nyata_tidak_memeriksa_model(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _env(monkeypatch, tmp_path, SINORA_AI_REAL_ENGINES="")
+    monkeypatch.setattr(cli, "_hf_cached", lambda *a, **k: pytest.fail("tidak boleh diperiksa"))
+    cli.main(["doctor", "--json"])
+    names = {c["name"] for c in json.loads(capsys.readouterr().out)}
+    assert not any(n.startswith("model_") for n in names)
+
+
+@pytest.mark.parametrize(
+    ("tags", "ok"),
+    [(["qwen3.5:9b", "gemma4:12b"], True), (["gemma4:12b"], False)],
+)
+def test_doctor_ollama_memeriksa_tag_model(
+    monkeypatch: pytest.MonkeyPatch, tags: list[str], ok: bool
+) -> None:
+    import httpx
+
+    def fake_get(url: str, timeout: float) -> httpx.Response:
+        body = {"models": [{"name": t} for t in tags]}
+        return httpx.Response(200, json=body, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(httpx, "get", fake_get)
+    settings = cli._settings_for_doctor()
+    check = cli._ollama_check(settings, False, "qwen3.5:9b")
+    assert check.ok is ok
+    assert ("ollama pull qwen3.5:9b" in check.detail) is not ok
+    assert check.required or ok  # model hilang selalu membuat "Belum siap"

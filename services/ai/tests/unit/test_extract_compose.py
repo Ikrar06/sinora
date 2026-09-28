@@ -161,14 +161,14 @@ def _ctx_after_segment(tmp_path: Path, llm: Any) -> Any:
 
 
 @pytest.mark.parametrize("stage", ["extract", "compose"])
-def test_llm_mati_jadi_llm_unavailable_dan_model_dilepas(tmp_path: Path, stage: str) -> None:
+def test_llm_mati_jadi_llm_unavailable(tmp_path: Path, stage: str) -> None:
     llm = FakeLlm(lambda s, p, schema: LlmUnavailable("Ollama tidak dapat dihubungi"))
     ctx = _ctx_after_segment(tmp_path, llm)
     ctx.outputs["extract"] = {"items": []}
     with pytest.raises(StageError) as exc:
         asyncio.run(stages.STAGE_FUNCS[stage](ctx))
     assert exc.value.code == "LLM_UNAVAILABLE"
-    assert llm.unloads == 1
+    assert llm.unloads == 0  # dilepas orchestrator, bukan tahap
 
 
 def test_tahap_extract_nyata_mencatat_prompt(tmp_path: Path) -> None:
@@ -176,5 +176,5 @@ def test_tahap_extract_nyata_mencatat_prompt(tmp_path: Path) -> None:
     ctx = _ctx_after_segment(tmp_path, llm)
     out = asyncio.run(stages.extract(ctx))
     assert out["items"] == []
-    assert out["prompt"] == "extract_v1"
+    assert out["prompt"] == "extract_v2"
     assert out["stats"] == {"windows": 2, "failed_windows": 0}

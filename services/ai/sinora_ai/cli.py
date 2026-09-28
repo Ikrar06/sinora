@@ -32,12 +32,15 @@ import time
 from collections.abc import Awaitable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from sinora_ai import __version__, gpu
 from sinora_ai.config import Settings
 from sinora_ai.contract import missing_contract_files
 from sinora_ai.schemas import STAGES, AiJobRequest
+
+if TYPE_CHECKING:
+    from sinora_ai.pipeline.config import PipelineConfig
 
 # ---------- doctor ----------
 
@@ -89,6 +92,7 @@ def run_checks(settings: Settings) -> list[Check]:
         )
     )
 
+    cfg: PipelineConfig | None = None
     try:
         from sinora_ai.pipeline.config import load_pipeline_config
 
@@ -110,7 +114,9 @@ def run_checks(settings: Settings) -> list[Check]:
         detail = ", ".join(sorted(real_engines)) or "semua stub"
         checks.append(Check("engines", True, f"nyata: {detail}", required=False))
         if "llm" in real_engines:
-            checks.append(_ollama_check(settings, pipeline))
+            checks.append(_ollama_check(settings, pipeline, cfg.llm.model if cfg else None))
+        if cfg is not None:
+            checks.extend(_model_checks(settings, cfg, real_engines))
     except ValueError as exc:
         checks.append(Check("engines", False, str(exc), required=pipeline))
 
@@ -156,21 +162,70 @@ def run_checks(settings: Settings) -> list[Check]:
     return checks
 
 
-def _ollama_check(settings: Settings, required: bool) -> Check:
+def _ollama_check(settings: Settings, required: bool, model: str | None = None) -> Check:
+    """Ollama hidup dan (bila `model` diberikan) tag model konfigurasi sudah diunduh."""
     import httpx
 
     try:
         response = httpx.get(f"{settings.ollama_url.rstrip('/')}/api/tags", timeout=5.0)
         response.raise_for_status()
         models = [m.get("name", "?") for m in response.json().get("models", [])]
-        return Check(
-            "ollama",
-            True,
-            f"{settings.ollama_url} ({', '.join(models) or 'tanpa model'})",
-            required=required,
-        )
     except Exception as exc:
         return Check("ollama", False, f"{settings.ollama_url}: {exc}", required=required)
+    listed = f"{settings.ollama_url} ({', '.join(models) or 'tanpa model'})"
+    if model is None:
+        return Check("ollama", True, listed, required=required)
+    wanted = model if ":" in model else f"{model}:latest"
+    if wanted in models:
+        return Check("ollama", True, f"{listed}; model {model} ada", required=required)
+    return Check("ollama", False, f"{listed}; model {model} belum diunduh (ollama pull {model})")
+
+
+def _hf_cached(repo_id: str, cache_dir: Path | None = None) -> str | None:
+    """Galat bila repo Hugging Face belum ada di cache lokal; None bila ada. Tanpa jaringan."""
+    try:
+        snapshot_download = importlib.import_module("huggingface_hub").snapshot_download
+    except ImportError:
+        return "huggingface_hub tidak terpasang (uv sync --extra gpu)"
+    try:
+        snapshot_download(
+            repo_id, local_files_only=True, cache_dir=str(cache_dir) if cache_dir else None
+        )
+    except Exception as exc:
+        return f"belum ada di cache ({type(exc).__name__})"
+    return None
+
+
+def _whisper_repo(model: str) -> str:
+    if "/" in model or Path(model).is_dir():
+        return model
+    fallback = f"Systran/faster-whisper-{model}"
+    try:
+        known: dict[str, str] = importlib.import_module("faster_whisper.utils")._MODELS
+    except ImportError:
+        return fallback
+    return known.get(model, fallback)
+
+
+def _model_checks(settings: Settings, cfg: PipelineConfig, real: frozenset[str]) -> list[Check]:
+    """Model mesin nyata yang dipilih sudah ada di cache lokal (layanan berjalan offline)."""
+    wanted: list[tuple[str, str, Path | None]] = []
+    if "asr" in real and cfg.asr.engine == "faster_whisper":
+        wanted.append(("model_asr", _whisper_repo(cfg.asr.model), settings.model_dir))
+    if "asr" in real and cfg.live.engine == "faster_whisper":
+        wanted.append(("model_asr_live", _whisper_repo(cfg.live.model), settings.model_dir))
+    if "diarization" in real:
+        wanted.append(("model_diarisasi", cfg.diarization.pipeline, None))
+    if "embedding" in real:
+        wanted.append(("model_embedding", cfg.embedding.model, None))
+    checks = []
+    for name, repo, cache_dir in wanted:
+        if Path(repo).is_dir():
+            checks.append(Check(name, True, f"{repo} (direktori lokal)"))
+            continue
+        error = _hf_cached(repo, cache_dir)
+        checks.append(Check(name, error is None, repo + (f": {error}" if error else "")))
+    return checks
 
 
 def doctor(as_json: bool) -> int:
@@ -182,7 +237,11 @@ def doctor(as_json: bool) -> int:
         for c in checks:
             mark = "OK " if c.ok else ("GAGAL" if c.required else "-- ")
             print(f"[{mark}] {c.name:16} {c.detail}")
-        print("Siap." if not failed else f"{len(failed)} pemeriksaan wajib gagal.")
+        if failed:
+            names = ", ".join(c.name for c in failed)
+            print(f"Belum siap: {len(failed)} pemeriksaan wajib gagal ({names}).")
+        else:
+            print("Siap.")
     return 1 if failed else 0
 
 

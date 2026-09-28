@@ -2,21 +2,26 @@
 
 `transcribe_chunks` (sinkron, dijalankan di thread oleh tahap):
 
-1. Giliran diarisasi → potongan (`textproc.turns.build_chunks`: gabung giliran pembicara sama,
-   padding `chunks.pad_s`, potongan < `chunks.min_chunk_s` dibuang atau ditempel sesuai
-   `chunks.short_segments`).
+1. Giliran diarisasi → potongan (`textproc.turns.build_chunks`: gabung giliran pembicara sama bila
+   jedanya ≤ `chunks.merge_gap_s` (bawaan 3 detik), padding `chunks.pad_s`, potongan <
+   `chunks.min_chunk_s` dibuang atau ditempel sesuai `chunks.short_segments`).
 2. Gerbang hening/derau sebelum ASR: energi RMS potongan < `vad.min_rms_dbfs` → dibuang; bila VAD
    nyata tersedia, proporsi ucapan < `vad.min_speech_ratio` → dibuang.
 3. ASR per potongan **tanpa konteks antar-potongan** (tiap potongan berdiri sendiri).
 4. Filter halusinasi (`textproc.hallucination`): dulu per potongan teks ASR (frasa khas,
    pengulangan, kepadatan), lalu per potongan audio atas teks yang tersisa (frasa sopan pada
    potongan pendek yang berdiri sendiri, skor tanpa ucapan, rasio ucapan VAD, posisi di rapat).
+Setiap giliran atau potongan yang dibuang, dan setiap teks yang ditandai, dicatat di
+`TranscribeOutcome.audit` (waktu, alasan, tindakan) untuk ditinjau notulis dan benchmark C. Audit
+disimpan di checkpoint tahap, tidak di AiResult.
+
 5. Setiap potongan teks ASR menjadi satu segmen; waktunya dipetakan dari audio gabungan bagian
    potongan ke linimasa rekaman asli, lalu segmen diberi `id` 1..N urut waktu.
 """
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -31,6 +36,7 @@ from sinora_ai.textproc.turns import Chunk, ChunkConfig, Turn, build_chunks
 
 def chunk_config(cfg: ChunksConfig) -> ChunkConfig:
     return ChunkConfig(
+        merge_gap_ms=round(cfg.merge_gap_s * 1000),
         padding_ms=round(cfg.pad_s * 1000),
         min_duration_ms=round(cfg.min_chunk_s * 1000),
         short_segments=cfg.short_segments,
@@ -57,6 +63,15 @@ class TranscribeOutcome:
     segments: list[TranscriptSegment]
     stats: TranscribeStats
     warnings: list[str] = field(default_factory=list)
+    audit: list[dict[str, Any]] = field(default_factory=list)
+    """Giliran/potongan/teks yang dibuang atau ditandai: {stage, action, start_ms, end_ms, ...}."""
+
+
+def _audit(
+    audit: list[dict[str, Any]] | None, step: str, action: str, start: int, end: int, **extra: Any
+) -> None:
+    if audit is not None:
+        audit.append({"step": step, "action": action, "start_ms": start, "end_ms": end, **extra})
 
 
 def _gate(pcm: bytes, vad: VadConfig, probe: SpeechProbe | None) -> tuple[bool, float | None]:
@@ -82,6 +97,7 @@ def _transcribe_chunk(
     asr: AsrEngine,
     signals: _ChunkSignals,
     stats: TranscribeStats,
+    audit: list[dict[str, Any]] | None = None,
 ) -> list[TranscriptSegment]:
     out = asr.transcribe(pcm)
     # Saring potongan teks dulu (frasa khas, pengulangan, kepadatan), agar satu halusinasi di ujung
@@ -92,8 +108,18 @@ def _transcribe_chunk(
         if not text:
             continue
         duration = max(1, piece.end_ms - piece.start_ms)
-        if assess_chunk(text, duration, standalone=False).drop:
+        piece_verdict = assess_chunk(text, duration, standalone=False)
+        if piece_verdict.drop:
             stats.pieces_dropped += 1
+            _audit(
+                audit,
+                "hallucination_piece",
+                "dropped",
+                to_absolute_ms(piece.start_ms, chunk.parts),
+                to_absolute_ms(piece.end_ms, chunk.parts),
+                reasons=list(piece_verdict.reasons),
+                text=text,
+            )
             continue
         kept.append((piece.start_ms, piece.end_ms, text))
     if not kept:
@@ -109,8 +135,28 @@ def _transcribe_chunk(
         previous_text=signals.previous_text,
     )
     stats.flagged += len(verdict.flags)
+    joined = " ".join(t for _, _, t in kept)
+    if verdict.flags:
+        _audit(
+            audit,
+            "hallucination_chunk",
+            "flagged",
+            chunk.start_ms,
+            chunk.end_ms,
+            reasons=list(verdict.flags),
+            text=joined,
+        )
     if verdict.drop:
         stats.hallucination_dropped += 1
+        _audit(
+            audit,
+            "hallucination_chunk",
+            "dropped",
+            chunk.start_ms,
+            chunk.end_ms,
+            reasons=list(verdict.reasons),
+            text=joined,
+        )
         return []
     segments = []
     for start_rel, end_rel, text in kept:
@@ -129,9 +175,21 @@ def transcribe_chunks(
     probe: SpeechProbe | None,
 ) -> TranscribeOutcome:
     stats = TranscribeStats()
+    audit: list[dict[str, Any]] = []
     plan = build_chunks(turns, reader.duration_ms, chunk_config(chunks_cfg))
     stats.chunks = len(plan.chunks)
     stats.short_turns_dropped = len(plan.dropped_turn_indices)
+    for index in plan.dropped_turn_indices:
+        turn = turns[index]
+        _audit(
+            audit,
+            "short_turn",
+            "dropped",
+            turn.start_ms,
+            turn.end_ms,
+            speaker=turn.speaker,
+            reasons=[f"giliran lebih pendek dari {chunks_cfg.min_chunk_s} detik"],
+        )
     raw: list[TranscriptSegment] = []
     duration = max(1, reader.duration_ms)
     for chunk in plan.chunks:
@@ -139,11 +197,25 @@ def transcribe_chunks(
         ok, speech_ratio = _gate(pcm, vad_cfg, probe)
         if not ok:
             stats.silent_dropped += 1
+            level = rms_dbfs(pcm) if pcm else None
+            if level is not None and not math.isfinite(level):
+                level = None  # hening penuh (-inf) tidak valid di JSON
+            _audit(
+                audit,
+                "gate",
+                "dropped",
+                chunk.start_ms,
+                chunk.end_ms,
+                speaker=chunk.speaker,
+                rms_dbfs=None if level is None else round(level, 1),
+                speech_ratio=None if speech_ratio is None else round(speech_ratio, 3),
+                reasons=["hening atau derau (di bawah ambang energi atau rasio ucapan)"],
+            )
             continue
         signals = _ChunkSignals(
             speech_ratio, chunk.start_ms / duration, raw[-1].text_raw if raw else None
         )
-        raw += _transcribe_chunk(chunk, pcm, asr, signals, stats)
+        raw += _transcribe_chunk(chunk, pcm, asr, signals, stats, audit)
     segments, _ = renumber_segments(raw)
     stats.segments = len(segments)
     warnings = []
@@ -156,7 +228,7 @@ def transcribe_chunks(
         warnings.append(
             f"{stats.flagged} teks ASR mirip halusinasi tetapi dibiarkan; periksa saat meninjau"
         )
-    return TranscribeOutcome(segments, stats, warnings)
+    return TranscribeOutcome(segments, stats, warnings, audit)
 
 
 def turns_to_dicts(turns: list[Turn]) -> list[dict[str, Any]]:

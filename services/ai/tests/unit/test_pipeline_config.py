@@ -45,3 +45,15 @@ def test_kunci_salah_ketik_ditolak(tmp_path: Path) -> None:
 def test_semua_kandidat_valid() -> None:
     for candidate in sorted((DEFAULT_CONFIG_DIR / "candidates").glob("*.yaml")):
         load_pipeline_config(DEFAULT_CONFIG_DIR, candidate, {})
+
+
+def test_perbaikan_e2e_bawaan_dan_nama_lama_llm_polish(tmp_path: Path) -> None:
+    cfg = load_pipeline_config(DEFAULT_CONFIG_DIR, environ={})
+    assert cfg.chunks.merge_gap_s == 3.0
+    assert cfg.clean.llm is False
+    assert (cfg.extract.prompt, cfg.compose.prompt) == ("extract_v2", "narrative_v2")
+    lama = tmp_path / "lama.yaml"
+    lama.write_text("clean:\n  llm_polish: true\n", encoding="utf-8")
+    assert load_pipeline_config(DEFAULT_CONFIG_DIR, lama, environ={}).clean.llm is True
+    env = {"SINORA_AI_CFG__clean__llm": "true"}
+    assert load_pipeline_config(DEFAULT_CONFIG_DIR, environ=env).clean.llm is True

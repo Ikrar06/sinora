@@ -11,6 +11,15 @@
 - **nama**: kata berhuruf kapital (digabung bila berurutan, misalnya "Kota Makassar"), kecuali
   kata pertama kalimat, label pembicara `SPK_n`, nama hari/bulan, dan sapaan di `ignore_names`.
 
+Nama yang seluruh katanya ada di `FactConfig.known_terms` (istilah glosarium rapat dan glosarium
+dasar) atau `FactConfig.acronyms` (akronim umum: AI, PDF, API, OPD, ...) tidak dianggap fakta:
+istilah itu dikenal dari konteks rapat, bukan dikarang. Kata "satu" yang dipakai sebagai kata
+sandang ("jadi satu PDF", "satu laporan utuh") tidak dihitung sebagai angka
+bila `article_satu` aktif:
+tidak didahului penanda urutan ("nomor", "poin", "ayat", ...) dan tidak diikuti satuan ("hari",
+"orang", "persen", "juta", ...). Angka digit, bilangan lain, dan "satu" bersatuan tetap diperiksa.
+`find_new_facts` memakai aturan ini hanya untuk teks yang diperiksa, tidak untuk bukti.
+
 `find_new_facts` membandingkan nilai, bukan bentuk tulisan: "174" didukung oleh bukti "seratus
 tujuh puluh empat", dan jam dibandingkan modulo 12 ("pukul 21.00" didukung "jam sembilan").
 """
@@ -64,6 +73,28 @@ DAY_PARTS = frozenset({"pagi", "siang", "sore", "petang", "malam"})
 DEFAULT_NAME_IGNORE: frozenset[str] = frozenset(
     {"bapak", "ibu", "pak", "bu", "bpk", "saudara", "saudari", "sdr", "sdri", "rp"}
 )
+# Akronim umum di rapat dinas yang bukan fakta baru (dapat diatur lewat FactConfig).
+DEFAULT_ACRONYMS: frozenset[str] = frozenset(
+    {
+        "ai", "pdf", "api", "opd", "ui", "ux", "it", "ti", "url", "qr", "wa", "hp", "asn", "pns",
+        "sop", "csv", "html", "json", "sms", "usb", "pc", "tv", "ok", "oke", "id", "nip", "atk",
+    }
+)  # fmt: skip
+# "satu" setelah penanda ini adalah nomor urut, bukan kata sandang.
+ORDINAL_MARKERS: frozenset[str] = frozenset(
+    {
+        "nomor", "no", "poin", "ayat", "pasal", "butir", "ke", "tahap", "halaman", "bab",
+        "lampiran", "opsi", "angka", "nilai", "skor", "sesi", "kelas", "lantai", "ruang", "tingkat",
+    }
+)  # fmt: skip
+# "satu" sebelum satuan ini adalah jumlah sungguhan ("satu minggu", "satu orang").
+UNIT_WORDS: frozenset[str] = frozenset(
+    {
+        "hari", "minggu", "pekan", "bulan", "tahun", "jam", "menit", "detik", "triwulan",
+        "semester", "periode", "orang", "persen", "kali", "rupiah", "lembar", "kilometer", "meter",
+        "kilogram", "kilo", "liter", "unit", "setengah", "koma", *SCALES,
+    }
+)  # fmt: skip
 # Akhiran yang boleh menempel pada nama di bukti ("Makassarji", "Bridanya", "Gowapi").
 NAME_SUFFIXES: tuple[str, ...] = ("nya", "lah", "kah", "pun", *sorted(CLITICS))
 
@@ -88,6 +119,11 @@ class Fact:
 class FactConfig:
     kinds: frozenset[FactKind] = ALL_KINDS
     ignore_names: frozenset[str] = field(default=DEFAULT_NAME_IGNORE)
+    known_terms: frozenset[str] = frozenset()
+    """Istilah yang dikenal (glosarium rapat dan dasar); dibandingkan setelah `normalize`."""
+    acronyms: frozenset[str] = field(default=DEFAULT_ACRONYMS)
+    article_satu: bool = True
+    """Abaikan "satu" sebagai kata sandang (lihat docstring modul)."""
 
 
 @dataclass(frozen=True)
@@ -112,13 +148,14 @@ def extract_facts(text: str, config: FactConfig | None = None) -> list[Fact]:
     cfg = config or FactConfig()
     toks = _tokens(text)
     ignore = {w.casefold() for w in cfg.ignore_names}
+    known = _known_words(cfg)
     facts: list[Fact] = []
     i = 0
     while i < len(toks):
         found = (
             _time_at(toks, i)
             or _numeric_token_at(toks, i)
-            or _word_number_at(toks, i)
+            or _word_number_at(toks, i, cfg.article_satu)
             or _lone_month_at(toks, i)
             or _name_at(text, toks, i, ignore)
         )
@@ -128,7 +165,25 @@ def extract_facts(text: str, config: FactConfig | None = None) -> list[Fact]:
         new, j = found
         facts.extend(_fact(text, toks, kind, value, a, b) for kind, value, a, b in new)
         i = j
-    return [f for f in facts if f.kind in cfg.kinds]
+    return [
+        f
+        for f in facts
+        if f.kind in cfg.kinds and not (f.kind == "name" and _is_known_name(f.value, known))
+    ]
+
+
+def _known_words(cfg: FactConfig) -> tuple[frozenset[str], frozenset[str]]:
+    """(frasa dikenal utuh, kata dikenal) setelah normalize."""
+    phrases = frozenset(normalize(t) for t in cfg.known_terms if normalize(t))
+    words = frozenset(w for p in phrases for w in p.split()) | frozenset(
+        normalize(a) for a in cfg.acronyms
+    )
+    return phrases, words
+
+
+def _is_known_name(value: str, known: tuple[frozenset[str], frozenset[str]]) -> bool:
+    phrases, words = known
+    return value in phrases or all(w in words for w in value.split())
 
 
 def _tokens(text: str) -> list[_Tok]:
@@ -271,17 +326,30 @@ def _numeric_token_at(toks: list[_Tok], i: int) -> _Found | None:
     return [("number", _fmt_num(value), i, j)], j
 
 
-def _word_number_at(toks: list[_Tok], i: int) -> _Found | None:
+def _word_number_at(toks: list[_Tok], i: int, article_satu: bool = False) -> _Found | None:
     if toks[i].low == "satu" and i > 0 and toks[i - 1].low == "salah":
         return None  # "salah satu" bukan angka
     num = _parse_number_words(toks, i)
     if num is None:
         return None
     value, j = num
+    if article_satu and _is_article_satu(toks, i, j):
+        return None
     as_date = _date_after_day(toks, value, i, j)
     if as_date is not None:
         return as_date
     return [("number", _fmt_num(value), i, j)], j
+
+
+def _is_article_satu(toks: list[_Tok], i: int, j: int) -> bool:
+    """ "satu" tunggal sebagai kata sandang: bukan nomor urut, tidak bersatuan, diikuti kata."""
+    if toks[i].low != "satu" or j != i + 1:
+        return False
+    prev = toks[i - 1].low if i > 0 else ""
+    nxt = _at(toks, j)
+    if prev in ORDINAL_MARKERS or nxt is None:
+        return False
+    return nxt.low not in UNIT_WORDS and not is_number_token(nxt.low) and nxt.low != "per"
 
 
 def _date_after_day(toks: list[_Tok], day: Decimal, i: int, j: int) -> _Found | None:
@@ -519,7 +587,8 @@ def find_new_facts(
     pool = _Pool()
     for ev in evidence_texts:
         pool.words.update(normalize(ev).split())
-        for f in extract_facts(ev, FactConfig(kinds=ALL_KINDS, ignore_names=frozenset())):
+        pool_cfg = FactConfig(kinds=ALL_KINDS, ignore_names=frozenset(), article_satu=False)
+        for f in extract_facts(ev, pool_cfg):
             _add_to_pool(pool, f)
     return [f for f in extract_facts(text, cfg) if not _supported(f, pool)]
 

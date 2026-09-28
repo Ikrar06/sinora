@@ -45,6 +45,15 @@ def test_regresi_prompt_ollama(path: Path, tmp_path: Path) -> None:
             for ev in p["evidence"]:
                 seg = segments[ev["segment_id"]]
                 assert ev["quote"] in seg["text_clean"] or ev["quote"] in seg["text_raw"]
+    # Aturan extract_v2: arahan tanpa "sepakat" menjadi tindak_lanjut, peragaan bukan tugas.
+    exp = case.get("harapan_llm", {})
+    sections = [i["section"] for i in result["items"]]
+    for section in exp.get("sections_include", []):
+        assert section in sections, sections
+    demo = set(exp.get("tindak_lanjut_bukan_dari_segmen", []))
+    for item in result["items"]:
+        if item["section"] == "tindak_lanjut":
+            assert not {e["segment_id"] for e in item["evidence"]} <= demo, item
     flagged = sum(p["flagged"] for p in result["narrative"])
     print(
         f"\n{path.stem}: {len(result['items'])} butir, {len(result['narrative'])} paragraf, "

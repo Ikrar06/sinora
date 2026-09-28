@@ -23,7 +23,7 @@ def test_regresi(path: Path, tmp_path: Path) -> None:
     exp = case["harapan"]
 
     validate_contract(result, "ai_result.schema.json")
-    assert llm.unloads >= 3  # LLM dilepas di akhir setiap tahap LLM
+    assert llm.unloads == 0  # tahap tidak melepas LLM; orchestrator yang melepasnya (R5.9)
 
     items = result["items"]
     assert [i["section"] for i in items] == exp["sections"]

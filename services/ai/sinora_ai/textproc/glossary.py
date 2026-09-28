@@ -19,6 +19,9 @@ Pengaman tambahan (audit 27 September 2026):
   tepinya kata tugas atau partikel (`EDGE_WORDS`), atau bila membuang token tepi tidak menurunkan
   skor ("notulen sih" tidak menjadi "notulensi"; "kelar avel" tetap menjadi "Laravel" dan
   "e planing" menjadi "e-Planning").
+- **Varian berklitik**: varian eksplisit juga cocok bila kata terakhirnya diberi klitik
+  (`ENCLITICS`: -nya, -ku, -mu, -lah, -kah); klitiknya dipertahankan ("dokter hadirnya" menjadi
+  "daftar hadirnya"). Hanya untuk varian eksplisit yang cocok persis setelah klitik dilepas.
 - **Huruf kapital awal dipertahankan**: bila teks asli diawali huruf besar dan bentuk baku diawali
   huruf kecil ("Notula" di awal kalimat), huruf pertama hasil tetap besar.
 """
@@ -26,7 +29,7 @@ Pengaman tambahan (audit 27 September 2026):
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from sinora_ai.textproc.fuzzy import Scorer, resolve_scorer
 from sinora_ai.textproc.makassar import ALL_DIALECT_WORDS
@@ -53,6 +56,8 @@ DEFAULT_STANDARD_WORDS: frozenset[str] = frozenset(
         "notulensinya", "verifikasi", "verifikator", "inovasi", "inovator", "laporan", "pelapor",
     }
 )  # fmt: skip
+# Klitik yang boleh menempel pada varian eksplisit (dipertahankan saat diganti).
+ENCLITICS: tuple[str, ...] = ("nya", "lah", "kah", "ku", "mu")
 # Partikel dan kata tugas pendek yang tidak boleh tertelan di tepi n-gram.
 EDGE_WORDS: frozenset[str] = ALL_DIALECT_WORDS | frozenset(
     {"sih", "kan", "dong", "deh", "lah", "pun", "nya", "kok", "tuh", "nih", "ya", "yah", "nah"}
@@ -203,6 +208,13 @@ def _best_form(
     for form in forms:
         if norm == form.norm and (form.explicit_variant or not common):
             return 100.0, form
+    for suffix in ENCLITICS:
+        stem = norm.removesuffix(suffix)
+        if stem == norm or not stem.strip():
+            continue
+        for form in forms:
+            if form.explicit_variant and stem == form.norm:
+                return 100.0, replace(form, term=form.term + suffix)
     if not fuzzy or len(compact) < cfg.min_length or common:
         return None
     if any(w in standard for w in words):

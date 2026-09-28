@@ -117,7 +117,9 @@ def test_bagian_ditempel_dipetakan_ke_waktu_asli(tmp_path: Path) -> None:
     wav = tmp_path / "n.wav"
     write_wav(wav, pcm)
     turns = [Turn(0, 3000, "A"), Turn(4200, 4500, "A")]
-    cfg = ChunksConfig(pad_s=0.0, min_chunk_s=0.5, short_segments="merge", merge_max_gap_s=5.0)
+    cfg = ChunksConfig(
+        pad_s=0.0, min_chunk_s=0.5, short_segments="merge", merge_max_gap_s=5.0, merge_gap_s=1.0
+    )
     asr = FakeAsr(script=["anggaran sudah masuk iye"])
     out = transcribe_chunks(
         WavReader(wav),
@@ -286,3 +288,54 @@ def test_wav_rusak_jadi_audio_format_error(tmp_path: Path) -> None:
     bad.write_bytes(b"bukan wav")
     with pytest.raises(AudioFormatError, match="bukan berkas WAV"):
         WavReader(bad)
+
+
+# ---------- jeda gabung dari konfigurasi dan audit potongan dibuang ----------
+
+
+def test_merge_gap_dari_konfigurasi_benar_benar_dipakai() -> None:
+    from sinora_ai.textproc.turns import build_chunks
+
+    assert load_pipeline_config(DEFAULT_CONFIG_DIR, environ={}).chunks.merge_gap_s == 3.0
+    turns = [Turn(0, 2000, "A"), Turn(4500, 6000, "A")]  # jeda 2,5 detik, pembicara sama
+    base = {"pad_s": 0.0, "min_chunk_s": 0.5, "short_segments": "drop", "merge_max_gap_s": 5.0}
+    lebar = chunk_config(ChunksConfig(**base, merge_gap_s=3.0))
+    sempit = chunk_config(ChunksConfig(**base, merge_gap_s=1.0))
+    assert (lebar.merge_gap_ms, sempit.merge_gap_ms) == (3000, 1000)
+    assert len(build_chunks(turns, 6000, lebar).chunks) == 1
+    assert len(build_chunks(turns, 6000, sempit).chunks) == 2
+    assert ChunksConfig(**base).merge_gap_s == 3.0  # bawaan tanpa kunci di YAML
+
+
+def test_audit_mencatat_potongan_dibuang_dan_alasannya(tmp_path: Path) -> None:
+    asr = FakeAsr(script=["Terima kasih telah menonton!"])
+    turns = [Turn(0, 3000, "A"), Turn(3100, 3300, "B"), Turn(7200, 9000, "A")]
+    out = transcribe_chunks(WavReader(meeting_wav(tmp_path)), turns, CHUNKS, VAD, asr, None)
+    steps = {(a["step"], a["action"]) for a in out.audit}
+    assert steps == {
+        ("short_turn", "dropped"),
+        ("gate", "dropped"),
+        ("hallucination_piece", "dropped"),
+    }
+    for entry in out.audit:
+        assert entry["reasons"] and entry["end_ms"] > entry["start_ms"]
+    short = next(a for a in out.audit if a["step"] == "short_turn")
+    assert (short["start_ms"], short["end_ms"], short["speaker"]) == (3100, 3300, "B")
+    gate = next(a for a in out.audit if a["step"] == "gate")
+    assert (gate["start_ms"], gate["end_ms"]) == (7200, 9000)
+    assert gate["rms_dbfs"] is None  # hening penuh (-inf) tidak ditulis ke JSON
+
+
+def test_tahap_transcribe_menyimpan_audit_di_checkpoint(tmp_path: Path) -> None:
+    import json
+
+    ctx = make_ctx(tmp_path, Engines(asr=lambda: FakeAsr(), speech_probe=lambda: FakeProbe()))
+    ctx.outputs["diarize"] = {
+        "turns": [
+            {"start_ms": 0, "end_ms": 3000, "speaker": "SPK_1"},
+            {"start_ms": 3300, "end_ms": 3600, "speaker": "SPK_2"},  # < min_chunk_s → dibuang
+        ]
+    }
+    out = asyncio.run(stages.transcribe(ctx))
+    assert [a["step"] for a in out["audit"]] == ["short_turn"]
+    json.dumps(out, allow_nan=False)  # checkpoint JSON ketat

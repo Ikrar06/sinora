@@ -6,6 +6,11 @@ Sebelum tahap berjalan: status `running`, `stage`, `progress` = indeks tahap / 8
 `job.json` (`seq` naik) dan callback `job.progress` diantrekan. Akhir: `job.succeeded` atau
 `job.failed` dengan kode galat kontrak.
 
+**LLM (R5.9):** model Ollama dibiarkan termuat selama tahap LLM berurutan (`clean`, `segment`,
+`extract`, `compose`) sehingga tidak dimuat ulang tiap tahap. Model dilepas (`keep_alive: 0`)
+setelah tahap LLM terakhir (`compose`), sebelum tahap GPU lain (`diarize`, `transcribe`, atau
+`segment` bila embedding di CUDA), dan selalu di akhir job, termasuk saat gagal.
+
 Pemicu gagal untuk tes: judul rapat berawalan `[fail:<tahap>]` gagal di tahap itu pada
 percobaan pertama saja.
 """
@@ -27,6 +32,8 @@ log = logging.getLogger(__name__)
 
 Notify = Callable[[JobState, str], None]
 PIPELINE_STAGES = STAGES[:-1]
+LAST_LLM_STAGE = "compose"
+GPU_STAGES = frozenset({"diarize", "transcribe"})
 _LAST = len(STAGES) - 1
 _FAIL_RE = re.compile(r"^\[fail:([a-z]+)\]")
 
@@ -49,6 +56,22 @@ def _fail(ctx: RunContext, state: JobState, code: str, message: str, notify: Not
     state.finished_at = now_iso()
     ctx.store.save(state)
     notify(state, "job.failed")
+
+
+def _needs_free_gpu(ctx: RunContext, stage: str) -> bool:
+    """Tahap yang memuat model GPU lain: LLM harus dilepas dulu agar VRAM cukup."""
+    return stage in GPU_STAGES or (stage == "segment" and ctx.config.embedding.device == "cuda")
+
+
+async def release_llm(ctx: RunContext) -> None:
+    """Lepas model LLM dari VRAM; galat diabaikan (dicatat) agar tidak menggagalkan job."""
+    llm = ctx.engines.llm
+    if llm is None:
+        return
+    try:
+        await llm.unload()
+    except Exception:
+        log.exception("job %s: gagal melepas LLM", ctx.job_id)
 
 
 async def run_pipeline(
@@ -75,6 +98,8 @@ async def run_pipeline(
                 store.save(state)
                 emit(state, "job.progress")
                 _forced_failure(ctx, state, stage)
+                if _needs_free_gpu(ctx, stage):
+                    await release_llm(ctx)
                 gpu.log_vram(f"sebelum {stage}")
                 started = time.monotonic()
                 output = await STAGE_FUNCS[stage](ctx)
@@ -82,6 +107,8 @@ async def run_pipeline(
                 gpu.release()
                 gpu.log_vram(f"setelah {stage}")
                 store.write_checkpoint(ctx.job_id, stage, output, timing)
+                if stage == LAST_LLM_STAGE:
+                    await release_llm(ctx)
             ctx.outputs[stage] = output
             timings[stage] = timing
             if stage == "normalize":
@@ -108,5 +135,6 @@ async def run_pipeline(
         message = "Memori GPU tidak cukup." if oom else f"Galat internal: {type(exc).__name__}"
         _fail(ctx, state, code, message, emit)
     finally:
+        await release_llm(ctx)
         gpu.release()
     return None
