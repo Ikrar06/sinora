@@ -157,3 +157,21 @@ def test_subprocess_runner_timeout_membunuh_proses() -> None:
             SubprocessRunner().run([sys.executable, "-c", "import time; time.sleep(30)"], 0.3)
         )
     assert time.monotonic() - start < 5
+
+
+@pytest.mark.parametrize(
+    ("size", "calls", "expected"),
+    [("300000", ["probe", "measure"], 5000),  # terpotong: ±670 bps menurut header → diukur
+     ("46823519", ["probe"], 3584041)],  # rekaman utuh ±104 kbps → header dipercaya
+)  # fmt: skip
+def test_durasi_header_tidak_masuk_akal_diukur_ulang(
+    size: str, calls: list[str], expected: int
+) -> None:
+    fake = FakeMedia(
+        probe={
+            "format": {"format_name": "matroska,webm", "duration": "3584.041", "size": size},
+            "streams": [{"codec_type": "audio"}],
+        }
+    )
+    assert _probe(fake) == expected
+    assert [FakeMedia.kind(c) for c in fake.calls] == calls

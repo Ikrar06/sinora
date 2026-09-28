@@ -123,8 +123,11 @@ def test_doctor_memeriksa_cache_model_mesin_nyata(
     cached = {"BAAI/bge-m3", "pyannote/speaker-diarization-community-1"}
     asked: list[str] = []
 
-    def fake_cached(repo: str, cache_dir: Path | None = None) -> str | None:
+    def fake_cached(
+        repo: str, cache_dir: Path | None = None, patterns: list[str] | None = None
+    ) -> str | None:
         asked.append(repo)
+        assert (patterns is not None) == ("whisper" in repo)  # whisper: hanya berkas miliknya
         return None if repo in cached else "belum ada di cache (LocalEntryNotFoundError)"
 
     monkeypatch.setattr(cli, "_hf_cached", fake_cached)
@@ -169,3 +172,23 @@ def test_doctor_ollama_memeriksa_tag_model(
     assert check.ok is ok
     assert ("ollama pull qwen3.5:9b" in check.detail) is not ok
     assert check.required or ok  # model hilang selalu membuat "Belum siap"
+
+
+@pytest.mark.parametrize(
+    ("env", "expected"),
+    [
+        ({"SINORA_AI_OLLAMA_URL": "http://gpu:11434/"}, "http://gpu:11434"),
+        ({"OLLAMA_HOST": "http://ollama:11434"}, "http://ollama:11434"),  # nama di compose
+        ({"OLLAMA_HOST": "ollama:11434"}, "http://ollama:11434"),  # gaya Ollama tanpa skema
+        ({"SINORA_AI_OLLAMA_URL": "http://a:1", "OLLAMA_HOST": "b:2"}, "http://a:1"),
+        ({}, "http://127.0.0.1:11434"),
+    ],
+)
+def test_alamat_ollama_dari_env(
+    monkeypatch: pytest.MonkeyPatch, env: dict[str, str], expected: str
+) -> None:
+    for key in ("SINORA_AI_OLLAMA_URL", "OLLAMA_HOST"):
+        monkeypatch.delenv(key, raising=False)
+    for key, value in env.items():
+        monkeypatch.setenv(key, value)
+    assert cli._settings_for_doctor().ollama_url == expected

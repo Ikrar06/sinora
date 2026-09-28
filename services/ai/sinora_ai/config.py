@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _PACKAGE_DIR = Path(__file__).resolve().parent
@@ -101,8 +101,10 @@ class Settings(BaseSettings):
     # Mesin nyata (engines/factory.py): kosong = semua stub, "all", atau daftar dipisah koma.
     real_engines: str = Field(default="", validation_alias=_env("SINORA_AI_REAL_ENGINES"))
     ollama_url: str = Field(
-        default="http://127.0.0.1:11434", validation_alias=_env("SINORA_AI_OLLAMA_URL")
+        default="http://127.0.0.1:11434",
+        validation_alias=AliasChoices("SINORA_AI_OLLAMA_URL", "OLLAMA_HOST"),
     )
+    """`SINORA_AI_OLLAMA_URL`; `OLLAMA_HOST` (nama bawaan Ollama) diterima sebagai cadangan."""
     live_wait_poll_seconds: float = Field(
         default=5.0, gt=0, validation_alias=_env("SINORA_AI_LIVE_WAIT_POLL_SECONDS")
     )
@@ -112,6 +114,13 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = Field(
         default=600.0, gt=0, validation_alias=_env("SINORA_AI_LLM_TIMEOUT_SECONDS")
     )
+
+    @field_validator("ollama_url")
+    @classmethod
+    def _ollama_scheme(cls, value: str) -> str:
+        """`OLLAMA_HOST` gaya Ollama sering tanpa skema (`ollama:11434`); tambahkan `http://`."""
+        value = value.strip().rstrip("/")
+        return value if "://" in value else f"http://{value}"
 
     @property
     def allowed_origin(self) -> str:

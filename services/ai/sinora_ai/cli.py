@@ -185,15 +185,28 @@ def _ollama_check(settings: Settings, required: bool, model: str | None = None) 
     return Check("ollama", False, f"{listed}; model {model} belum diunduh (ollama pull {model})")
 
 
-def _hf_cached(repo_id: str, cache_dir: Path | None = None) -> str | None:
-    """Galat bila repo Hugging Face belum ada di cache lokal; None bila ada. Tanpa jaringan."""
+# Berkas yang diunduh faster-whisper (utils.download_model); repo lainnya tidak dibutuhkan.
+WHISPER_FILES = [
+    "config.json", "preprocessor_config.json", "model.bin", "tokenizer.json", "vocabulary.*",
+]  # fmt: skip
+
+
+def _hf_cached(
+    repo_id: str, cache_dir: Path | None = None, allow_patterns: list[str] | None = None
+) -> str | None:
+    """Galat bila repo Hugging Face belum ada di cache lokal; None bila ada. Tanpa jaringan.
+
+    `allow_patterns` membatasi pemeriksaan ke berkas yang memang diunduh mesin (whisper)."""
     try:
         snapshot_download = importlib.import_module("huggingface_hub").snapshot_download
     except ImportError:
         return "huggingface_hub tidak terpasang (uv sync --extra gpu)"
     try:
         snapshot_download(
-            repo_id, local_files_only=True, cache_dir=str(cache_dir) if cache_dir else None
+            repo_id,
+            local_files_only=True,
+            cache_dir=str(cache_dir) if cache_dir else None,
+            allow_patterns=allow_patterns,
         )
     except Exception as exc:
         return f"belum ada di cache ({type(exc).__name__})"
@@ -213,21 +226,25 @@ def _whisper_repo(model: str) -> str:
 
 def _model_checks(settings: Settings, cfg: PipelineConfig, real: frozenset[str]) -> list[Check]:
     """Model mesin nyata yang dipilih sudah ada di cache lokal (layanan berjalan offline)."""
-    wanted: list[tuple[str, str, Path | None]] = []
+    wanted: list[tuple[str, str, Path | None, list[str] | None]] = []
     if "asr" in real and cfg.asr.engine == "faster_whisper":
-        wanted.append(("model_asr", _whisper_repo(cfg.asr.model), settings.model_dir))
+        wanted.append(
+            ("model_asr", _whisper_repo(cfg.asr.model), settings.model_dir, WHISPER_FILES)
+        )
     if "asr" in real and cfg.live.engine == "faster_whisper":
-        wanted.append(("model_asr_live", _whisper_repo(cfg.live.model), settings.model_dir))
+        wanted.append(
+            ("model_asr_live", _whisper_repo(cfg.live.model), settings.model_dir, WHISPER_FILES)
+        )
     if "diarization" in real:
-        wanted.append(("model_diarisasi", cfg.diarization.pipeline, None))
+        wanted.append(("model_diarisasi", cfg.diarization.pipeline, None, None))
     if "embedding" in real:
-        wanted.append(("model_embedding", cfg.embedding.model, None))
+        wanted.append(("model_embedding", cfg.embedding.model, None, None))
     checks = []
-    for name, repo, cache_dir in wanted:
+    for name, repo, cache_dir, patterns in wanted:
         if Path(repo).is_dir():
             checks.append(Check(name, True, f"{repo} (direktori lokal)"))
             continue
-        error = _hf_cached(repo, cache_dir)
+        error = _hf_cached(repo, cache_dir, patterns)
         checks.append(Check(name, error is None, repo + (f": {error}" if error else "")))
     return checks
 
