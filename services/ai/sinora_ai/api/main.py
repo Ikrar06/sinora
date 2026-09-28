@@ -137,7 +137,17 @@ def create_app(
             await backend.aclose()
             await sender.aclose()
 
-    app = FastAPI(title="SINORA AI Service", version=__version__, lifespan=lifespan)
+    # Mode real bisa diekspos ke internet (Funnel/tunnel): tanpa halaman dokumentasi otomatis, jadi
+    # satu-satunya endpoint tanpa kredensial adalah /v1/health. Kontrak ada di contracts/openapi.
+    docs = cfg.mode == "mock"
+    app = FastAPI(
+        title="SINORA AI Service",
+        version=__version__,
+        lifespan=lifespan,
+        docs_url="/docs" if docs else None,
+        redoc_url="/redoc" if docs else None,
+        openapi_url="/openapi.json" if docs else None,
+    )
     app.state.settings = cfg
     app.state.uploads = store
     app.state.processor = processor

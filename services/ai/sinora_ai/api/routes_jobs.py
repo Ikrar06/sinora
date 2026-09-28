@@ -97,7 +97,7 @@ async def retry_job(job_id: str, backend: JobBackend = Depends(jobs_dep)) -> AiJ
 async def job_playback(
     job_id: str,
     request: Request,
-    token: str = Query(...),
+    token: str = Query(default=""),  # kosong → 401 token_invalid (kontrak), bukan 422
     settings: Settings = Depends(settings_dep),
     store: UploadStore = Depends(uploads_dep),
     backend: JobBackend = Depends(jobs_dep),

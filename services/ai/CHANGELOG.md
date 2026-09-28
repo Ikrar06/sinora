@@ -2,6 +2,13 @@
 
 Mencatat versi prompt, konfigurasi bawaan, dan model per rilis layanan AI. Perubahan kontrak dicatat terpisah di [`contracts/CHANGELOG.md`](../../contracts/CHANGELOG.md).
 
+## 0.2.1 · akses publik lewat Tailscale Funnel (29 September 2026)
+
+- `deploy/`: service systemd pengguna (Redis, API, worker), skrip Funnel (`on`/`off`/`status`/`url`, port publik 8443), `install.sh` yang membuat rahasia di luar repo, dan panduan.
+- Mode real tanpa `/docs`, `/redoc`, `/openapi.json` (kontrak ada di `contracts/openapi`), sehingga satu-satunya endpoint tanpa kredensial adalah `/v1/health`.
+- Playback tanpa `token` menjawab `401 token_invalid` sesuai OpenAPI (sebelumnya `422`).
+- Model, prompt, dan konfigurasi sama dengan 0.2.0.
+
 ## 0.2.0 · kandidat beku untuk demo dan gladi (28 September 2026)
 
 Kontrak: 2.1.0 (`AiResult` `schema_version` 2.0).
