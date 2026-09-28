@@ -1,0 +1,16 @@
+# Konteks web.Dockerfile = root repo; hanya apps/web dan berkas PHP ala hosting yang dikirim.
+*
+!apps/web
+!infra/docker/shared-hosting
+apps/web/vendor
+apps/web/node_modules
+apps/web/public/build
+apps/web/public/hot
+apps/web/.env
+apps/web/.env.*
+!apps/web/.env.example
+apps/web/storage/logs/*
+apps/web/storage/framework/cache/data/*
+apps/web/storage/framework/sessions/*
+apps/web/storage/framework/views/*
+apps/web/bootstrap/cache/*.php
