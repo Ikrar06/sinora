@@ -1,7 +1,7 @@
 name: ci-infra
 on:
   pull_request:
-    paths: ["infra/**", ".githooks/**", "services/ai/Dockerfile", ".github/workflows/ci-infra.yml"]
+    paths: ["infra/**", ".githooks/**", "services/ai/Dockerfile", "apps/web/composer.lock", "apps/web/package-lock.json", ".github/workflows/ci-infra.yml"]
   push:
     branches: [main]
     paths: ["infra/**", ".githooks/**"]
@@ -49,6 +49,13 @@ jobs:
           if grep -qiE '^(redis|pcntl)$' /tmp/php-m; then exit 1; fi
           docker run --rm sinora-web-sh php -r 'exit(ini_get("upload_max_filesize") === "8M" ? 0 : 1);'
           if docker run --rm sinora-web-sh sh -c 'command -v node || command -v ffmpeg || command -v chromium'; then exit 1; fi
+      - name: Image rilis web (web.Dockerfile) tanpa Node/Chromium/ffmpeg dan dev dependency
+        run: |
+          docker build -q -f infra/docker/web.Dockerfile -t sinora-web-rilis .
+          docker run --rm sinora-web-rilis php artisan about --only=environment
+          docker run --rm sinora-web-rilis test -f public/build/manifest.json
+          if docker run --rm sinora-web-rilis sh -c 'command -v node || command -v ffmpeg || command -v chromium || test -d vendor/pestphp'; then exit 1; fi
+          if docker run --rm sinora-web-rilis php -m | grep -qiE '^(redis|pcntl)$'; then exit 1; fi
       - name: Bersihkan
         if: always()
         run: $DC --profile dev down -v

@@ -39,6 +39,14 @@ docker compose -f infra/docker-compose.yml --profile shared-hosting-like up -d -
 
 Meniru shared hosting: Apache + PHP 8.3 tanpa ekstensi redis dan pcntl, tanpa Node, Chromium, ffmpeg, atau worker antrean yang terus hidup; `cron` menjalankan `php artisan schedule:run` tiap menit; batas unggah PHP 8 MB. `apps/web` dipasang apa adanya, jadi jalankan `composer install` dan `npm run build` sebelumnya. Web di `http://localhost:${WEB_FORWARD_PORT}` (default 8000), memanggil `ai-mock` lewat jaringan compose.
 
+## Image rilis web
+
+```bash
+docker build -f infra/docker/web.Dockerfile -t sinora-web .   # dari root repo
+```
+
+Membangun `vendor` (tanpa dev) dan aset Vite di tahap terpisah, lalu menyalinnya ke runtime Apache + PHP 8.3 yang sama dengan profil `shared-hosting-like`. Image akhir tidak memuat Node, Chromium, ffmpeg, maupun dependensi dev, sehingga isinya setara paket yang diunggah ke shared hosting.
+
 ## Mesin GPU (layanan AI asli)
 
 ```bash
@@ -57,6 +65,7 @@ Butuh NVIDIA Container Toolkit. Image bawaan target `gpu` (sekitar 12 GB); tanpa
 | `docker-compose.yml` | Profil `dev` dan `shared-hosting-like` |
 | `docker-compose.gpu.yml` | Layanan AI di mesin GPU |
 | `docker/shared-hosting.Dockerfile` | Image PHP ala shared hosting (+ `php.ini`, skrip cron) |
+| `docker/web.Dockerfile` | Image rilis web: vendor tanpa dev + aset Vite jadi + runtime ala hosting (konteks root repo, `web.Dockerfile.dockerignore`) |
 | `env/.env.example` | Contoh variabel berkomentar (kontrak 2.0) |
 | `scripts/gen-secrets.sh` | Membuat/melengkapi `infra/.env` dan mengisi rahasia yang kosong |
 | `scripts/setup-github.sh` | Label dan milestone GitHub |
