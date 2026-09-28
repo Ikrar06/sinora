@@ -1,5 +1,7 @@
 {
     "2FA recovery codes": "Kode pemulihan 2FA",
+    "Administration": "Administrasi",
+    "App settings": "Pengaturan Aplikasi",
     "Appearance": "Tampilan",
     "Appearance settings": "Pengaturan tampilan",
     "Authentication code": "Kode autentikasi",
@@ -27,6 +29,7 @@
     "Enter your email to receive a password reset link": "Masukkan email Anda untuk menerima tautan atur ulang kata sandi",
     "Forgot password": "Lupa kata sandi",
     "Forgot your password?": "Lupa kata sandi?",
+    "Glossary": "Glosarium",
     "Hide recovery codes": "Sembunyikan kode pemulihan",
     "Light": "Terang",
     "Log in": "Masuk",
@@ -66,6 +69,7 @@
     "Update password": "Ubah kata sandi",
     "Update the appearance settings for your account": "Ubah pengaturan tampilan untuk akun Anda",
     "Update your name and email address": "Ubah nama dan alamat email Anda",
+    "Users": "Pengguna",
     "Verify authentication code": "Verifikasi kode autentikasi",
     "View recovery codes": "Lihat kode pemulihan",
     "When you enable two-factor authentication, you will be prompted for a secure pin during login. This pin can be retrieved from a TOTP-supported application on your phone.": "Jika autentikasi dua faktor diaktifkan, Anda akan diminta memasukkan PIN yang aman saat masuk. PIN ini diperoleh dari aplikasi autentikator (TOTP) di ponsel Anda.",
