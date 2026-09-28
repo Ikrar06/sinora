@@ -1,18 +1,41 @@
 <?php
 
+use App\Http\Middleware\EnsureUserHasRole;
+use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: function (): void {
+            // Berkas rute milik C, didaftarkan sekali di sini oleh A
+            // (ROLE_A_WEB.md A7 M0, tabel B2). C cukup mengisi berkasnya.
+
+            // Modul admin (C6): /admin, hanya administrator aktif.
+            Route::middleware(['web', 'auth', 'can:admin'])
+                ->prefix('admin')
+                ->name('admin.')
+                ->group(__DIR__.'/../routes/admin.php');
+
+            // Verifikasi dokumen publik (C8): tanpa login, 30 permintaan/menit per IP.
+            Route::middleware(['web', 'throttle:verify'])
+                ->group(__DIR__.'/../routes/verify.php');
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->web(append: [
+            EnsureUserIsActive::class,
+        ]);
+
+        $middleware->alias([
+            'role' => EnsureUserHasRole::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

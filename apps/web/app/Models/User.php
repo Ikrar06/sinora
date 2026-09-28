@@ -54,6 +54,19 @@ class User extends Authenticatable
     }
 
     /**
+     * Apakah peran pengguna termasuk salah satu yang diberikan (KF-02).
+     */
+    public function hasRole(UserRole ...$roles): bool
+    {
+        return in_array($this->role, $roles, true);
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->hasRole(UserRole::Admin);
+    }
+
+    /**
      * Get the user's initials
      */
     public function initials(): string
