@@ -5,7 +5,6 @@ namespace App\Domain\Notulensi\Services;
 use App\Domain\Notulensi\Exceptions\MinuteNotEditable;
 use App\Domain\Notulensi\Formatters\SigapTextFormatter;
 use App\Domain\Notulensi\Formatters\SpeakerNames;
-use App\Enums\MinuteStatus;
 use App\Models\Minute;
 use App\Models\MinuteItem;
 use App\Models\User;
@@ -15,7 +14,7 @@ use App\Models\User;
  * dan teks Salin Teks (KF-24). Selama ada bagian bertanda yang belum
  * dikonfirmasi, Salin Teks, pengajuan tanda tangan, dan ekspor PDF dikunci
  * (KNF-21). Hak akses diperiksa pemanggil lewat `MeetingPolicy::editMinute()`;
- * kelas ini menjaga bahwa hanya notula draf yang berubah.
+ * kelas ini menjaga bahwa hanya versi kerja yang berubah (`MinuteVersions`).
  */
 final class MinuteReview
 {
@@ -29,13 +28,14 @@ final class MinuteReview
      */
     public function confirm(MinuteItem $item, User $by): void
     {
-        $this->assertDraft($item->minute);
+        $this->assertWorkingCopy($item->minute);
 
         if (! $item->isUnresolvedFlag()) {
             return;
         }
 
         $item->update(['confirmed_by' => $by->id, 'confirmed_at' => now()]);
+        $item->minute->markEdited();
         $this->log($item, 'minute_item_confirmed', 'Bagian bertanda dikonfirmasi');
     }
 
@@ -44,13 +44,14 @@ final class MinuteReview
      */
     public function unconfirm(MinuteItem $item): void
     {
-        $this->assertDraft($item->minute);
+        $this->assertWorkingCopy($item->minute);
 
         if ($item->confirmed_at === null) {
             return;
         }
 
         $item->update(['confirmed_by' => null, 'confirmed_at' => null]);
+        $item->minute->markEdited();
         $this->log($item, 'minute_item_unconfirmed', 'Konfirmasi bagian bertanda dibatalkan');
     }
 
@@ -73,9 +74,9 @@ final class MinuteReview
     /**
      * @throws MinuteNotEditable
      */
-    private function assertDraft(Minute $minute): void
+    private function assertWorkingCopy(Minute $minute): void
     {
-        if ($minute->status !== MinuteStatus::Draft) {
+        if (! $minute->isWorkingCopy()) {
             throw new MinuteNotEditable($minute->id);
         }
     }

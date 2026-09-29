@@ -16,8 +16,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Menyimpan AiResult 2.0 (`contracts/schemas/ai_result.schema.json`) sebagai
- * pembicara, transkrip, topik, dan notula versi 1 berstatus draf
- * (ROLE_A_WEB.md A6.3 langkah 2):
+ * pembicara, transkrip, topik, dan notula draf (ROLE_A_WEB.md A6.3 langkah 2).
+ * Versi 1 menyimpan draf asli dari AI dan langsung dibekukan; salinannya,
+ * versi 2, menjadi versi kerja yang disunting notulis (`MinuteVersions`).
  *
  * - `narrative[]` → `minute_items` bagian `jalannya_rapat`: `position` dan
  *   `origin_key` = `no`, `item_keys` = `item_ids`. Kontrak tidak memberi topik
@@ -39,6 +40,10 @@ final class AiResultImporter
 {
     /** Segmen disisipkan per potongan; rapat 4 jam bisa berisi ribuan segmen. */
     private const SEGMENT_CHUNK = 500;
+
+    public const AI_DRAFT_NOTE = 'Draf dari AI';
+
+    public function __construct(private readonly MinuteVersions $versions = new MinuteVersions) {}
 
     /**
      * @param  array<string, mixed>  $result  AiResult 2.0 dari `json_decode(..., true)`
@@ -62,18 +67,18 @@ final class AiResultImporter
             $this->importSegments($locked, $result['segments'], $speakerIds);
             $topicIds = $this->importTopics($locked, $result['topics']);
 
-            $minute = $locked->minutes()->create([
+            $draft = $locked->minutes()->create([
                 'version' => 1,
                 'status' => MinuteStatus::Draft,
                 'created_by' => null,
+                'revision_note' => self::AI_DRAFT_NOTE,
+                'saved_at' => now(),
             ]);
-            $this->importNarrative($minute, $result['narrative']);
-            $this->importItems($minute, $result['items'], $topicIds);
+            $this->importNarrative($draft, $result['narrative']);
+            $this->importItems($draft, $result['items'], $topicIds);
 
-            $locked->update([
-                'status' => MeetingStatus::DraftReady,
-                'current_minute_id' => $minute->id,
-            ]);
+            $minute = $this->versions->openWorkingCopy($draft);
+            $locked->update(['status' => MeetingStatus::DraftReady]);
             $job?->update(['result_imported_at' => now()]);
 
             activity()
@@ -87,7 +92,7 @@ final class AiResultImporter
                         'topics' => count($result['topics']),
                         'paragraphs' => count($result['narrative']),
                         'items' => count($result['items']),
-                        'flagged' => $minute->items()->where('flagged', true)->count(),
+                        'flagged' => $draft->items()->where('flagged', true)->count(),
                     ],
                     'models' => $result['models'],
                     'timings_ms' => $result['timings_ms'],

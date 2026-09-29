@@ -148,6 +148,10 @@ class MeetingSchemaTest extends TestCase
                 $minute = Minute::factory()->create();
                 Minute::factory()->create(['meeting_id' => $minute->meeting_id, 'version' => $minute->version]);
             }],
+            'lineage_id per versi notula' => [function (): void {
+                $item = MinuteItem::factory()->create();
+                MinuteItem::factory()->create(['minute_id' => $item->minute_id, 'lineage_id' => $item->lineage_id]);
+            }],
             'ai_upload_id' => [function (): void {
                 $recording = Recording::factory()->create();
                 Recording::factory()->create(['ai_upload_id' => $recording->ai_upload_id]);

@@ -6,6 +6,8 @@ use App\Enums\MinuteStatus;
 use App\Enums\UserRole;
 use App\Livewire\Editor\NarrativeEditor;
 use App\Models\Meeting;
+use App\Models\Minute;
+use App\Models\MinuteItem;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -135,6 +137,187 @@ class NarrativeEditorTest extends TestCase
             ->assertNotFound();
 
         $this->assertNull($this->part($other, '7')->confirmed_at);
+    }
+
+    public function test_notulis_edits_a_paragraph_with_speaker_names_shown(): void
+    {
+        $meeting = $this->importedMeeting();
+        $paragraph = $this->part($meeting, '1');
+
+        $component = Livewire::actingAs($meeting->secretary)->test(NarrativeEditor::class, ['meeting' => $meeting])
+            ->assertSee('Belum ada perubahan sejak versi 1')
+            ->call('edit', $paragraph->id)
+            ->assertSet('editingId', $paragraph->id)
+            ->assertSet('draft', 'Rapat dibuka oleh Pembicara 1 yang menyampaikan dua agenda, yaitu verifikasi berkas inovasi dan pembagian tim verifikator per OPD.')
+            ->assertSee('Isi paragraf');
+
+        // Tanpa perubahan selain penggantian label, teks tersimpan tetap memuat label.
+        $component->call('saveDraft');
+        $this->assertStringContainsString('SPK_1', $paragraph->fresh()->text);
+
+        $component->set('draft', '  Rapat dibuka oleh Kepala Bidang   Inovasi.  ')
+            ->call('saveDraft')
+            ->assertHasNoErrors()
+            ->assertSee('Perubahan tersimpan otomatis')
+            ->assertSet('editingId', $paragraph->id)
+            ->call('finishEdit')
+            ->assertSet('editingId', null)
+            ->assertSee('Rapat dibuka oleh Kepala Bidang Inovasi.');
+
+        $this->assertSame('Rapat dibuka oleh Kepala Bidang Inovasi.', $paragraph->fresh()->text);
+        $this->assertSame(1, Activity::query()->where('event', 'minute_item_updated')->count());
+    }
+
+    public function test_empty_text_is_rejected_in_indonesian(): void
+    {
+        $meeting = $this->importedMeeting();
+
+        Livewire::actingAs($meeting->secretary)->test(NarrativeEditor::class, ['meeting' => $meeting])
+            ->call('edit', $this->part($meeting, '1')->id)
+            ->set('draft', '   ')
+            ->call('finishEdit')
+            ->assertHasErrors(['draft' => 'required'])
+            ->assertSee('Kolom isi wajib diisi.')
+            ->assertSet('editingId', $this->part($meeting, '1')->id);
+    }
+
+    public function test_text_changed_in_another_tab_is_reported_not_overwritten(): void
+    {
+        $meeting = $this->importedMeeting();
+        $paragraph = $this->part($meeting, '1');
+
+        $component = Livewire::actingAs($meeting->secretary)->test(NarrativeEditor::class, ['meeting' => $meeting])
+            ->call('edit', $paragraph->id);
+        $paragraph->update(['text' => 'Dari tab lain.']);
+
+        $component->set('draft', 'Dari tab ini.')
+            ->call('saveDraft')
+            ->assertHasErrors('draft')
+            ->assertSee('Bagian ini sudah diubah di tab atau perangkat lain.');
+
+        $this->assertSame('Dari tab lain.', $paragraph->fresh()->text);
+    }
+
+    public function test_paragraphs_are_added_removed_and_reordered(): void
+    {
+        $meeting = $this->importedMeeting();
+        $minute = $meeting->currentMinute;
+
+        $component = Livewire::actingAs($meeting->secretary)->test(NarrativeEditor::class, ['meeting' => $meeting])
+            ->call('startNew', 'jalannya_rapat', 2)
+            ->assertSee('Paragraf baru')
+            // Bagian baru yang masih kosong belum disimpan.
+            ->call('saveDraft')
+            ->assertHasNoErrors()
+            ->set('draft', 'Paragraf tulisan notulis.')
+            ->call('finishEdit')
+            ->assertSee('Ditulis notulis, tanpa sumber transkrip');
+
+        $this->assertSame('Paragraf tulisan notulis.', $minute->narrative()->where('position', 3)->sole()->text);
+
+        $component->call('startNew', 'jalannya_rapat')->call('cancelNew')->assertSet('newSection', null);
+        $this->assertSame(9, $minute->narrative()->count());
+
+        $component->call('moveDown', $this->part($meeting, '1')->id)
+            ->call('sortItem', $this->part($meeting, '8')->id, 0)
+            ->call('delete', $this->part($meeting, '7')->id)
+            ->call('delete', $this->part($meeting, 'I4')->id)
+            ->assertDontSee('bagian belum dikonfirmasi')
+            ->assertSee('Teks bernomor siap ditempel');
+
+        $this->assertSame(['8', '2', '1', null, '3', '4', '5', '6'], $minute->narrative()->pluck('origin_key')->all());
+    }
+
+    public function test_follow_up_items_get_an_assignee_and_due_date(): void
+    {
+        $meeting = $this->importedMeeting();
+        $item = $this->part($meeting, 'I9');
+
+        Livewire::actingAs($meeting->secretary)->test(NarrativeEditor::class, ['meeting' => $meeting])
+            ->call('edit', $item->id)
+            ->assertSet('draftAssignee', 'Staf Verifikasi')
+            ->assertSee('Tenggat')
+            ->set('draftDueDate', '9 Oktober')
+            ->call('finishEdit')
+            ->assertHasErrors(['draftDueDate' => 'date_format'])
+            ->set('draftAssignee', 'Sekretariat')
+            ->set('draftDueDate', '2026-10-09')
+            ->call('finishEdit')
+            ->assertHasNoErrors()
+            ->assertSee('Penanggung jawab: Sekretariat')
+            ->assertSee('Tenggat: Jumat, 9 Oktober 2026');
+
+        $this->assertSame('Sekretariat', $item->fresh()->assignee);
+    }
+
+    public function test_save_version_freezes_the_working_copy(): void
+    {
+        $meeting = $this->importedMeeting();
+
+        $component = Livewire::actingAs($meeting->secretary)->test(NarrativeEditor::class, ['meeting' => $meeting])
+            ->call('saveVersion');
+        $this->assertSame(2, $meeting->minutes()->count());
+
+        $component->call('edit', $this->part($meeting, '1')->id)
+            ->set('draft', 'Teks yang disunting.')
+            ->set('versionNote', 'Setelah dicek dengan rekaman')
+            // Isian yang terbuka disimpan dulu, lalu ditutup.
+            ->call('saveVersion')
+            ->assertSet('editingId', null)
+            ->assertSet('versionNote', '')
+            ->assertSee('Versi kerja 3')
+            ->assertSee('Setelah dicek dengan rekaman');
+
+        $this->assertSame(3, $meeting->minutes()->count());
+        $this->assertSame('Teks yang disunting.', $meeting->minutes()->where('version', 2)->sole()->items()->where('origin_key', '1')->sole()->text);
+        $this->assertSame('Teks yang disunting.', $this->part($meeting->fresh(), '1')->text);
+    }
+
+    public function test_chair_cannot_edit(): void
+    {
+        $pimpinan = User::factory()->role(UserRole::Pimpinan)->create();
+        $meeting = $this->importedMeeting(['chair_user_id' => $pimpinan->id]);
+        $paragraph = $this->part($meeting, '1');
+
+        $this->actingAs($pimpinan)->get(route('meetings.editor', $meeting))
+            ->assertOk()
+            ->assertDontSee('Simpan versi')
+            ->assertDontSee('wire:click="edit(', escape: false)
+            ->assertDontSee('wire:sort', escape: false);
+
+        foreach ([['edit', $paragraph->id], ['delete', $paragraph->id], ['moveDown', $paragraph->id], ['startNew', 'jalannya_rapat'], ['saveVersion']] as $call) {
+            Livewire::actingAs($pimpinan)->test(NarrativeEditor::class, ['meeting' => $meeting])
+                ->call(...$call)
+                ->assertForbidden();
+        }
+
+        $this->assertSame(8, $meeting->currentMinute->narrative()->count());
+    }
+
+    public function test_editing_is_rejected_on_a_saved_version(): void
+    {
+        $meeting = $this->importedMeeting();
+        $meeting->currentMinute->update(['saved_at' => now()]);
+
+        Livewire::actingAs($meeting->secretary)->test(NarrativeEditor::class, ['meeting' => $meeting])
+            ->assertDontSee('wire:click="edit(', escape: false)
+            ->call('edit', $this->part($meeting, '1')->id)
+            ->assertForbidden();
+    }
+
+    public function test_minutes_imported_before_versioning_edit_as_version_1(): void
+    {
+        $meeting = Meeting::factory()->create();
+        $minute = Minute::factory()->for($meeting)->create(['version' => 1]);
+        $meeting->update(['current_minute_id' => $minute->id]);
+        MinuteItem::factory()->for($minute)->create(['position' => 1, 'text' => 'Paragraf lama.']);
+
+        $this->actingAs($meeting->secretary)->get(route('meetings.editor', $meeting))
+            ->assertOk()
+            ->assertSee('Versi kerja 1')
+            ->assertSee('Belum ada perubahan')
+            ->assertDontSee('sejak versi 0')
+            ->assertSee('Riwayat versi (0 tersimpan)');
     }
 
     public function test_editor_without_a_draft_explains_why(): void

@@ -77,9 +77,13 @@ class AiResultImporterTest extends TestCase
 
         $minute = (new AiResultImporter)->import($meeting, $result);
 
-        $this->assertSame(1, $minute->version);
+        // Versi 1 (draf AI) dibekukan; yang dikembalikan versi kerja salinannya
+        // (isi keduanya dibandingkan di MinuteVersionsTest).
+        $this->assertSame(2, $minute->version);
         $this->assertSame(MinuteStatus::Draft, $minute->status);
         $this->assertNull($minute->created_by);
+        $this->assertTrue($minute->isWorkingCopy());
+        $this->assertNotNull($meeting->minutes()->where('version', 1)->sole()->saved_at);
 
         $paragraphs = $minute->narrative()->get();
         $this->assertCount(8, $paragraphs);
@@ -289,7 +293,7 @@ class AiResultImporterTest extends TestCase
             $this->assertSame($meeting->id, $e->meetingId);
         }
 
-        $this->assertSame(1, $meeting->minutes()->count());
+        $this->assertSame(2, $meeting->minutes()->count());
         $this->assertSame(3, Speaker::query()->count());
         $this->assertSame(28, TranscriptSegment::query()->count());
         $this->assertSame(2, Topic::query()->count());

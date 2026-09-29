@@ -13,8 +13,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
- * Satu versi notula. Versi final tidak diubah; perubahan membuat versi baru
- * (KNF-06, ditegakkan lewat policy saat fitur penyuntingan dibangun).
+ * Satu versi notula. Hanya versi kerja yang diubah: notula aktif berstatus
+ * draf yang belum disimpan (`saved_at` null). "Simpan versi" membekukan versi
+ * kerja dan menyalin isinya ke versi berikutnya (KF-12); notula yang diajukan
+ * untuk tanda tangan atau final juga tidak diubah (KNF-06).
  *
  * @property int $id
  * @property string $meeting_id
@@ -22,6 +24,8 @@ use Illuminate\Support\Carbon;
  * @property MinuteStatus $status
  * @property int|null $created_by
  * @property string|null $revision_note
+ * @property Carbon|null $edited_at
+ * @property Carbon|null $saved_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -36,6 +40,8 @@ class Minute extends Model
         'status',
         'created_by',
         'revision_note',
+        'edited_at',
+        'saved_at',
     ];
 
     /**
@@ -46,6 +52,8 @@ class Minute extends Model
         return [
             'version' => 'integer',
             'status' => MinuteStatus::class,
+            'edited_at' => 'datetime',
+            'saved_at' => 'datetime',
         ];
     }
 
@@ -102,5 +110,30 @@ class Minute extends Model
     public function isFinal(): bool
     {
         return $this->status === MinuteStatus::Final;
+    }
+
+    /**
+     * Versi kerja: masih draf dan belum dibekukan lewat "Simpan versi".
+     * Pemanggil memastikan notula ini notula aktif rapat.
+     */
+    public function isEditable(): bool
+    {
+        return $this->status === MinuteStatus::Draft && $this->saved_at === null;
+    }
+
+    /**
+     * Versi kerja yang sedang aktif: satu-satunya versi yang boleh diubah.
+     */
+    public function isWorkingCopy(): bool
+    {
+        return $this->isEditable() && $this->meeting->current_minute_id === $this->id;
+    }
+
+    /**
+     * Menandai versi kerja berubah (indikator simpan otomatis, KNF-17).
+     */
+    public function markEdited(): void
+    {
+        $this->forceFill(['edited_at' => now()])->save();
     }
 }
