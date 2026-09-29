@@ -3,10 +3,12 @@
 namespace Tests\Feature\Meetings;
 
 use App\Enums\MeetingStatus;
+use App\Enums\MinuteStatus;
 use App\Enums\UserRole;
 use App\Models\Meeting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\CreatesImportedMeeting;
 use Tests\TestCase;
 
 /**
@@ -15,6 +17,7 @@ use Tests\TestCase;
  */
 class MeetingPolicyTest extends TestCase
 {
+    use CreatesImportedMeeting;
     use RefreshDatabase;
 
     public function test_view_and_update_follow_role_and_ownership(): void
@@ -56,6 +59,25 @@ class MeetingPolicyTest extends TestCase
         $this->assertFalse($meeting->secretary->can('update', $meeting));
         $this->assertTrue($admin->can('view', $meeting));
         $this->assertFalse($admin->can('update', $meeting));
+    }
+
+    public function test_minute_content_changes_only_while_the_current_minute_is_a_draft(): void
+    {
+        $meeting = $this->importedMeeting();
+        $admin = User::factory()->role(UserRole::Admin)->create();
+        $pimpinan = User::factory()->role(UserRole::Pimpinan)->create();
+        $meeting->update(['chair_user_id' => $pimpinan->id]);
+
+        $this->assertTrue($meeting->secretary->can('editMinute', $meeting));
+        $this->assertTrue($admin->can('editMinute', $meeting));
+        $this->assertFalse($pimpinan->can('editMinute', $meeting));
+        $this->assertFalse(User::factory()->create()->can('editMinute', $meeting));
+
+        $meeting->currentMinute->update(['status' => MinuteStatus::AwaitingSignature]);
+        $this->assertFalse($meeting->fresh()->secretary->can('editMinute', $meeting->fresh()));
+
+        $withoutMinute = Meeting::factory()->create();
+        $this->assertFalse($withoutMinute->secretary->can('editMinute', $withoutMinute));
     }
 
     public function test_only_notulis_and_admin_can_create_meetings(): void

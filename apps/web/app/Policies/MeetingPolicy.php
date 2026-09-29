@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\MinuteStatus;
 use App\Enums\UserRole;
 use App\Models\Meeting;
 use App\Models\User;
@@ -36,6 +37,17 @@ class MeetingPolicy
 
         return $user->isAdmin()
             || ($user->hasRole(UserRole::Notulis) && $this->isOwnedBy($meeting, $user));
+    }
+
+    /**
+     * Mengubah isi notula aktif (konfirmasi bagian bertanda, dan nanti
+     * penyuntingan): hak ubah rapat, dan notulanya masih draf. Notula yang
+     * sudah diajukan untuk tanda tangan atau final berubah lewat versi baru.
+     */
+    public function editMinute(User $user, Meeting $meeting): bool
+    {
+        return $this->update($user, $meeting)
+            && $meeting->currentMinute?->status === MinuteStatus::Draft;
     }
 
     private function isOwnedBy(Meeting $meeting, User $user): bool

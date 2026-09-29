@@ -12,7 +12,7 @@
 
             <flux:sidebar.nav>
                 <flux:sidebar.group :heading="__('Platform')" class="grid">
-                    <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard', 'meetings.show', 'meetings.edit')" wire:navigate>
+                    <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard', 'meetings.show', 'meetings.edit', 'meetings.editor')" wire:navigate>
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
                     {{-- UC-02: menu "Buat Notula Baru" untuk notulis dan administrator. --}}

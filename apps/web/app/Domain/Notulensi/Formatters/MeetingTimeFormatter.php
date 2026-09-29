@@ -15,6 +15,8 @@ final class MeetingTimeFormatter
     /** Zona waktu Brida Kota Makassar (UTC+8). */
     public const ZONE = 'WITA';
 
+    public const TIMEZONE = 'Asia/Makassar';
+
     public static function hariTanggal(DateTimeInterface $date): string
     {
         return Carbon::instance($date)->locale('id')->translatedFormat('l, j F Y');
@@ -34,5 +36,30 @@ final class MeetingTimeFormatter
         }
 
         return str_replace(':', '.', substr($startTime, 0, 5)).' '.self::ZONE.' - Selesai';
+    }
+
+    /**
+     * Stempel waktu kejadian (disimpan UTC) dalam waktu Makassar:
+     * "29 September 2026, 13.05 WITA".
+     */
+    public static function stempel(DateTimeInterface $moment): string
+    {
+        return Carbon::instance($moment)->setTimezone(self::TIMEZONE)->locale('id')
+            ->translatedFormat('j F Y, H.i').' '.self::ZONE;
+    }
+
+    /**
+     * Posisi di dalam rekaman untuk chip waktu dan transkrip: 160000 menjadi
+     * "02:40", 3725000 menjadi "1:02:05".
+     */
+    public static function offset(int $milliseconds): string
+    {
+        $seconds = intdiv(max(0, $milliseconds), 1000);
+        $hours = intdiv($seconds, 3600);
+        $minutes = intdiv($seconds % 3600, 60);
+
+        return $hours > 0
+            ? sprintf('%d:%02d:%02d', $hours, $minutes, $seconds % 60)
+            : sprintf('%02d:%02d', $minutes, $seconds % 60);
     }
 }

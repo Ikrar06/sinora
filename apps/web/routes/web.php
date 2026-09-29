@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Dev\PdfPreviewController;
 use App\Livewire\Dashboard\MeetingList;
+use App\Livewire\Editor\NarrativeEditor;
 use App\Livewire\Meetings\MeetingForm;
 use App\Livewire\Meetings\MeetingShow;
 use App\Models\Meeting;
@@ -20,6 +21,10 @@ Route::middleware(['auth'])->group(function () {
         ->whereUlid('meeting')->can('view', 'meeting');
     Route::livewire('meetings/{meeting}/edit', MeetingForm::class)->name('meetings.edit')
         ->whereUlid('meeting')->can('update', 'meeting');
+
+    // Editor notula (A6.4, UC-07). Pimpinan membaca saja; aksi dicek lewat MeetingPolicy::editMinute.
+    Route::livewire('meetings/{meeting}/editor', NarrativeEditor::class)->name('meetings.editor')
+        ->whereUlid('meeting')->can('view', 'meeting');
 });
 
 // Pratinjau templat PDF dari fixture kontrak, hanya untuk pengembangan lokal (A7 M0).
