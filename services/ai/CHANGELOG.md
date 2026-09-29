@@ -2,6 +2,12 @@
 
 Mencatat versi prompt, konfigurasi bawaan, dan model per rilis layanan AI. Perubahan kontrak dicatat terpisah di [`contracts/CHANGELOG.md`](../../contracts/CHANGELOG.md).
 
+## Belum dirilis · kontrak 2.2
+
+- Kontrak 2.2.0: `segments[].low_confidence` (opsional) berisi rentang karakter kata kurang yakin di `text_raw` beserta probabilitas kata ASR. Diisi bila `asr.low_confidence_threshold` diatur (bawaan `null` = mati; nilai uji yang disarankan 0,5). Kunci ini menyalakan `word_timestamps` faster-whisper; waktu proses dan ketepatan penandaan belum diukur di PC GPU. Mesin tanpa probabilitas kata tidak mengirim field ini.
+- Mode mock menyajikan contoh `low_confidence` dari fixture kontrak (segmen 5, 13, 22).
+- Model, prompt, dan konfigurasi bawaan lain sama dengan 0.2.1.
+
 ## 0.2.1 · akses publik lewat Tailscale Funnel (29 September 2026)
 
 - `deploy/`: service systemd pengguna (Redis, API, worker), skrip Funnel (`on`/`off`/`status`/`url`, port publik 8443), `install.sh` yang membuat rahasia di luar repo, dan panduan.

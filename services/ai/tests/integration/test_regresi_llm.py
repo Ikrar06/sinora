@@ -41,7 +41,7 @@ def test_regresi_prompt_ollama(path: Path, tmp_path: Path) -> None:
     validate_contract(result, "ai_result.schema.json")
 
     segments = {s["id"]: s for s in result["segments"]}
-    segs = [TranscriptSegment(**s) for s in result["segments"]]
+    segs = [TranscriptSegment.from_dict(s) for s in result["segments"]]
     opening, closing = find_opening(segs), find_closing(segs)
     for p in result["narrative"]:
         if opening is None:

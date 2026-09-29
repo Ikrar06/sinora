@@ -55,6 +55,9 @@ class AsrConfig(_Section):
     condition_on_previous_text: bool
     context: Literal["none"]
     hotwords: str | None = None
+    low_confidence_threshold: float | None = Field(default=None, ge=0, le=1)
+    """Kata dengan probabilitas ASR di bawah ambang ini masuk `segments[].low_confidence`
+    (kontrak 2.2). None = mati (tanpa `word_timestamps`, field tidak dikirim)."""
 
 
 class CleanConfig(_Section):

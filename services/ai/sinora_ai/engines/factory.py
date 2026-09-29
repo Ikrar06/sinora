@@ -75,6 +75,7 @@ def asr_loader(settings: Settings, config: PipelineConfig) -> Callable[[], AsrEn
             batch_size=asr.batch_size,
             language=asr.language,
             hotwords=asr.hotwords,
+            word_probabilities=asr.low_confidence_threshold is not None,
             download_root=settings.model_dir,
         )
 

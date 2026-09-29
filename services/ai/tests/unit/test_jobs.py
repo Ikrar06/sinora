@@ -93,6 +93,12 @@ def test_result(client: TestClient) -> None:
     assert result["job_id"] == job_id
     assert result["meeting_id"] == job_request("x")["meeting_id"]
     assert len(result["narrative"]) == 8
+    # Kontrak 2.2: mock menyertakan contoh kata kurang yakin agar editor bisa menyorotnya
+    marked = [s for s in result["segments"] if s.get("low_confidence")]
+    assert marked
+    for seg in marked:
+        for span in seg["low_confidence"]:
+            assert seg["text_raw"][span["start"] : span["end"]].strip() != ""
 
 
 def test_result_sebelum_selesai(tmp_path: Path, recorder: CallbackRecorder) -> None:

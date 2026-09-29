@@ -3,6 +3,8 @@
 - Tanpa konteks antar-potongan: setiap potongan ditranskripsi terpisah dengan
   `condition_on_previous_text=False` dan tanpa `initial_prompt`; glosarium tidak dipakai sebagai
   prompt (hanya `hotwords` bila diisi, kandidat uji M4).
+- `word_probabilities` (dari `asr.low_confidence_threshold`) menyalakan `word_timestamps` agar
+  probabilitas per kata tersedia untuk `segments[].low_confidence` (kontrak 2.2).
 - `batch_size` > 1 memakai `BatchedInferencePipeline` (VAD internal memecah potongan panjang
   menjadi jendela ≤ 30 detik); `batch_size` = 1 memakai `WhisperModel.transcribe` biasa.
 - Model dimuat dari `download_root` (`SINORA_MODEL_DIR`); dengan `HF_HUB_OFFLINE=1` tidak ada
@@ -18,7 +20,7 @@ import importlib
 from pathlib import Path
 from typing import Any
 
-from sinora_ai.engines.base import SAMPLE_RATE, AsrOutput, AsrPiece
+from sinora_ai.engines.base import SAMPLE_RATE, AsrOutput, AsrPiece, AsrWord
 
 
 class FasterWhisperEngine:
@@ -31,6 +33,7 @@ class FasterWhisperEngine:
         batch_size: int = 8,
         language: str = "id",
         hotwords: str | None = None,
+        word_probabilities: bool = False,
         download_root: Path | None = None,
     ) -> None:
         fw: Any = importlib.import_module("faster_whisper")
@@ -46,6 +49,7 @@ class FasterWhisperEngine:
         self._batch_size = batch_size
         self._language = language
         self._hotwords = hotwords
+        self._word_timestamps = word_probabilities
 
     def transcribe(self, pcm: bytes) -> AsrOutput:
         audio = self._np.frombuffer(pcm, dtype=self._np.int16).astype(self._np.float32) / 32768.0
@@ -56,6 +60,7 @@ class FasterWhisperEngine:
             "condition_on_previous_text": False,
             "initial_prompt": None,
             "hotwords": self._hotwords,
+            "word_timestamps": self._word_timestamps,
         }
         if self._batched is not None:
             segments, _ = self._batched.transcribe(audio, batch_size=self._batch_size, **common)
@@ -71,7 +76,10 @@ def _to_output(segments: list[Any]) -> AsrOutput:
     logprob = 0.0
     for s in segments:
         start, end = round(float(s.start) * 1000), round(float(s.end) * 1000)
-        pieces.append(AsrPiece(start, max(start, end), str(s.text)))
+        words = tuple(
+            AsrWord(str(w.word), float(w.probability)) for w in (getattr(s, "words", None) or ())
+        )
+        pieces.append(AsrPiece(start, max(start, end), str(s.text), words))
         w = max(1.0, float(end - start))
         weight += w
         no_speech += w * float(getattr(s, "no_speech_prob", 0.0) or 0.0)
