@@ -5,7 +5,8 @@ namespace App\Domain\Notulensi\Exceptions;
 use RuntimeException;
 
 /**
- * AiResult tidak konsisten: rujukan rusak, id tidak berurutan, atau milik
+ * AiResult ditolak: JSON rusak, melanggar skema (masalah berawalan `skema: `),
+ * atau tidak konsisten: rujukan rusak, id tidak berurutan, atau milik
  * rapat/job lain. Seluruh hasil ditolak dan tidak ada yang disimpan; pemanggil
  * menandai job gagal (`LLM_INVALID_OUTPUT`, ROLE_A_WEB.md A6.3).
  */

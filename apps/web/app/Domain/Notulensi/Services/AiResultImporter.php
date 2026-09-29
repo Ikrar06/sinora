@@ -4,6 +4,7 @@ namespace App\Domain\Notulensi\Services;
 
 use App\Domain\Notulensi\Exceptions\InvalidAiResult;
 use App\Domain\Notulensi\Exceptions\MinutesAlreadyExist;
+use App\Domain\Notulensi\Schema\ContractSchemas;
 use App\Enums\MeetingStatus;
 use App\Enums\MinuteSection;
 use App\Enums\MinuteStatus;
@@ -13,6 +14,7 @@ use App\Models\Meeting;
 use App\Models\Minute;
 use App\Models\TranscriptSegment;
 use Illuminate\Support\Facades\DB;
+use JsonException;
 
 /**
  * Menyimpan AiResult 2.0 (`contracts/schemas/ai_result.schema.json`) sebagai
@@ -31,8 +33,10 @@ use Illuminate\Support\Facades\DB;
  * - Nama pembicara tidak diisi dari `suggested_name`; pemetaan nama dilakukan
  *   notulis (KF-09).
  *
- * Masukan dianggap sudah lolos validasi skema. Kelas ini memeriksa yang tidak
- * bisa diungkapkan skema: hasil milik rapat dan job ini, id segmen dan nomor
+ * Jalur produksi memakai `importJson()`, yang memvalidasi JSON mentah terhadap
+ * skema lebih dulu. Masukan `import()` dianggap sudah lolos skema (tes dan
+ * pemanggil internal). Kelas ini juga memeriksa yang tidak bisa diungkapkan
+ * skema: hasil milik rapat dan job ini, id segmen dan nomor
  * paragraf berurutan mulai 1, tanpa id ganda, dan setiap rujukan menunjuk data
  * yang ada. Pelanggaran menolak seluruh hasil tanpa menyimpan apa pun.
  */
@@ -43,9 +47,41 @@ final class AiResultImporter
 
     public const AI_DRAFT_NOTE = 'Draf dari AI';
 
-    public function __construct(private readonly MinuteVersions $versions = new MinuteVersions) {}
+    public function __construct(
+        private readonly MinuteVersions $versions = new MinuteVersions,
+        private readonly ContractSchemas $schemas = new ContractSchemas,
+    ) {}
 
     /**
+     * Memvalidasi JSON mentah terhadap `ai_result.schema.json`, lalu mengimpornya.
+     * Validasi memakai objek (bukan array) agar `{}` seperti `timings_ms` tidak
+     * berubah menjadi `[]`.
+     *
+     * @throws InvalidAiResult
+     * @throws MinutesAlreadyExist
+     */
+    public function importJson(Meeting $meeting, string $json, ?AiJob $job = null): Minute
+    {
+        try {
+            $data = json_decode($json, flags: JSON_THROW_ON_ERROR);
+        } catch (JsonException $e) {
+            throw new InvalidAiResult(['JSON tidak valid: '.$e->getMessage()]);
+        }
+
+        $errors = $this->schemas->errors('ai_result.schema.json', $data);
+        if ($errors !== []) {
+            throw new InvalidAiResult(array_map(fn (string $e): string => "skema: {$e}", $errors));
+        }
+
+        /** @var array<string, mixed> $result */
+        $result = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+
+        return $this->import($meeting, $result, $job);
+    }
+
+    /**
+     * Untuk data yang sudah lolos skema; jalur produksi memakai `importJson()`.
+     *
      * @param  array<string, mixed>  $result  AiResult 2.0 dari `json_decode(..., true)`
      *
      * @throws InvalidAiResult
