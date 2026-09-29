@@ -85,14 +85,58 @@ final class AiServiceClient
     }
 
     /**
-     * @param  callable(PendingRequest): Response  $call
+     * Membuat unggahan bertahap (JWT scope `upload`, `upload_create_request.schema.json`).
+     *
+     * @param  array<string, mixed>  $body
+     * @return array<string, mixed>
      *
      * @throws AiServiceError
      */
-    private function send(callable $call): Response
+    public function createUpload(string $jwt, array $body): array
+    {
+        return $this->send(fn (PendingRequest $r): Response => $r->post('/v1/uploads', $body), $jwt)->json();
+    }
+
+    /**
+     * Mengirim satu bagian biner (idempoten sampai complete).
+     *
+     * @return array<string, mixed>
+     *
+     * @throws AiServiceError
+     */
+    public function putPart(string $jwt, string $uploadId, int $partNo, string $bytes): array
+    {
+        return $this->send(
+            fn (PendingRequest $r): Response => $r
+                ->withBody($bytes, 'application/octet-stream')
+                ->put('/v1/uploads/'.rawurlencode($uploadId).'/parts/'.$partNo),
+            $jwt,
+        )->json();
+    }
+
+    /**
+     * @return array<string, mixed>
+     *
+     * @throws AiServiceError
+     */
+    public function completeUpload(string $jwt, string $uploadId, int $totalParts): array
+    {
+        return $this->send(
+            fn (PendingRequest $r): Response => $r->post('/v1/uploads/'.rawurlencode($uploadId).'/complete', ['total_parts' => $totalParts]),
+            $jwt,
+        )->json();
+    }
+
+    /**
+     * @param  callable(PendingRequest): Response  $call
+     * @param  string|null  $token  JWT peramban; kosong berarti Bearer `AI_API_KEY`
+     *
+     * @throws AiServiceError
+     */
+    private function send(callable $call, ?string $token = null): Response
     {
         $request = Http::baseUrl(rtrim($this->baseUrl, '/'))
-            ->withToken($this->apiKey)
+            ->withToken($token ?? $this->apiKey)
             ->acceptJson()
             ->timeout($this->timeoutSeconds)
             ->connectTimeout(5);
