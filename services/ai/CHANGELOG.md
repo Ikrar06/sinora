@@ -2,6 +2,10 @@
 
 Mencatat versi prompt, konfigurasi bawaan, dan model per rilis layanan AI. Perubahan kontrak dicatat terpisah di [`contracts/CHANGELOG.md`](../../contracts/CHANGELOG.md).
 
+## Belum dirilis
+
+- Mesin penantang `qwen3_asr` (ADR-002, R5.3, R5.10): `Qwen3AsrEngine` untuk batch (`configs/candidates/asr_qwen3.yaml`, `Qwen/Qwen3-ASR-1.7B` bf16) dan `Qwen3AsrStreaming` untuk live (`configs/candidates/live_qwen3.yaml`, `Qwen/Qwen3-ASR-0.6B`). Bahasa dipaksa Indonesia, tanpa konteks antar-potongan, satu potongan teks per potongan audio (tanpa cap waktu kata). Paket `qwen-asr` 0.0.6 mem-pin `transformers==4.57.6`, sedangkan extra `gpu` memakai 5.x, jadi paket itu tidak dimasukkan ke `pyproject.toml`; pemasangan dan kecocokannya diuji di PC GPU (`docs/model.md`). `doctor` memeriksa paket dan cache model Qwen bila dipilih. Default tetap faster-whisper.
+
 ## 0.2.1 · akses publik lewat Tailscale Funnel (29 September 2026)
 
 - `deploy/`: service systemd pengguna (Redis, API, worker), skrip Funnel (`on`/`off`/`status`/`url`, port publik 8443), `install.sh` yang membuat rahasia di luar repo, dan panduan.

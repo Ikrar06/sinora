@@ -81,6 +81,10 @@ class LlmClient(Protocol):
         ...
 
 
+class EngineUnavailable(RuntimeError):
+    """Mesin nyata tidak bisa dimuat karena paket atau konfigurasi (bukan galat sementara)."""
+
+
 class LlmError(Exception):
     def __init__(self, message: str) -> None:
         super().__init__(message)

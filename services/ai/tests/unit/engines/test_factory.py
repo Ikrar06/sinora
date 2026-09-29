@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import pytest
@@ -67,12 +68,13 @@ assert not loaded, loaded
     assert proc.returncode == 0, proc.stderr
 
 
-def test_asr_qwen3_belum_tersedia(tmp_path: Path) -> None:
+def test_asr_qwen3_pemuat_malas(tmp_path: Path) -> None:
     config = load_pipeline_config(
         DEFAULT_CONFIG_DIR, environ={"SINORA_AI_CFG__asr__engine": "qwen3_asr"}
     )
-    with pytest.raises(ValueError, match="qwen3_asr belum diimplementasikan"):
-        build_engines(make_settings(tmp_path, real_engines="asr"), config)
+    engines = build_engines(make_settings(tmp_path, real_engines="asr"), config)
+    assert callable(engines.asr)  # qwen_asr/torch baru diimpor saat pemuat dipanggil
+    assert "qwen_asr" not in sys.modules
 
 
 def test_embedding_nyata_pemuat(tmp_path: Path) -> None:
