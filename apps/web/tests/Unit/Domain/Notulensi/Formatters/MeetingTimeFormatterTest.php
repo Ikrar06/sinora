@@ -4,6 +4,7 @@ namespace Tests\Unit\Domain\Notulensi\Formatters;
 
 use App\Domain\Notulensi\Formatters\MeetingTimeFormatter;
 use DateTimeImmutable;
+use DateTimeZone;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -35,5 +36,21 @@ class MeetingTimeFormatterTest extends TestCase
     public function test_waktu_pelaksanaan(string $startTime, ?string $label, string $expected): void
     {
         $this->assertSame($expected, MeetingTimeFormatter::waktuPelaksanaan($startTime, $label));
+    }
+
+    public function test_offset_shows_position_in_the_recording(): void
+    {
+        $this->assertSame('00:00', MeetingTimeFormatter::offset(0));
+        $this->assertSame('00:05', MeetingTimeFormatter::offset(5999));
+        $this->assertSame('02:40', MeetingTimeFormatter::offset(160000));
+        $this->assertSame('1:02:05', MeetingTimeFormatter::offset(3725000));
+        $this->assertSame('00:00', MeetingTimeFormatter::offset(-1000));
+    }
+
+    public function test_stempel_is_shown_in_makassar_time(): void
+    {
+        $utc = new DateTimeImmutable('2026-09-29 05:05:00', new DateTimeZone('UTC'));
+
+        $this->assertSame('29 September 2026, 13.05 WITA', MeetingTimeFormatter::stempel($utc));
     }
 }

@@ -7,9 +7,14 @@
             <flux:heading size="xl" level="1">{{ $meeting->title }}</flux:heading>
             <flux:text>Dibuat oleh {{ $meeting->creator->name }}.</flux:text>
         </div>
-        @can('update', $meeting)
-            <flux:button icon="pencil-square" :href="route('meetings.edit', $meeting)" wire:navigate>Ubah Data Rapat</flux:button>
-        @endcan
+        <div class="flex flex-wrap gap-2">
+            @if ($meeting->current_minute_id !== null)
+                <flux:button variant="primary" icon="document-text" :href="route('meetings.editor', $meeting)" wire:navigate>Buka Editor Notula</flux:button>
+            @endif
+            @can('update', $meeting)
+                <flux:button icon="pencil-square" :href="route('meetings.edit', $meeting)" wire:navigate>Ubah Data Rapat</flux:button>
+            @endcan
+        </div>
     </div>
 
     @can('update', $meeting)
