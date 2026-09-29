@@ -73,7 +73,10 @@ class MeetingPolicyTest extends TestCase
         $this->assertFalse($pimpinan->can('editMinute', $meeting));
         $this->assertFalse(User::factory()->create()->can('editMinute', $meeting));
 
-        $meeting->currentMinute->update(['status' => MinuteStatus::AwaitingSignature]);
+        $meeting->currentMinute->update(['saved_at' => now()]);
+        $this->assertFalse($meeting->fresh()->secretary->can('editMinute', $meeting->fresh()));
+
+        $meeting->currentMinute->update(['saved_at' => null, 'status' => MinuteStatus::AwaitingSignature]);
         $this->assertFalse($meeting->fresh()->secretary->can('editMinute', $meeting->fresh()));
 
         $withoutMinute = Meeting::factory()->create();

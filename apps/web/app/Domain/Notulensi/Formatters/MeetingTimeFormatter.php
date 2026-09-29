@@ -49,6 +49,15 @@ final class MeetingTimeFormatter
     }
 
     /**
+     * Jam kejadian hari ini dalam waktu Makassar, misalnya untuk indikator
+     * simpan otomatis: "13.05.20 WITA".
+     */
+    public static function jam(DateTimeInterface $moment): string
+    {
+        return Carbon::instance($moment)->setTimezone(self::TIMEZONE)->format('H.i.s').' '.self::ZONE;
+    }
+
+    /**
      * Posisi di dalam rekaman untuk chip waktu dan transkrip: 160000 menjadi
      * "02:40", 3725000 menjadi "1:02:05".
      */

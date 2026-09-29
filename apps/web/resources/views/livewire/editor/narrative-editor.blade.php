@@ -20,7 +20,17 @@
             <flux:text>
                 {{ MeetingTimeFormatter::hariTanggal($meeting->date) }}
                 @if ($minute)
-                    · Notula versi {{ $minute->version }} ({{ $minute->status->label() }})
+                    @if ($minute->isEditable())
+                        · Versi kerja {{ $minute->version }}
+                        @if ($minute->edited_at)
+                            · <span data-autosave>Perubahan tersimpan otomatis {{ MeetingTimeFormatter::jam($minute->edited_at) }}</span>
+                        @else
+                            {{-- Notula yang diimpor sebelum ada versi tersimpan belum punya versi pembanding. --}}
+                            · Belum ada perubahan{{ $savedVersions->isNotEmpty() ? ' sejak versi '.$savedVersions->first()->version : '' }}
+                        @endif
+                    @else
+                        · Notula versi {{ $minute->version }} ({{ $minute->status->label() }})
+                    @endif
                 @endif
             </flux:text>
         </div>
@@ -32,9 +42,35 @@
             <flux:callout.text>Draf dibuat setelah rekaman rapat selesai diproses.</flux:callout.text>
         </flux:callout>
     @else
+        {{-- Versi (KF-12): Simpan versi membekukan versi kerja; versi 1 berisi draf asli dari AI. --}}
+        <div class="rounded-lg border border-zinc-200 p-4 dark:border-zinc-700">
+            @if ($canEdit)
+                <form wire:submit="saveVersion" novalidate class="flex flex-wrap items-end gap-3">
+                    <div class="min-w-64 flex-1">
+                        <flux:input wire:model="versionNote" label="Catatan versi" description="Opsional. Contoh: setelah dicek dengan rekaman." />
+                    </div>
+                    <flux:button type="submit" icon="bookmark-square">Simpan versi</flux:button>
+                </form>
+            @endif
+            <details @class(['mt-3' => $canEdit])>
+                <summary class="cursor-pointer text-sm">Riwayat versi ({{ $savedVersions->count() }} tersimpan)</summary>
+                <ul class="mt-2 space-y-1 text-sm">
+                    @foreach ($savedVersions as $saved)
+                        <li wire:key="versi-{{ $saved->id }}">
+                            <span class="font-medium">Versi {{ $saved->version }}</span>
+                            @if ($saved->revision_note)
+                                · {{ $saved->revision_note }}
+                            @endif
+                            · {{ $saved->creator?->name ?? 'Sistem' }}, {{ MeetingTimeFormatter::stempel($saved->saved_at) }}
+                        </li>
+                    @endforeach
+                </ul>
+            </details>
+        </div>
+
         @if ($unresolved > 0)
             <flux:callout variant="warning" icon="lock-closed" :heading="$unresolved.' bagian belum dikonfirmasi'">
-                <flux:callout.text>Salin Teks, Ajukan Tanda Tangan, dan Ekspor PDF dikunci sampai semua bagian bertanda dikonfirmasi.</flux:callout.text>
+                <flux:callout.text>Salin Teks, Ajukan Tanda Tangan, dan Ekspor PDF dikunci sampai semua bagian bertanda dikonfirmasi atau dihapus.</flux:callout.text>
             </flux:callout>
         @elseif ($sigapText !== null)
             {{-- Salin Teks (KF-24): teks ada di halaman hanya bila tidak terkunci. Clipboard API butuh HTTPS atau
@@ -83,68 +119,128 @@
                 </div>
 
                 <div x-show="tab === 'jalannya'" class="space-y-3" role="tabpanel">
-                    @forelse ($paragraphs as $paragraph)
-                        @php($seqs = array_column($paragraph->evidence ?? [], 'segment_seq'))
-                        <article id="paragraf-{{ $paragraph->id }}" wire:key="paragraf-{{ $paragraph->id }}" tabindex="0"
-                            class="cursor-pointer rounded-lg border p-4 {{ $paragraph->isUnresolvedFlag() ? 'border-amber-300 dark:border-amber-700' : 'border-zinc-200 dark:border-zinc-700' }}"
-                            :class="active === 'paragraf-{{ $paragraph->id }}' ? 'ring-2 ring-sky-400' : ''"
-                            x-on:click="sorot('paragraf-{{ $paragraph->id }}', @js($seqs))"
-                            x-on:keydown.enter="sorot('paragraf-{{ $paragraph->id }}', @js($seqs))">
-                            <div class="flex gap-3">
-                                <span class="font-semibold">{{ $loop->iteration }}.</span>
-                                <p class="flex-1">{{ $speakers->replaceIn($paragraph->text) }}</p>
-                            </div>
-                            <div class="mt-2 flex flex-wrap gap-2 ps-6 text-xs">
-                                @if (isset($seqs[0], $segmentStarts[$seqs[0]]))
-                                    <span class="rounded bg-zinc-100 px-2 py-0.5 font-mono dark:bg-zinc-700">{{ MeetingTimeFormatter::offset($segmentStarts[$seqs[0]]) }}</span>
+                    @if ($canEdit && $newSection === MinuteSection::JalannyaRapat->value && $newAfter === 0)
+                        @include('livewire.editor.partials.new-item', ['label' => 'Paragraf baru'])
+                    @endif
+
+                    <div class="space-y-3" @if ($canEdit) wire:sort="sortItem" @endif>
+                        @forelse ($paragraphs as $paragraph)
+                            @php($seqs = array_column($paragraph->evidence ?? [], 'segment_seq'))
+                            <article id="paragraf-{{ $paragraph->id }}" wire:key="paragraf-{{ $paragraph->id }}" tabindex="0"
+                                @if ($canEdit) wire:sort:item="{{ $paragraph->id }}" @endif
+                                class="cursor-pointer rounded-lg border p-4 {{ $paragraph->isUnresolvedFlag() ? 'border-amber-300 dark:border-amber-700' : 'border-zinc-200 dark:border-zinc-700' }}"
+                                :class="active === 'paragraf-{{ $paragraph->id }}' ? 'ring-2 ring-sky-400' : ''"
+                                x-on:click="sorot('paragraf-{{ $paragraph->id }}', @js($seqs))"
+                                x-on:keydown.enter="sorot('paragraf-{{ $paragraph->id }}', @js($seqs))">
+                                <div class="flex gap-3">
+                                    <span class="font-semibold">{{ $loop->iteration }}.</span>
+                                    <div class="flex-1">
+                                        @if ($canEdit && $editingId === $paragraph->id)
+                                            <x-editor.item-form label="Isi paragraf" />
+                                        @else
+                                            <p>{{ $speakers->replaceIn($paragraph->text) }}</p>
+                                        @endif
+                                    </div>
+                                </div>
+                                <div class="mt-2 flex flex-wrap gap-2 ps-6 text-xs">
+                                    @if (isset($seqs[0], $segmentStarts[$seqs[0]]))
+                                        <span class="rounded bg-zinc-100 px-2 py-0.5 font-mono dark:bg-zinc-700">{{ MeetingTimeFormatter::offset($segmentStarts[$seqs[0]]) }}</span>
+                                    @elseif ($paragraph->origin_key === null)
+                                        <span class="rounded bg-zinc-100 px-2 py-0.5 dark:bg-zinc-700">Ditulis notulis, tanpa sumber transkrip</span>
+                                    @endif
+                                    @foreach ($paragraph->item_keys ?? [] as $key)
+                                        @isset($itemsByKey[$key])
+                                            <button type="button" class="rounded bg-sky-50 px-2 py-0.5 text-sky-800 hover:underline dark:bg-sky-900/40 dark:text-sky-200"
+                                                x-on:click.stop="showItem({{ $itemsByKey[$key]->id }})">{{ $itemsByKey[$key]->section->label() }}</button>
+                                        @endisset
+                                    @endforeach
+                                </div>
+                                <x-editor.flag-status :item="$paragraph" :can-edit="$canEdit" />
+                                @if ($canEdit && $editingId !== $paragraph->id)
+                                    <x-editor.item-actions :item="$paragraph" :first="$loop->first" :last="$loop->last" add-label="Tambah paragraf di bawah" />
                                 @endif
-                                @foreach ($paragraph->item_keys ?? [] as $key)
-                                    @isset($itemsByKey[$key])
-                                        <button type="button" class="rounded bg-sky-50 px-2 py-0.5 text-sky-800 hover:underline dark:bg-sky-900/40 dark:text-sky-200"
-                                            x-on:click.stop="showItem({{ $itemsByKey[$key]->id }})">{{ $itemsByKey[$key]->section->label() }}</button>
-                                    @endisset
-                                @endforeach
-                            </div>
-                            <x-editor.flag-status :item="$paragraph" :can-edit="$canEdit" />
-                        </article>
-                    @empty
-                        <flux:text>Draf belum memuat paragraf jalannya rapat.</flux:text>
-                    @endforelse
+                            </article>
+
+                            @if ($canEdit && $newSection === MinuteSection::JalannyaRapat->value && $newAfter === $paragraph->position)
+                                @include('livewire.editor.partials.new-item', ['label' => 'Paragraf baru'])
+                            @endif
+                        @empty
+                            <flux:text>Draf belum memuat paragraf jalannya rapat.</flux:text>
+                        @endforelse
+                    </div>
+
+                    @if ($canEdit)
+                        @if ($newSection === MinuteSection::JalannyaRapat->value && $newAfter === null)
+                            @include('livewire.editor.partials.new-item', ['label' => 'Paragraf baru'])
+                        @else
+                            <flux:button size="sm" icon="plus" wire:click="startNew('{{ MinuteSection::JalannyaRapat->value }}')">Tambah paragraf</flux:button>
+                        @endif
+                    @endif
                 </div>
 
                 <div x-show="tab === 'rincian'" x-cloak class="space-y-6" role="tabpanel">
-                    @forelse ($sections as $group)
-                        <div class="space-y-3">
-                            <flux:heading size="lg" level="2">{{ $group['section']->label() }}</flux:heading>
-                            @foreach ($group['items'] as $item)
-                                @php($seqs = array_column($item->evidence ?? [], 'segment_seq'))
-                                <article id="butir-{{ $item->id }}" wire:key="butir-{{ $item->id }}" tabindex="0"
-                                    class="cursor-pointer rounded-lg border p-4 {{ $item->isUnresolvedFlag() ? 'border-amber-300 dark:border-amber-700' : 'border-zinc-200 dark:border-zinc-700' }}"
-                                    :class="active === 'butir-{{ $item->id }}' ? 'ring-2 ring-sky-400' : ''"
-                                    x-on:click="sorot('butir-{{ $item->id }}', @js($seqs))"
-                                    x-on:keydown.enter="sorot('butir-{{ $item->id }}', @js($seqs))">
-                                    <p>{{ $speakers->replaceIn($item->text) }}</p>
-                                    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
-                                        @if (isset($seqs[0], $segmentStarts[$seqs[0]]))
-                                            <span class="font-mono">{{ MeetingTimeFormatter::offset($segmentStarts[$seqs[0]]) }}</span>
+                    @foreach ($sections as $group)
+                        @continue(! $canEdit && $group['items']->isEmpty())
+                        @php($section = $group['section'])
+                        <div class="space-y-3" wire:key="bagian-{{ $section->value }}">
+                            <flux:heading size="lg" level="2">{{ $section->label() }}</flux:heading>
+                            <div class="space-y-3" @if ($canEdit) wire:sort="sortItem" @endif>
+                                @foreach ($group['items'] as $item)
+                                    @php($seqs = array_column($item->evidence ?? [], 'segment_seq'))
+                                    <article id="butir-{{ $item->id }}" wire:key="butir-{{ $item->id }}" tabindex="0"
+                                        @if ($canEdit) wire:sort:item="{{ $item->id }}" @endif
+                                        class="cursor-pointer rounded-lg border p-4 {{ $item->isUnresolvedFlag() ? 'border-amber-300 dark:border-amber-700' : 'border-zinc-200 dark:border-zinc-700' }}"
+                                        :class="active === 'butir-{{ $item->id }}' ? 'ring-2 ring-sky-400' : ''"
+                                        x-on:click="sorot('butir-{{ $item->id }}', @js($seqs))"
+                                        x-on:keydown.enter="sorot('butir-{{ $item->id }}', @js($seqs))">
+                                        @if ($canEdit && $editingId === $item->id)
+                                            <x-editor.item-form label="Isi butir" :follow-up="$section === MinuteSection::TindakLanjut" />
+                                        @else
+                                            <p>{{ $speakers->replaceIn($item->text) }}</p>
+                                            <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
+                                                @if (isset($seqs[0], $segmentStarts[$seqs[0]]))
+                                                    <span class="font-mono">{{ MeetingTimeFormatter::offset($segmentStarts[$seqs[0]]) }}</span>
+                                                @elseif ($item->origin_key === null)
+                                                    <span>Ditulis notulis, tanpa sumber transkrip</span>
+                                                @endif
+                                                @if ($item->topic)
+                                                    <span>Topik: {{ $item->topic->title }}</span>
+                                                @endif
+                                                @if ($section === MinuteSection::TindakLanjut || $item->assignee !== null)
+                                                    <span>Penanggung jawab: {{ $item->assignee ?? '-' }}</span>
+                                                @endif
+                                                @if ($section === MinuteSection::TindakLanjut || $item->due_date !== null)
+                                                    <span>Tenggat: {{ $item->due_date ? MeetingTimeFormatter::hariTanggal($item->due_date) : '-' }}</span>
+                                                @endif
+                                            </div>
                                         @endif
-                                        @if ($item->topic)
-                                            <span>Topik: {{ $item->topic->title }}</span>
+                                        <x-editor.flag-status :item="$item" :can-edit="$canEdit" />
+                                        @if ($canEdit && $editingId !== $item->id)
+                                            <x-editor.item-actions :item="$item" :first="$loop->first" :last="$loop->last" />
                                         @endif
-                                        @if ($group['section'] === MinuteSection::TindakLanjut || $item->assignee !== null)
-                                            <span>Penanggung jawab: {{ $item->assignee ?? '-' }}</span>
-                                        @endif
-                                        @if ($group['section'] === MinuteSection::TindakLanjut || $item->due_date !== null)
-                                            <span>Tenggat: {{ $item->due_date ? MeetingTimeFormatter::hariTanggal($item->due_date) : '-' }}</span>
-                                        @endif
-                                    </div>
-                                    <x-editor.flag-status :item="$item" :can-edit="$canEdit" />
-                                </article>
-                            @endforeach
+                                    </article>
+
+                                    @if ($canEdit && $newSection === $section->value && $newAfter === $item->position)
+                                        @include('livewire.editor.partials.new-item', ['label' => 'Butir baru', 'followUp' => $section === MinuteSection::TindakLanjut])
+                                    @endif
+                                @endforeach
+                            </div>
+
+                            @if ($canEdit)
+                                @if ($newSection === $section->value && $newAfter === null)
+                                    @include('livewire.editor.partials.new-item', ['label' => 'Butir baru', 'followUp' => $section === MinuteSection::TindakLanjut])
+                                @else
+                                    <flux:button size="sm" icon="plus" wire:click="startNew('{{ $section->value }}')">Tambah butir {{ $section->label() }}</flux:button>
+                                @endif
+                            @elseif ($group['items']->isEmpty())
+                                <flux:text>Belum ada butir.</flux:text>
+                            @endif
                         </div>
-                    @empty
+                    @endforeach
+
+                    @if (! $canEdit && collect($sections)->every(fn ($group) => $group['items']->isEmpty()))
                         <flux:text>Draf belum memuat butir rincian.</flux:text>
-                    @endforelse
+                    @endif
                 </div>
             </div>
 

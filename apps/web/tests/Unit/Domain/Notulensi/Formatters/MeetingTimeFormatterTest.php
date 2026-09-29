@@ -53,4 +53,11 @@ class MeetingTimeFormatterTest extends TestCase
 
         $this->assertSame('29 September 2026, 13.05 WITA', MeetingTimeFormatter::stempel($utc));
     }
+
+    public function test_jam_is_shown_in_makassar_time_with_seconds(): void
+    {
+        $utc = new DateTimeImmutable('2026-09-29 16:05:09', new DateTimeZone('UTC'));
+
+        $this->assertSame('00.05.09 WITA', MeetingTimeFormatter::jam($utc));
+    }
 }

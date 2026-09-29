@@ -51,7 +51,8 @@ class DemoMeetingSeederTest extends TestCase
         $this->seed(DemoMeetingSeeder::class);
 
         $this->assertSame(1, Meeting::query()->count());
-        $this->assertSame(1, Minute::query()->count());
+        // Versi 1 (draf AI) dan versi kerja 2.
+        $this->assertSame(2, Minute::query()->count());
         $this->assertSame(28, TranscriptSegment::query()->count());
         $this->assertSame(3, User::query()->count());
     }
