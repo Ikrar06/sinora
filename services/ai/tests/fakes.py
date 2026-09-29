@@ -72,13 +72,15 @@ class FakeAsr:
     script: list[str] | None = None
     name: str = "fake/asr"
     calls: list[int] = field(default_factory=list)
+    hotwords: list[str | None] = field(default_factory=list)
     no_speech_prob: float | None = 0.05
     avg_logprob: float | None = -0.2
 
-    def transcribe(self, pcm: bytes) -> Any:
+    def transcribe(self, pcm: bytes, *, hotwords: str | None = None) -> Any:
         from sinora_ai.engines.base import AsrOutput, AsrPiece
 
         self.calls.append(len(pcm))
+        self.hotwords.append(hotwords)
         ms = len(pcm) // 32
         if self.script is not None:
             text = self.script[len(self.calls) - 1] if len(self.calls) <= len(self.script) else ""

@@ -253,3 +253,30 @@ def test_rapat_realistis_tiga_pembicara() -> None:
     for c in res.chunks:
         assert 0 <= c.start_ms < c.end_ms <= 21_000
     assert [c.start_ms for c in res.chunks] == sorted(c.start_ms for c in res.chunks)
+
+
+def test_merge_potongan_pendek_berdiri_sendiri_bisa_ditranskripsi() -> None:
+    # B pendek (300 ms) tanpa giliran B lain: bawaan dibuang, `transcribe` jadi potongan sendiri
+    turns = [Turn(0, 3000, "A"), Turn(4100, 4400, "B"), Turn(4500, 4600, "A")]
+    base = ChunkConfig(padding_ms=0, short_segments="merge")
+    dropped = build_chunks(turns, 6000, base)
+    assert [c.speaker for c in dropped.chunks] == ["A"]
+    assert dropped.dropped_turn_indices == (1,)
+    kept = build_chunks(
+        turns,
+        6000,
+        ChunkConfig(padding_ms=0, short_segments="merge", short_standalone="transcribe"),
+    )
+    assert [(c.speaker, spans(c)) for c in kept.chunks] == [
+        ("A", [(0, 3000), (4500, 4600)]),  # A pendek tetap ditempel ke giliran A
+        ("B", [(4100, 4400)]),
+    ]
+    assert kept.dropped_turn_indices == ()
+
+
+def test_short_standalone_tidak_berlaku_untuk_drop_dan_nilai_salah_ditolak() -> None:
+    turns = [Turn(0, 3000, "A"), Turn(4100, 4400, "B")]
+    cfg = ChunkConfig(padding_ms=0, short_segments="drop", short_standalone="transcribe")
+    assert [c.speaker for c in build_chunks(turns, 6000, cfg).chunks] == ["A"]
+    with pytest.raises(ValueError, match="short_standalone"):
+        ChunkConfig(short_standalone="simpan")  # type: ignore[arg-type]

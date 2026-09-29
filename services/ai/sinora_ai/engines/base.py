@@ -44,8 +44,11 @@ class AsrOutput:
 class AsrEngine(Protocol):
     name: str
 
-    def transcribe(self, pcm: bytes) -> AsrOutput:
-        """PCM16LE mono 16 kHz → teks bercap waktu. Tanpa konteks antar-potongan."""
+    def transcribe(self, pcm: bytes, *, hotwords: str | None = None) -> AsrOutput:
+        """PCM16LE mono 16 kHz → teks bercap waktu. Tanpa konteks antar-potongan.
+
+        `hotwords`: istilah pendorong untuk job ini (menimpa bawaan mesin); mesin yang tidak
+        mendukungnya mengabaikan."""
         ...
 
 

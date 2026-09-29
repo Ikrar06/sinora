@@ -238,11 +238,16 @@ async def transcribe(ctx: RunContext) -> dict[str, Any]:
     turns = transcribe_step.turns_from_dicts(ctx.out("diarize")["turns"])
     probe_loader = ctx.engines.speech_probe
     cfg = ctx.config
+    hotwords = None
+    if cfg.asr.hotwords_from_glossary:
+        hotwords = transcribe_step.hotword_text(cfg.asr.hotwords, [g.term for g in _glossary(ctx)])
 
     def run() -> transcribe_step.TranscribeOutcome:
         probe = probe_loader() if probe_loader is not None else None
         with gpu.loaded(loader, "ASR") as asr:
-            return transcribe_step.transcribe_chunks(reader, turns, cfg.chunks, cfg.vad, asr, probe)
+            return transcribe_step.transcribe_chunks(
+                reader, turns, cfg.chunks, cfg.vad, asr, probe, hotwords
+            )
 
     try:
         outcome = await asyncio.to_thread(run)
