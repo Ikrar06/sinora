@@ -2,6 +2,10 @@
 
 Mencatat versi prompt, konfigurasi bawaan, dan model per rilis layanan AI. Perubahan kontrak dicatat terpisah di [`contracts/CHANGELOG.md`](../../contracts/CHANGELOG.md).
 
+## Belum dirilis
+
+- `segment` tanpa agenda: topik bersebelahan yang mirip (≥ `segment.merge_threshold`) atau berjudul sama digabung selama tetap ≤ `max_topic_min` (R5.5); sebelumnya diberi "(lanjutan)" atau judul kembar. "(lanjutan)" tidak lagi terpotong batas 8 kata, judul kembar yang berjauhan ikut diberi "(lanjutan)", dan butir pseudo-agenda kembar dihitung sekali. Prompt dan konfigurasi bawaan tidak berubah.
+
 ## 0.2.1 · akses publik lewat Tailscale Funnel (29 September 2026)
 
 - `deploy/`: service systemd pengguna (Redis, API, worker), skrip Funnel (`on`/`off`/`status`/`url`, port publik 8443), `install.sh` yang membuat rahasia di luar repo, dan panduan.
