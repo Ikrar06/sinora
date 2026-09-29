@@ -276,7 +276,7 @@ uv run sinora-ai stage extract --input hasil.json.work/jobs/<job_id>/stage_segme
 
 **Saran nama pembicara (R5.11).** `validate` mengisi `speakers[].suggested_name` dari perkenalan diri ("nama saya ...", "saya Kepala Bidang ...", "saya dari bidang ...") atau sapaan saat mempersilakan ("silakan Pak Kabid") untuk pembicara berikutnya. Bila `meeting.participants` diisi, hanya saran yang cocok dengan peserta yang dipakai. Tidak pernah diterapkan otomatis; tanpa sidik suara.
 
-**Konfigurasi (R6, KNF-27).** `configs/default.yaml` berisi default ADR-002: faster-whisper `large-v3-turbo` `int8_float16` tanpa konteks antar-potongan, `short_segments: drop`, Silero VAD, pyannote `community-1`, `qwen3.5:9b` dengan `think: false` dan `num_ctx` 16384. Penantang ada di `configs/candidates/`. Kunci yang salah ketik ditolak saat start.
+**Konfigurasi (R6, KNF-27).** `configs/default.yaml` berisi default ADR-002: faster-whisper `large-v3-turbo` `int8_float16` tanpa konteks antar-potongan, `short_segments: drop`, Silero VAD, pyannote `community-1`, `qwen3.5:9b` dengan `think: false` dan `num_ctx` 16384. Penantang ada di `configs/candidates/`: `asr_qwen3.yaml` (Qwen3-ASR-1.7B batch), `live_qwen3.yaml` (Qwen3-ASR-0.6B live), `llm_gemma4_12b.yaml`. Qwen3-ASR butuh paket `qwen-asr` yang dipasang terpisah di PC GPU (tidak ada di extra `gpu` karena mem-pin transformers 4.57); tanpa paket itu job gagal `STT_FAILED` dan `doctor` melaporkan `paket_qwen_asr`. Kunci yang salah ketik ditolak saat start.
 
 ## Perilaku unggahan: mock vs real
 

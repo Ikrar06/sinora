@@ -16,7 +16,13 @@ from typing import Any
 from sinora_ai import gpu
 from sinora_ai.config import MAX_DURATION_MS
 from sinora_ai.contract import schema_errors
-from sinora_ai.engines.base import STUB_ENGINES, Embedder, Engines, LlmUnavailable
+from sinora_ai.engines.base import (
+    STUB_ENGINES,
+    Embedder,
+    Engines,
+    EngineUnavailable,
+    LlmUnavailable,
+)
 from sinora_ai.engines.bow_embedder import BowEmbedder
 from sinora_ai.jobs.store import JobStore
 from sinora_ai.pipeline import clean as clean_step
@@ -238,7 +244,10 @@ async def transcribe(ctx: RunContext) -> dict[str, Any]:
         with gpu.loaded(loader, "ASR") as asr:
             return transcribe_step.transcribe_chunks(reader, turns, cfg.chunks, cfg.vad, asr, probe)
 
-    outcome = await asyncio.to_thread(run)
+    try:
+        outcome = await asyncio.to_thread(run)
+    except EngineUnavailable as exc:
+        raise StageError("STT_FAILED", f"Mesin ASR tidak dapat dimuat: {exc}") from exc
     if not outcome.segments:
         raise StageError("STT_FAILED", "Tidak ada ucapan yang berhasil ditranskripsi.")
     return {

@@ -22,6 +22,7 @@ import asyncio
 import ctypes
 import hashlib
 import importlib.metadata
+import importlib.util
 import json
 import os
 import platform
@@ -235,11 +236,20 @@ def _model_checks(settings: Settings, cfg: PipelineConfig, real: frozenset[str])
         wanted.append(
             ("model_asr_live", _whisper_repo(cfg.live.model), settings.model_dir, WHISPER_FILES)
         )
+    # Qwen3-ASR (penantang) memakai cache Hugging Face biasa (HF_HOME), bukan SINORA_MODEL_DIR.
+    if "asr" in real and cfg.asr.engine == "qwen3_asr":
+        wanted.append(("model_asr", cfg.asr.model, None, None))
+    if "asr" in real and cfg.live.engine == "qwen3_asr":
+        wanted.append(("model_asr_live", cfg.live.model, None, None))
     if "diarization" in real:
         wanted.append(("model_diarisasi", cfg.diarization.pipeline, None, None))
     if "embedding" in real:
         wanted.append(("model_embedding", cfg.embedding.model, None, None))
     checks = []
+    if "asr" in real and "qwen3_asr" in (cfg.asr.engine, cfg.live.engine):
+        found = importlib.util.find_spec("qwen_asr") is not None
+        detail = "terpasang" if found else "belum terpasang (lihat services/ai/docs/model.md)"
+        checks.append(Check("paket_qwen_asr", found, f"qwen-asr {detail}"))
     for name, repo, cache_dir, patterns in wanted:
         if Path(repo).is_dir():
             checks.append(Check(name, True, f"{repo} (direktori lokal)"))
