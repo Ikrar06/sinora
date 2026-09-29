@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 ShortSegmentPolicy = Literal["drop", "merge"]
+ShortStandalonePolicy = Literal["drop", "transcribe"]
 
 
 @dataclass(frozen=True)
@@ -75,6 +76,9 @@ class ChunkConfig:
     min_duration_ms: int = 500
     short_segments: ShortSegmentPolicy = "drop"
     short_merge_max_gap_ms: int = 5000
+    short_standalone: ShortStandalonePolicy = "drop"
+    """Kebijakan `merge`: potongan pendek tanpa giliran pembicara sama di dekatnya dibuang
+    (`drop`) atau ditranskripsi sendiri (`transcribe`, lalu disaring filter halusinasi)."""
     max_pad_overlap_ms: int = 100
 
     def __post_init__(self) -> None:
@@ -89,6 +93,8 @@ class ChunkConfig:
                 raise ValueError(f"{name} tidak boleh negatif")
         if self.short_segments not in ("drop", "merge"):
             raise ValueError(f"short_segments tidak dikenal: {self.short_segments!r}")
+        if self.short_standalone not in ("drop", "transcribe"):
+            raise ValueError(f"short_standalone tidak dikenal: {self.short_standalone!r}")
 
 
 @dataclass(frozen=True)
@@ -171,6 +177,7 @@ def _apply_short_policy(groups: list[_Group], cfg: ChunkConfig) -> list[_Group]:
     long = [g for g in groups if g.duration_ms >= cfg.min_duration_ms]
     if cfg.short_segments == "drop":
         return long
+    standalone: list[_Group] = []
     for s in (g for g in groups if g.duration_ms < cfg.min_duration_ms):
         best: tuple[int, int, _Group] | None = None
         for pos, g in enumerate(long):
@@ -184,7 +191,9 @@ def _apply_short_policy(groups: list[_Group], cfg: ChunkConfig) -> list[_Group]:
                 best = (gap, pos, g)
         if best is not None:
             best[2].extra.append(s)
-    return long
+        elif cfg.short_standalone == "transcribe":
+            standalone.append(s)
+    return long + standalone
 
 
 def _pad(

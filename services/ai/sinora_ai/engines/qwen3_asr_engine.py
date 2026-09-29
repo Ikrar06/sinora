@@ -81,7 +81,8 @@ class Qwen3AsrEngine:
             return ""
         return " ".join(str(results[0].text).split())
 
-    def transcribe(self, pcm: bytes) -> AsrOutput:
+    def transcribe(self, pcm: bytes, *, hotwords: str | None = None) -> AsrOutput:
+        del hotwords  # Qwen3-ASR tanpa hotwords; `context` sengaja tidak dipakai (ADR-002)
         text = self._text(pcm)
         if not text:
             return AsrOutput(())

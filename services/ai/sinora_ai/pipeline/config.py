@@ -38,6 +38,9 @@ class ChunksConfig(_Section):
     """Jarak maksimal menempelkan potongan pendek (kebijakan `merge`)."""
     merge_gap_s: float = Field(default=3.0, ge=0)
     """Giliran berurutan pembicara sama digabung bila jedanya <= nilai ini (uji e2e: 3 detik)."""
+    short_standalone: Literal["drop", "transcribe"] = "drop"
+    """Hanya untuk `merge`: potongan pendek tanpa tetangga pembicara sama dibuang (`drop`) atau
+    ditranskripsi sendiri lalu disaring filter halusinasi (`transcribe`, kandidat uji M4)."""
 
 
 class VadConfig(_Section):
@@ -55,6 +58,9 @@ class AsrConfig(_Section):
     condition_on_previous_text: bool
     context: Literal["none"]
     hotwords: str | None = None
+    hotwords_from_glossary: bool = False
+    """Tambahkan istilah glosarium (dasar + permintaan job) ke `hotwords` faster-whisper
+    (kandidat uji M4, ADR-002). Bukan `initial_prompt`; mesin lain mengabaikannya."""
 
 
 class CleanConfig(_Section):
