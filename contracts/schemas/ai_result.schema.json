@@ -137,6 +137,35 @@
           },
           "text_clean": {
             "type": "string"
+          },
+          "low_confidence": {
+            "type": "array",
+            "description": "Opsional (2.2). Kata yang kurang yakin menurut ASR (probabilitas kata < ambang konfigurasi), untuk disorot editor. Rentang karakter pada text_raw dalam code point Unicode, start inklusif dan end eksklusif (text_raw[start:end] adalah kata itu), urut naik dan tidak bertumpuk. Array kosong: ASR memeriksa dan tidak ada kata yang kurang yakin. Field tidak ada: mesin ASR tidak memberi probabilitas kata atau fitur dimatikan.",
+            "items": {
+              "type": "object",
+              "required": [
+                "start",
+                "end",
+                "score"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "start": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "end": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "Probabilitas kata dari ASR, 0 sampai 1."
+                }
+              }
+            }
           }
         }
       }

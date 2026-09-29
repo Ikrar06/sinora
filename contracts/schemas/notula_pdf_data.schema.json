@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://sinora.local/schemas/notula_pdf_data.schema.json",
   "title": "NotulaPdfData",
-  "description": "Representasi JSON dari DTO NotulaPdfData 2.0 (B6.5) untuk PDF mandiri yang meniru halaman notula SIGAP: kop, NOTULA RAPAT + nama acara, A. KEGIATAN RAPAT, B. PELAKSANAAN KEGIATAN (bernomor), blok tanda tangan, dan footer QR + ID dokumen. Templat dirender DomPDF, sehingga gambar dikirim sebagai data URI PNG/JPEG.",
+  "description": "Representasi JSON dari DTO NotulaPdfData 2.2 (B6.5) untuk PDF mandiri yang meniru halaman notula SIGAP: kop, NOTULA RAPAT + nama acara, A. KEGIATAN RAPAT, B. PELAKSANAAN KEGIATAN (bernomor), blok tanda tangan, dan footer QR + ID dokumen. Templat dirender DomPDF, sehingga gambar dikirim sebagai data URI PNG/JPEG.",
   "type": "object",
   "required": [
     "instansi",
@@ -74,7 +74,8 @@
         "judul": {
           "type": "string",
           "minLength": 1,
-          "description": "Nama acara / pembahasan rapat; dipakai di judul dan baris Acara/Pembahasan."
+          "description": "Nama acara / pembahasan rapat; dipakai di judul dan baris Acara/Pembahasan. Minimal satu karakter bukan spasi (2.2).",
+          "pattern": "\\S"
         },
         "hari_tanggal": {
           "type": "string",
@@ -108,10 +109,11 @@
     "jalannya_rapat": {
       "type": "array",
       "minItems": 1,
-      "description": "Isi B. PELAKSANAAN KEGIATAN, satu string per paragraf, urut kronologis. Tanpa nomor (templat yang menomori) dan label SPK_n sudah diganti nama.",
+      "description": "Isi B. PELAKSANAAN KEGIATAN, satu string per paragraf, urut kronologis. Tanpa nomor (templat yang menomori) dan label SPK_n sudah diganti nama. Setiap paragraf minimal memuat satu karakter bukan spasi (2.2).",
       "items": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "pattern": "\\S"
       }
     },
     "tindak_lanjut": {
@@ -148,18 +150,39 @@
       "type": "array",
       "minItems": 1,
       "maxItems": 2,
-      "description": "Notulis wajib; pimpinan opsional. Urutan tampil mengikuti urutan array.",
-      "contains": {
-        "type": "object",
-        "required": [
-          "peran"
-        ],
-        "properties": {
-          "peran": {
-            "const": "notulis"
-          }
+      "description": "Notulis wajib tepat satu; pimpinan opsional paling banyak satu (setiap peran unik, 2.2). Urutan tampil mengikuti urutan array.",
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "peran"
+            ],
+            "properties": {
+              "peran": {
+                "const": "notulis"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "peran"
+            ],
+            "properties": {
+              "peran": {
+                "const": "pimpinan"
+              }
+            }
+          },
+          "minContains": 0,
+          "maxContains": 1
         }
-      },
+      ],
       "items": {
         "type": "object",
         "required": [

@@ -1,0 +1,44 @@
+{
+  "instansi": {
+    "nama": "Badan Riset dan Inovasi Daerah Kota Makassar",
+    "alamat": "Jl. (isi alamat) Makassar",
+    "kop_baris": [
+      "PEMERINTAH KOTA MAKASSAR",
+      "BADAN RISET DAN INOVASI DAERAH"
+    ],
+    "logo_kiri_data_uri": null,
+    "logo_kanan_data_uri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+  },
+  "rapat": {
+    "judul": "Rapat Koordinasi Verifikasi Berkas Inovasi",
+    "hari_tanggal": "Senin, 21 September 2026",
+    "waktu": "09.00 WITA - Selesai",
+    "tempat": "Ruang Rapat Brida",
+    "pimpinan": null,
+    "peserta": null,
+    "notulis": "Nama Notulis"
+  },
+  "jalannya_rapat": [
+    "Rapat dibuka oleh Kepala Bidang yang menyampaikan dua agenda, yaitu verifikasi berkas inovasi dan pembagian tim verifikator per OPD.",
+    "Rapat ditutup oleh Kepala Bidang dengan ucapan terima kasih kepada seluruh peserta."
+  ],
+  "tanda_tangan": [
+    {
+      "peran": "pimpinan",
+      "label": "Pimpinan Rapat,",
+      "nama": "Nama Kepala Bidang",
+      "jabatan": "Kepala Bidang",
+      "nip": "19800101 200501 1 001",
+      "gambar_data_uri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+      "waktu": "21 September 2026 10.40 WITA"
+    }
+  ],
+  "tempat_tanggal_ttd": "Makassar, 21 September 2026",
+  "verifikasi": null,
+  "meta": {
+    "id_dokumen": "NTL-000002",
+    "versi": 2,
+    "dicetak_pada": "21/09/2026 11.05 WITA",
+    "halaman_total": 1
+  }
+}
