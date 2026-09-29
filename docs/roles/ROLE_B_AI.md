@@ -332,11 +332,11 @@ sinora-ai stage compose --input stage_merge.json --out stage_compose.json --conf
 ### M2 · Pekan 6 (23 s.d. 29 Okt)
 - [ ] REST asli (non-mock) di balik antrean; Hari Integrasi bersama A (T7); tunnel HTTPS dari PC GPU ke web uji. *(Sebagian: REST asli di balik antrean #27 dan tunnel HTTPS teruji dari luar #49; Hari Integrasi menunggu klien AI web, issue #41.)*
 - [x] Retry dari tahap terakhir (KF-21); kode galat B6.2. *(#27; diuji dengan mesin mati mendadak, Ollama tak terjangkau, dan API restart, #49)*
-- [ ] Terima laporan benchmark C (T9) dan finalkan ADR-002 bersama C. *(Menunggu dataset evaluasi C; angka awal ada di #40, #42, #49.)*
+- [ ] Terima laporan benchmark C (T9) dan finalkan ADR-002 bersama C. *(Menunggu dataset evaluasi C; angka awal ada di #40, #42, #49. Skrip benchmark ASR lokal dengan aturan ganti siap di #59.)*
 
 ### M2 · Pekan 7 (30 Okt s.d. 5 Nov)
 - [x] `compose` bertahap per topik untuk rapat panjang + cek fakta baru; pembukaan dan penutupan hanya bila terekam. *(#31, #40; cek konsistensi dan pemetaan istilah #42)*
-- [ ] `qwen3_asr_engine` sebagai penantang; ganti default hanya jika memenuhi aturan ADR-002. *(Belum; model Qwen3-ASR sudah di cache, mesin belum diimplementasikan.)*
+- [ ] `qwen3_asr_engine` sebagai penantang; ganti default hanya jika memenuhi aturan ADR-002. *(Kode siap, verifikasi GPU menunggu: mesin #57, benchmark #59; pemasangan `qwen-asr` dan pengukuran di PC GPU.)*
 - [ ] Perbaikan kualitas dari umpan balik integrasi pertama. *(Sebagian: perbaikan dari uji rapat mitra di #40 dan #42; umpan balik integrasi web belum ada.)*
 
 ### M3 · Pekan 8 (6 s.d. 12 Nov): MVP + gladi uji mitra
@@ -345,9 +345,9 @@ sinora-ai stage compose --input stage_merge.json --out stage_compose.json --conf
 - [x] Siapkan rekaman demo yang sudah diproses sebagai cadangan. *(lokal di PC GPU: sampel, rapat mitra, rapat DPR 60 menit; tidak di-commit)*
 
 ### M4 · Pekan 9 s.d. 11 (13 Nov s.d. 3 Des)
-- [x] Segmentasi tanpa agenda (KF-22) lengkap: pseudo-agenda dari pembukaan, TextTiling, judul topik. *(#22, #30)*
-- [ ] Server live WebSocket asli (KF-05, KNF-12): faster-whisper small + Silero VAD; uji penantang Qwen3-ASR-0.6B. *(Sebagian: server live asli #32, teruji nyata dengan jeda final ≤ 1,2 detik juga lewat tunnel #49; penantang Qwen3-ASR-0.6B belum.)*
-- [ ] Uji `hotwords` faster-whisper dan filter halusinasi untuk `short_segments: merge` bersama C. *(Sebagian: filter halusinasi #23; uji hotwords dan kalibrasi bersama C belum.)*
+- [x] Segmentasi tanpa agenda (KF-22) lengkap: pseudo-agenda dari pembukaan, TextTiling, judul topik. *(#22, #30; celah topik terpecah dan judul kembar diperbaiki di #56)*
+- [ ] Server live WebSocket asli (KF-05, KNF-12): faster-whisper small + Silero VAD; uji penantang Qwen3-ASR-0.6B. *(Sebagian: server live asli #32, teruji nyata dengan jeda final ≤ 1,2 detik juga lewat tunnel #49; penantang Qwen3-ASR-0.6B: kode siap, verifikasi GPU menunggu (#57).)*
+- [ ] Uji `hotwords` faster-whisper dan filter halusinasi untuk `short_segments: merge` bersama C. *(Kode siap, verifikasi GPU menunggu: filter halusinasi #23, opsi `hotwords_from_glossary` dan `short_standalone` #58, benchmark #59; pengukuran dan kalibrasi bersama C belum.)*
 - [x] Saran nama pembicara (R5.11). *(#32)*
 - [x] Optimasi menuju KNF-13 (≤ 20 menit untuk 60 menit rekaman). *(19,1 menit untuk 59,7 menit, #40, #49)*
 
@@ -356,8 +356,8 @@ sinora-ai stage compose --input stage_merge.json --out stage_compose.json --conf
 - [ ] Bekukan prompt dan konfigurasi versi rilis; catat di `contracts/CHANGELOG.md` dan ADR. *(Sebagian: kandidat beku 0.2.0 dicatat di `services/ai/CHANGELOG.md` (#49); pencatatan di `contracts/CHANGELOG.md` dan ADR menunggu evaluasi C.)*
 
 ### M6 · Pekan 14 (18 s.d. 24 Des)
-- [ ] Dokumentasi teknis layanan AI (arsitektur, konfigurasi, cara ganti model, setup WSL2, tunnel) untuk `docs/` lewat PR ke C. *(Sebagian: runbook di `services/ai/README.md` (#49); versi `docs/` belum.)*
-- [ ] Siapkan demo Expo **dengan internet dimatikan** (web dan AI lokal). *(Sebagian: langkah mode tanpa internet di runbook #49; belum diuji bersama web.)*
+- [x] Dokumentasi teknis layanan AI (arsitektur, konfigurasi, cara ganti model, setup WSL2, tunnel) untuk `docs/` lewat PR ke C. *(#60, di `services/ai/docs/`; runbook #49. Salinan ke `docs/` bila C menghendaki.)*
+- [ ] Siapkan demo Expo **dengan internet dimatikan** (web dan AI lokal). *(Langkah siap di `services/ai/docs/demo.md` (#60, runbook #49); uji di PC GPU bersama web menunggu.)*
 
 ## R9. Pengujian
 
