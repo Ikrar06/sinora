@@ -135,6 +135,51 @@ class AiServiceClientTest extends TestCase
         $this->assertSame($raw, AiServiceClient::fromConfig()->jobResultJson('job_1'));
     }
 
+    public function test_a_non_object_json_body_is_a_retryable_invalid_response(): void
+    {
+        $this->fakeAi(['ai.test/v1/jobs/job_1' => Http::response('<html>proksi</html>', 200)]);
+
+        try {
+            AiServiceClient::fromConfig()->jobStatus('job_1');
+            $this->fail('AiServiceError seharusnya dilempar.');
+        } catch (AiServiceError $e) {
+            $this->assertSame('invalid_response', $e->errorCode);
+            $this->assertFalse($e->isPermanent());
+        }
+    }
+
+    public function test_an_empty_body_is_an_invalid_response(): void
+    {
+        $this->fakeAi(['ai.test/v1/uploads/upl_1' => Http::response('', 200)]);
+
+        try {
+            AiServiceClient::fromConfig()->uploadStatus('upl_1');
+            $this->fail('AiServiceError seharusnya dilempar.');
+        } catch (AiServiceError $e) {
+            $this->assertSame('invalid_response', $e->errorCode);
+        }
+    }
+
+    public function test_an_html_result_is_an_invalid_response(): void
+    {
+        $this->fakeAi(['ai.test/v1/jobs/job_1/result' => Http::response('<html>proksi</html>', 200)]);
+
+        try {
+            AiServiceClient::fromConfig()->jobResultJson('job_1');
+            $this->fail('AiServiceError seharusnya dilempar.');
+        } catch (AiServiceError $e) {
+            $this->assertSame('invalid_response', $e->errorCode);
+        }
+    }
+
+    public function test_a_result_with_a_bom_is_returned_untouched(): void
+    {
+        $raw = "\xEF\xBB\xBF".'{"job_id":"job_1"}';
+        $this->fakeAi(['ai.test/v1/jobs/job_1/result' => Http::response($raw, 200)]);
+
+        $this->assertSame($raw, AiServiceClient::fromConfig()->jobResultJson('job_1'));
+    }
+
     public function test_ids_in_paths_are_url_encoded(): void
     {
         $this->fakeAi(['ai.test/*' => Http::response(['ok' => true])]);

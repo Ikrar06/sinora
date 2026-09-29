@@ -37,6 +37,10 @@ class ImportAiResultFile extends Command
         }
 
         if ($this->option('ganti-meeting-id')) {
+            if (str_starts_with($json, "\xEF\xBB\xBF")) {
+                $json = substr($json, 3);
+            }
+
             try {
                 $object = json_decode($json, flags: JSON_THROW_ON_ERROR);
             } catch (JsonException $e) {

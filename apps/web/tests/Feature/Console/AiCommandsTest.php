@@ -24,7 +24,7 @@ class AiCommandsTest extends TestCase
         parent::setUp();
 
         $this->configureAi();
-        Sleep::fake();
+        Sleep::fake(syncWithCarbon: true);
     }
 
     public function test_process_and_wait_imports_the_result_and_prints_the_editor_url(): void
@@ -107,5 +107,115 @@ class AiCommandsTest extends TestCase
 
         $this->assertCount(1, $events);
         $this->assertSame('* * * * *', $events->first()->expression);
+        $this->assertTrue($events->first()->withoutOverlapping);
+        $this->assertSame(10, $events->first()->expiresAt);
+    }
+
+    public function test_wait_stops_at_the_time_limit_and_leaves_the_rest_to_polling(): void
+    {
+        $meeting = Meeting::factory()->status(MeetingStatus::Scheduled)->create();
+        $this->fakeAi([
+            'ai.test/v1/uploads/upl_a' => Http::response($this->uploadReady('upl_a', $meeting)),
+            'ai.test/v1/jobs' => Http::response(['job_id' => 'job_9', 'status' => 'queued'], 202),
+            'ai.test/v1/jobs/job_9' => Http::response($this->jobStatus($meeting, 'job_9', ['status' => 'running', 'seq' => 1])),
+        ]);
+
+        $this->artisan('sinora:ai-proses', ['rapat' => $meeting->id, 'upload_ids' => ['upl_a'], '--tunggu' => true, '--interval' => 5, '--batas' => 12])
+            ->expectsOutputToContain('Belum selesai; polling terjadwal')
+            ->assertSuccessful();
+    }
+
+    public function test_wait_fails_with_the_error_code_of_a_failed_job(): void
+    {
+        $meeting = Meeting::factory()->status(MeetingStatus::Scheduled)->create();
+        $this->fakeAi([
+            'ai.test/v1/uploads/upl_a' => Http::response($this->uploadReady('upl_a', $meeting)),
+            'ai.test/v1/jobs' => Http::response(['job_id' => 'job_9', 'status' => 'queued'], 202),
+            'ai.test/v1/jobs/job_9' => Http::response($this->jobStatus($meeting, 'job_9', [
+                'status' => 'failed',
+                'error' => ['code' => 'ASR_FAILED', 'message' => 'Transkripsi gagal', 'stage' => 'transcribe'],
+                'seq' => 2,
+            ])),
+        ]);
+
+        $this->artisan('sinora:ai-proses', ['rapat' => $meeting->id, 'upload_ids' => ['upl_a'], '--tunggu' => true, '--interval' => 1])
+            ->expectsOutputToContain('ASR_FAILED')
+            ->assertFailed();
+    }
+
+    public function test_sync_without_jobs_succeeds_even_when_the_configuration_is_empty(): void
+    {
+        config(['sinora.ai_service_url' => null, 'sinora.ai_api_key' => null]);
+
+        $this->artisan('sinora:ai-sinkron')
+            ->expectsOutputToContain('0 pekerjaan diperiksa')
+            ->assertSuccessful();
+    }
+
+    public function test_sync_with_jobs_and_an_empty_configuration_reports_it(): void
+    {
+        $meeting = Meeting::factory()->status(MeetingStatus::Processing)->create();
+        AiJob::factory()->for($meeting)->create(['external_job_id' => 'job_a', 'status' => AiJobStatus::Running]);
+        config(['sinora.ai_service_url' => null, 'sinora.ai_api_key' => null]);
+
+        $this->artisan('sinora:ai-sinkron')
+            ->expectsOutputToContain('belum diisi')
+            ->assertFailed();
+    }
+
+    public function test_sync_continues_after_an_unexpected_error_in_one_job(): void
+    {
+        $meeting = Meeting::factory()->status(MeetingStatus::Processing)->create();
+        AiJob::factory()->for($meeting)->create(['external_job_id' => 'job_a', 'status' => AiJobStatus::Running]);
+        AiJob::factory()->for($meeting)->create(['external_job_id' => 'job_b', 'status' => AiJobStatus::Running]);
+        $this->fakeAi([
+            'ai.test/v1/jobs/job_a' => Http::response($this->jobStatus($meeting, 'job_a', ['status' => 'running', 'started_at' => 'bukan-tanggal', 'seq' => 1])),
+            'ai.test/v1/jobs/job_b' => Http::response($this->jobStatus($meeting, 'job_b', ['status' => 'running', 'seq' => 4])),
+        ]);
+
+        $this->artisan('sinora:ai-sinkron')
+            ->expectsOutputToContain('1 berubah')
+            ->assertSuccessful();
+
+        $this->assertSame(4, AiJob::query()->where('external_job_id', 'job_b')->sole()->last_seq);
+    }
+
+    public function test_process_hints_at_the_cancel_option_when_a_pending_job_blocks_it(): void
+    {
+        $meeting = Meeting::factory()->create();
+        AiJob::factory()->for($meeting)->create(['status' => AiJobStatus::Pending, 'external_job_id' => null]);
+        $this->fakeAi([]);
+
+        $this->artisan('sinora:ai-proses', ['rapat' => $meeting->id, 'upload_ids' => ['upl_a']])
+            ->expectsOutputToContain('--batalkan-pending')
+            ->assertFailed();
+    }
+
+    public function test_process_can_cancel_a_stale_pending_job_and_start_again(): void
+    {
+        $meeting = Meeting::factory()->status(MeetingStatus::Scheduled)->create();
+        $old = AiJob::factory()->for($meeting)->create(['status' => AiJobStatus::Pending, 'external_job_id' => null, 'created_at' => now()->subMinutes(11)]);
+        $this->fakeAi([
+            'ai.test/v1/uploads/upl_a' => Http::response($this->uploadReady('upl_a', $meeting)),
+            'ai.test/v1/jobs' => Http::response(['job_id' => 'job_9', 'status' => 'queued'], 202),
+        ]);
+
+        $this->artisan('sinora:ai-proses', ['rapat' => $meeting->id, 'upload_ids' => ['upl_a'], '--batalkan-pending' => true])
+            ->expectsOutputToContain('1 pekerjaan AI macet dibatalkan.')
+            ->assertSuccessful();
+
+        $this->assertSame('SUBMIT_ABANDONED', $old->refresh()->error_code);
+        $this->assertSame(AiJobStatus::Failed, $old->status);
+        $this->assertSame(AiJobStatus::Queued, $meeting->aiJobs()->where('external_job_id', 'job_9')->sole()->status);
+    }
+
+    public function test_process_with_an_empty_configuration_reports_it(): void
+    {
+        $meeting = Meeting::factory()->create();
+        config(['sinora.ai_service_url' => null, 'sinora.ai_api_key' => null]);
+
+        $this->artisan('sinora:ai-proses', ['rapat' => $meeting->id, 'upload_ids' => ['upl_a']])
+            ->expectsOutputToContain('belum diisi')
+            ->assertFailed();
     }
 }

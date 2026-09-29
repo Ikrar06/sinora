@@ -72,7 +72,7 @@ final class ServerUploader
             $parts = 0;
             while (($chunk = $this->readChunk($handle, $partSize)) !== '') {
                 $parts++;
-                $this->client->putPart($this->token($meeting), $uploadId, $parts, $chunk);
+                $this->putPartWithRetry($meeting, $uploadId, $parts, $chunk);
             }
         } finally {
             fclose($handle);
@@ -84,6 +84,25 @@ final class ServerUploader
     }
 
     /**
+     * PUT bagian idempoten sampai `complete`, jadi galat sementara diulang satu kali.
+     *
+     * @throws AiServiceError
+     */
+    private function putPartWithRetry(Meeting $meeting, string $uploadId, int $partNo, string $bytes): void
+    {
+        try {
+            $this->client->putPart($this->token($meeting), $uploadId, $partNo, $bytes);
+        } catch (AiServiceError $e) {
+            if ($e->isPermanent()) {
+                throw $e;
+            }
+
+            Sleep::for(2)->seconds();
+            $this->client->putPart($this->token($meeting), $uploadId, $partNo, $bytes);
+        }
+    }
+
+    /**
      * @param  array<string, mixed>  $status
      *
      * @throws CannotStartAiJob
@@ -91,10 +110,10 @@ final class ServerUploader
      */
     private function waitUntilReady(string $uploadId, array $status): string
     {
-        $deadline = time() + self::READY_TIMEOUT_SECONDS;
+        $deadline = now()->addSeconds(self::READY_TIMEOUT_SECONDS);
 
         while (($status['status'] ?? null) !== 'ready') {
-            if (($status['status'] ?? null) === 'failed' || time() >= $deadline) {
+            if (in_array($status['status'] ?? null, ['failed', 'deleted'], true) || now()->greaterThanOrEqualTo($deadline)) {
                 throw new CannotStartAiJob("Unggahan {$uploadId} tidak menjadi siap (status ".(is_string($status['status'] ?? null) ? $status['status'] : 'tidak diketahui').').');
             }
 

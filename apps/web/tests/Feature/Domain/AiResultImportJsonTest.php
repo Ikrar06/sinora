@@ -32,6 +32,15 @@ class AiResultImportJsonTest extends TestCase
         $this->assertSame(MeetingStatus::DraftReady, $meeting->refresh()->status);
     }
 
+    public function test_a_utf8_bom_at_the_start_is_ignored(): void
+    {
+        $meeting = Meeting::factory()->status(MeetingStatus::Processing)->create();
+
+        $minute = (new AiResultImporter)->importJson($meeting, "\xEF\xBB\xBF".$this->hasilJson($meeting));
+
+        $this->assertSame(2, $minute->version);
+    }
+
     public function test_empty_timings_object_is_accepted(): void
     {
         $meeting = Meeting::factory()->status(MeetingStatus::Processing)->create();

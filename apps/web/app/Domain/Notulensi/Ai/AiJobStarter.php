@@ -21,7 +21,31 @@ use stdClass;
  */
 final class AiJobStarter
 {
-    public function __construct(private readonly AiServiceClient $client) {}
+    public function __construct(
+        private readonly AiServiceClient $client,
+        private readonly AiJobFailures $failures = new AiJobFailures,
+    ) {}
+
+    /**
+     * Menggagalkan pekerjaan `pending` rapat ini yang tidak pernah terkirim ke
+     * layanan AI (mis. antrean mati), agar rapat bisa diproses lagi.
+     *
+     * @return int jumlah pekerjaan yang dibatalkan
+     */
+    public function cancelStalePending(Meeting $meeting, int $olderThanMinutes = 10): int
+    {
+        $stale = $meeting->aiJobs()
+            ->where('status', AiJobStatus::Pending)
+            ->whereNull('external_job_id')
+            ->where('created_at', '<=', now()->subMinutes($olderThanMinutes))
+            ->get();
+
+        foreach ($stale as $job) {
+            $this->failures->markFailed($job, 'SUBMIT_ABANDONED', 'Pekerjaan AI tidak pernah terkirim ke layanan AI; dibatalkan operator.');
+        }
+
+        return $stale->count();
+    }
 
     /**
      * @param  list<string>  $uploadIds  urut sesuai urutan rekaman
@@ -140,6 +164,9 @@ final class AiJobStarter
     }
 
     /**
+     * Status dari POST /v1/jobs hanya dipakai untuk queued/running; replay
+     * idempoten bisa membawa status akhir, yang diterapkan polling lewat `seq`.
+     *
      * @throws AiServiceError
      */
     public function submit(AiJob $job): AiJob
@@ -152,7 +179,7 @@ final class AiJobStarter
 
         $job->update([
             'external_job_id' => $created['job_id'],
-            'status' => AiJobStatus::tryFrom($created['status']) ?? AiJobStatus::Queued,
+            'status' => $created['status'] === 'running' ? AiJobStatus::Running : AiJobStatus::Queued,
         ]);
 
         $meeting = $job->meeting;

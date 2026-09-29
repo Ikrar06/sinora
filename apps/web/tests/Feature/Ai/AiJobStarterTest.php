@@ -3,6 +3,7 @@
 namespace Tests\Feature\Ai;
 
 use App\Domain\Notulensi\Ai\AiJobStarter;
+use App\Domain\Notulensi\Ai\AiJobSync;
 use App\Domain\Notulensi\Exceptions\CannotStartAiJob;
 use App\Enums\AiJobStatus;
 use App\Enums\MeetingStatus;
@@ -137,6 +138,79 @@ class AiJobStarterTest extends TestCase
 
             return true;
         });
+    }
+
+    public function test_an_idempotent_replay_with_a_final_status_is_stored_as_queued_and_left_to_polling(): void
+    {
+        $meeting = Meeting::factory()->status(MeetingStatus::Scheduled)->create();
+        $this->fakeAi([
+            'ai.test/v1/uploads/*' => Http::response($this->uploadReady('upl_a', $meeting)),
+            'ai.test/v1/jobs' => Http::response(['job_id' => 'job_9', 'status' => 'failed'], 200),
+        ]);
+        $starter = app(AiJobStarter::class);
+        $job = $starter->prepare($meeting, ['upl_a']);
+
+        $starter->submit($job);
+
+        $job->refresh();
+        $this->assertSame(AiJobStatus::Queued, $job->status);
+        $this->assertNull($job->last_seq);
+
+        $applied = app(AiJobSync::class)->apply($job, $this->jobStatus($meeting, 'job_9', [
+            'status' => 'failed',
+            'error' => ['code' => 'ASR_FAILED', 'message' => 'x', 'stage' => 'transcribe'],
+            'seq' => 3,
+        ]));
+
+        $this->assertTrue($applied);
+        $job->refresh();
+        $this->assertSame(AiJobStatus::Failed, $job->status);
+        $this->assertSame('ASR_FAILED', $job->error_code);
+    }
+
+    public function test_a_running_response_is_stored_as_running(): void
+    {
+        $meeting = Meeting::factory()->status(MeetingStatus::Scheduled)->create();
+        $this->fakeAi([
+            'ai.test/v1/uploads/*' => Http::response($this->uploadReady('upl_a', $meeting)),
+            'ai.test/v1/jobs' => Http::response(['job_id' => 'job_9', 'status' => 'running'], 200),
+        ]);
+        $starter = app(AiJobStarter::class);
+        $job = $starter->prepare($meeting, ['upl_a']);
+
+        $starter->submit($job);
+
+        $this->assertSame(AiJobStatus::Running, $job->refresh()->status);
+    }
+
+    public function test_cancel_stale_pending_only_fails_old_unsent_jobs(): void
+    {
+        $meeting = Meeting::factory()->status(MeetingStatus::Processing)->create();
+        $old = AiJob::factory()->for($meeting)->create(['status' => AiJobStatus::Pending, 'external_job_id' => null, 'created_at' => now()->subMinutes(11)]);
+        $fresh = AiJob::factory()->for($meeting)->create(['status' => AiJobStatus::Pending, 'external_job_id' => null, 'created_at' => now()->subMinutes(2)]);
+        $sent = AiJob::factory()->for($meeting)->create(['status' => AiJobStatus::Pending, 'external_job_id' => 'job_1', 'created_at' => now()->subMinutes(30)]);
+
+        $count = app(AiJobStarter::class)->cancelStalePending($meeting);
+
+        $this->assertSame(1, $count);
+        $this->assertSame(AiJobStatus::Failed, $old->refresh()->status);
+        $this->assertSame('SUBMIT_ABANDONED', $old->error_code);
+        $this->assertSame(AiJobStatus::Pending, $fresh->refresh()->status);
+        $this->assertSame(AiJobStatus::Pending, $sent->refresh()->status);
+        $this->assertSame(MeetingStatus::Failed, $meeting->refresh()->status);
+    }
+
+    public function test_payload_with_participants_and_agenda_passes_the_request_schema(): void
+    {
+        $meeting = Meeting::factory()->create(['participants' => ['Kepala Bidang', 'Sekretaris'], 'agenda' => 'Pembahasan anggaran']);
+        $job = AiJob::factory()->for($meeting)->create(['status' => AiJobStatus::Pending, 'external_job_id' => null]);
+        $recording = Recording::factory()->for($meeting)->create(['ai_upload_id' => 'upl_a']);
+        $job->recordings()->attach($recording->id, ['position' => 1]);
+
+        $payload = app(AiJobStarter::class)->payload($job);
+
+        $this->assertSame([], ContractSchema::errors('ai_job_request.schema.json', json_decode(json_encode($payload, JSON_THROW_ON_ERROR))));
+        $this->assertSame(['Kepala Bidang', 'Sekretaris'], $payload['meeting']['participants']);
     }
 
     public function test_submit_stores_the_external_id_marks_the_meeting_processing_and_is_idempotent(): void

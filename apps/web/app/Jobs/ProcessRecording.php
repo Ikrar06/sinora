@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Domain\Notulensi\Ai\AiJobFailures;
 use App\Domain\Notulensi\Ai\AiJobStarter;
 use App\Domain\Notulensi\Ai\AiJobSync;
 use App\Domain\Notulensi\Ai\AiServiceError;
@@ -64,6 +65,6 @@ class ProcessRecording implements ShouldQueue
             ? $e->getMessage()
             : 'Pekerjaan AI gagal dikirim karena galat internal.';
 
-        app(AiJobSync::class)->markFailed($job, $code, $message);
+        (new AiJobFailures)->markFailed($job, $code, $message);
     }
 }

@@ -17,7 +17,7 @@ class UploadMeetingAudio extends Command
 
     protected $description = 'Unggah berkas audio dari server ke layanan AI (uji integrasi), lalu opsional proses menjadi draf notula';
 
-    public function handle(ServerUploader $uploader): int
+    public function handle(): int
     {
         $meeting = Meeting::query()->find($this->argument('rapat'));
         if (! $meeting instanceof Meeting) {
@@ -27,6 +27,14 @@ class UploadMeetingAudio extends Command
         }
 
         $this->warn('Pastikan rekaman bukan data rapat asli Brida bila AI diakses lewat Funnel publik.');
+
+        try {
+            $uploader = app(ServerUploader::class);
+        } catch (AiServiceError $e) {
+            $this->error($e->getMessage());
+
+            return self::FAILURE;
+        }
 
         $path = (string) $this->argument('berkas');
 

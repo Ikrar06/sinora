@@ -9,10 +9,13 @@ use Illuminate\Support\Facades\Http;
 
 /**
  * Klien REST server → layanan AI (kontrak 2.1): Bearer `AI_API_KEY`.
- * Token JWT untuk peramban bukan urusan kelas ini.
+ * Token JWT untuk peramban bukan urusan kelas ini. Respons yang bukan objek
+ * JSON (mis. halaman HTML dari proksi) menjadi `invalid_response` yang dicoba ulang.
  */
 final class AiServiceClient
 {
+    private const PART_TIMEOUT_SECONDS = 120;
+
     public function __construct(
         private readonly string $baseUrl,
         private readonly string $apiKey,
@@ -41,7 +44,7 @@ final class AiServiceClient
      */
     public function uploadStatus(string $uploadId): array
     {
-        return $this->send(fn (PendingRequest $r): Response => $r->get('/v1/uploads/'.rawurlencode($uploadId)))->json();
+        return $this->object($this->send(fn (PendingRequest $r): Response => $r->get('/v1/uploads/'.rawurlencode($uploadId))));
     }
 
     /**
@@ -56,8 +59,8 @@ final class AiServiceClient
             ->withHeaders(['Idempotency-Key' => $idempotencyKey])
             ->post('/v1/jobs', $payload));
 
-        $created = $response->json();
-        if (! is_array($created) || ! is_string($created['job_id'] ?? null) || $created['job_id'] === '') {
+        $created = $this->object($response);
+        if (! is_string($created['job_id'] ?? null) || $created['job_id'] === '') {
             throw new AiServiceError($response->status(), 'invalid_response', 'Layanan AI tidak mengembalikan job_id.');
         }
 
@@ -71,7 +74,7 @@ final class AiServiceClient
      */
     public function jobStatus(string $jobId): array
     {
-        return $this->send(fn (PendingRequest $r): Response => $r->get('/v1/jobs/'.rawurlencode($jobId)))->json();
+        return $this->object($this->send(fn (PendingRequest $r): Response => $r->get('/v1/jobs/'.rawurlencode($jobId))));
     }
 
     /**
@@ -81,7 +84,14 @@ final class AiServiceClient
      */
     public function jobResultJson(string $jobId): string
     {
-        return $this->send(fn (PendingRequest $r): Response => $r->get('/v1/jobs/'.rawurlencode($jobId).'/result'))->body();
+        $response = $this->send(fn (PendingRequest $r): Response => $r->get('/v1/jobs/'.rawurlencode($jobId).'/result'));
+        $body = $response->body();
+
+        if (! str_starts_with(ltrim($body, "\xEF\xBB\xBF \t\r\n"), '{')) {
+            throw $this->invalidResponse($response);
+        }
+
+        return $body;
     }
 
     /**
@@ -94,7 +104,7 @@ final class AiServiceClient
      */
     public function createUpload(string $jwt, array $body): array
     {
-        return $this->send(fn (PendingRequest $r): Response => $r->post('/v1/uploads', $body), $jwt)->json();
+        return $this->object($this->send(fn (PendingRequest $r): Response => $r->post('/v1/uploads', $body), $jwt));
     }
 
     /**
@@ -106,12 +116,13 @@ final class AiServiceClient
      */
     public function putPart(string $jwt, string $uploadId, int $partNo, string $bytes): array
     {
-        return $this->send(
+        return $this->object($this->send(
             fn (PendingRequest $r): Response => $r
+                ->timeout(self::PART_TIMEOUT_SECONDS)
                 ->withBody($bytes, 'application/octet-stream')
                 ->put('/v1/uploads/'.rawurlencode($uploadId).'/parts/'.$partNo),
             $jwt,
-        )->json();
+        ));
     }
 
     /**
@@ -121,10 +132,30 @@ final class AiServiceClient
      */
     public function completeUpload(string $jwt, string $uploadId, int $totalParts): array
     {
-        return $this->send(
+        return $this->object($this->send(
             fn (PendingRequest $r): Response => $r->post('/v1/uploads/'.rawurlencode($uploadId).'/complete', ['total_parts' => $totalParts]),
             $jwt,
-        )->json();
+        ));
+    }
+
+    /**
+     * @return array<string, mixed>
+     *
+     * @throws AiServiceError bila respons bukan objek JSON
+     */
+    private function object(Response $response): array
+    {
+        $json = $response->json();
+        if (! is_array($json) || array_is_list($json)) {
+            throw $this->invalidResponse($response);
+        }
+
+        return $json;
+    }
+
+    private function invalidResponse(Response $response): AiServiceError
+    {
+        return new AiServiceError($response->status(), 'invalid_response', 'Layanan AI mengirim respons yang bukan objek JSON.');
     }
 
     /**

@@ -97,6 +97,19 @@ class ProcessRecordingTest extends TestCase
         $this->assertSame('INTERNAL', $job->refresh()->error_code);
     }
 
+    public function test_failed_works_when_the_ai_configuration_is_empty(): void
+    {
+        [$meeting, $job] = $this->pending();
+        config(['sinora.ai_api_key' => null]);
+
+        (new ProcessRecording($job->id))->failed(new AiServiceError(0, 'not_configured', 'AI_SERVICE_URL atau AI_API_KEY belum diisi.'));
+
+        $job->refresh();
+        $this->assertSame(AiJobStatus::Failed, $job->status);
+        $this->assertSame('not_configured', $job->error_code);
+        $this->assertSame(MeetingStatus::Failed, $meeting->refresh()->status);
+    }
+
     /**
      * @return array{Meeting, AiJob}
      */

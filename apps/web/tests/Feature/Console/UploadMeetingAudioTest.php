@@ -77,6 +77,17 @@ class UploadMeetingAudioTest extends TestCase
             ->assertFailed();
     }
 
+    public function test_it_fails_with_a_message_when_the_jwt_secret_is_missing(): void
+    {
+        $meeting = Meeting::factory()->create();
+        config(['sinora.ai_jwt_secret' => null]);
+        $this->fakeAi([]);
+
+        $this->artisan('sinora:ai-unggah', ['rapat' => $meeting->id, 'berkas' => $this->dir.'/rapat.wav'])
+            ->expectsOutputToContain('AI_JWT_SECRET belum diisi')
+            ->assertFailed();
+    }
+
     /**
      * @param  array<string, mixed>  $extra
      */
