@@ -276,6 +276,8 @@ uv run sinora-ai stage extract --input hasil.json.work/jobs/<job_id>/stage_segme
 
 **Saran nama pembicara (R5.11).** `validate` mengisi `speakers[].suggested_name` dari perkenalan diri ("nama saya ...", "saya Kepala Bidang ...", "saya dari bidang ...") atau sapaan saat mempersilakan ("silakan Pak Kabid") untuk pembicara berikutnya. Bila `meeting.participants` diisi, hanya saran yang cocok dengan peserta yang dipakai. Tidak pernah diterapkan otomatis; tanpa sidik suara.
 
+**Benchmark ASR lokal (ADR-002).** `scripts/bench/asr_bench.py run AUDIO... --out DIR` lalu `report --out DIR` membandingkan faster-whisper turbo, Qwen3-ASR, hotwords, dan `short_segments` drop/merge (WER/CER, waktu, RTF, VRAM), lalu menerapkan aturan ganti ADR-002. `DIR` harus di luar repo. Lihat [`scripts/bench/README.md`](scripts/bench/README.md).
+
 **Konfigurasi (R6, KNF-27).** `configs/default.yaml` berisi default ADR-002: faster-whisper `large-v3-turbo` `int8_float16` tanpa konteks antar-potongan, `short_segments: drop`, Silero VAD, pyannote `community-1`, `qwen3.5:9b` dengan `think: false` dan `num_ctx` 16384. Penantang ada di `configs/candidates/`: `asr_qwen3.yaml` (Qwen3-ASR-1.7B batch), `live_qwen3.yaml` (Qwen3-ASR-0.6B live), `llm_gemma4_12b.yaml`, serta kandidat uji M4 `asr_hotwords_glosarium.yaml` (glosarium sebagai `hotwords` faster-whisper) dan `chunks_merge.yaml` (`short_segments: merge` dengan potongan pendek berdiri sendiri yang disaring filter halusinasi). Qwen3-ASR butuh paket `qwen-asr` yang dipasang terpisah di PC GPU (tidak ada di extra `gpu` karena mem-pin transformers 4.57); tanpa paket itu job gagal `STT_FAILED` dan `doctor` melaporkan `paket_qwen_asr`. Kunci yang salah ketik ditolak saat start.
 
 ## Perilaku unggahan: mock vs real
