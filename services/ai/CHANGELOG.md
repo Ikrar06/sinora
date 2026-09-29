@@ -4,6 +4,7 @@ Mencatat versi prompt, konfigurasi bawaan, dan model per rilis layanan AI. Perub
 
 ## Belum dirilis
 
+- `segment` tanpa agenda: topik bersebelahan yang mirip (≥ `segment.merge_threshold`) atau berjudul sama digabung selama tetap ≤ `max_topic_min` (R5.5); sebelumnya diberi "(lanjutan)" atau judul kembar. "(lanjutan)" tidak lagi terpotong batas 8 kata, judul kembar yang berjauhan ikut diberi "(lanjutan)", dan butir pseudo-agenda kembar dihitung sekali. Prompt dan konfigurasi bawaan tidak berubah.
 - Mesin penantang `qwen3_asr` (ADR-002, R5.3, R5.10): `Qwen3AsrEngine` untuk batch (`configs/candidates/asr_qwen3.yaml`, `Qwen/Qwen3-ASR-1.7B` bf16) dan `Qwen3AsrStreaming` untuk live (`configs/candidates/live_qwen3.yaml`, `Qwen/Qwen3-ASR-0.6B`). Bahasa dipaksa Indonesia, tanpa konteks antar-potongan, satu potongan teks per potongan audio (tanpa cap waktu kata). Paket `qwen-asr` 0.0.6 mem-pin `transformers==4.57.6`, sedangkan extra `gpu` memakai 5.x, jadi paket itu tidak dimasukkan ke `pyproject.toml`; pemasangan dan kecocokannya diuji di PC GPU (`docs/model.md`). `doctor` memeriksa paket dan cache model Qwen bila dipilih. Default tetap faster-whisper.
 
 ## 0.2.1 · akses publik lewat Tailscale Funnel (29 September 2026)
