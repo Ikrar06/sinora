@@ -47,7 +47,8 @@
       "end_ms": 12000,
       "speaker": "SPK_1",
       "text_raw": "Baik, ee, assalamualaikum. Kita mulai saja rapatnya.",
-      "text_clean": "Baik, assalamualaikum. Kita mulai saja rapatnya."
+      "text_clean": "Baik, assalamualaikum. Kita mulai saja rapatnya.",
+      "low_confidence": []
     },
     {
       "id": 2,
@@ -79,7 +80,14 @@
       "end_ms": 90000,
       "speaker": "SPK_2",
       "text_raw": "Iye, Pak. Sistem di Kemendagri juga kadang ditutup, jadi kita harus cepat input.",
-      "text_clean": "Iya, Pak. Sistem di Kemendagri juga kadang ditutup, jadi kita harus cepat input."
+      "text_clean": "Iya, Pak. Sistem di Kemendagri juga kadang ditutup, jadi kita harus cepat input.",
+      "low_confidence": [
+        {
+          "start": 20,
+          "end": 30,
+          "score": 0.41
+        }
+      ]
     },
     {
       "id": 6,
@@ -143,7 +151,19 @@
       "end_ms": 718000,
       "speaker": "SPK_1",
       "text_raw": "Jadi berkas yang masuk sudah seratus tujuh puluh empat, ee, harus kita verifikasi semua.",
-      "text_clean": "Jadi berkas yang masuk sudah seratus tujuh puluh empat, harus kita verifikasi semua."
+      "text_clean": "Jadi berkas yang masuk sudah seratus tujuh puluh empat, harus kita verifikasi semua.",
+      "low_confidence": [
+        {
+          "start": 37,
+          "end": 42,
+          "score": 0.38
+        },
+        {
+          "start": 49,
+          "end": 54,
+          "score": 0.47
+        }
+      ]
     },
     {
       "id": 14,
@@ -215,7 +235,14 @@
       "end_ms": 855000,
       "speaker": "SPK_1",
       "text_raw": "Tim verifikator bagi berkasnya per OPD, tanggal dua lima sudah terbagi.",
-      "text_clean": "Tim verifikator bagi berkasnya per OPD, tanggal dua lima sudah terbagi."
+      "text_clean": "Tim verifikator bagi berkasnya per OPD, tanggal dua lima sudah terbagi.",
+      "low_confidence": [
+        {
+          "start": 52,
+          "end": 56,
+          "score": 0.29
+        }
+      ]
     },
     {
       "id": 23,
