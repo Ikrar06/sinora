@@ -8,4 +8,4 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Schedule::command('sinora:ai-sinkron')->everyMinute()->withoutOverlapping();
+Schedule::command('sinora:ai-sinkron')->everyMinute()->withoutOverlapping(10);

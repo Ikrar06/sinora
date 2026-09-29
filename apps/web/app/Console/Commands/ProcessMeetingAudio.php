@@ -23,17 +23,34 @@ class ProcessMeetingAudio extends Command
         {--berkas= : Nama berkas untuk rekaman baru}
         {--tunggu : Pantau sampai selesai lalu impor}
         {--interval=5 : Detik antar-pemeriksaan}
-        {--batas=1800 : Batas tunggu dalam detik}';
+        {--batas=1800 : Batas tunggu dalam detik}
+        {--batalkan-pending : Batalkan pekerjaan AI yang macet sebelum terkirim (lebih dari 10 menit)}';
 
     protected $description = 'Kirim unggahan yang sudah siap di layanan AI untuk diproses menjadi draf notula';
 
-    public function handle(AiJobStarter $starter, AiJobSync $sync): int
+    public function handle(): int
     {
         $meeting = Meeting::query()->find($this->argument('rapat'));
         if (! $meeting instanceof Meeting) {
             $this->error("Rapat {$this->argument('rapat')} tidak ditemukan.");
 
             return self::FAILURE;
+        }
+
+        try {
+            $starter = app(AiJobStarter::class);
+            $sync = app(AiJobSync::class);
+        } catch (AiServiceError $e) {
+            $this->error($e->getMessage());
+
+            return self::FAILURE;
+        }
+
+        if ($this->option('batalkan-pending')) {
+            $cancelled = $starter->cancelStalePending($meeting);
+            if ($cancelled > 0) {
+                $this->info("{$cancelled} pekerjaan AI macet dibatalkan.");
+            }
         }
 
         /** @var list<string> $uploadIds */
@@ -44,6 +61,9 @@ class ProcessMeetingAudio extends Command
             $job = $starter->prepare($meeting, $uploadIds, is_string($filename) && $filename !== '' ? $filename : null);
         } catch (CannotStartAiJob|AiServiceError $e) {
             $this->error($e->getMessage());
+            if ($meeting->aiJobs()->where('status', AiJobStatus::Pending)->whereNull('external_job_id')->exists()) {
+                $this->line('Bila pekerjaan itu macet sebelum terkirim, jalankan ulang dengan --batalkan-pending.');
+            }
 
             return self::FAILURE;
         }
@@ -71,7 +91,7 @@ class ProcessMeetingAudio extends Command
     private function wait(AiJob $job, AiJobSync $sync): int
     {
         $interval = max(1, (int) $this->option('interval'));
-        $deadline = time() + max(1, (int) $this->option('batas'));
+        $deadline = now()->addSeconds(max(1, (int) $this->option('batas')));
         $last = null;
 
         while (true) {
@@ -96,7 +116,7 @@ class ProcessMeetingAudio extends Command
 
                 return self::SUCCESS;
             }
-            if (time() >= $deadline) {
+            if (now()->greaterThanOrEqualTo($deadline)) {
                 $this->warn('Belum selesai; polling terjadwal (sinora:ai-sinkron) akan melanjutkan.');
 
                 return self::SUCCESS;

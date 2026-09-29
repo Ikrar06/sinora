@@ -3,6 +3,7 @@
 namespace Tests\Feature\Ai;
 
 use App\Domain\Notulensi\Ai\AiJobSync;
+use App\Domain\Notulensi\Ai\AiServiceError;
 use App\Enums\AiJobStatus;
 use App\Enums\MeetingStatus;
 use App\Models\AiJob;
@@ -126,6 +127,36 @@ class AiJobSyncTest extends TestCase
         $this->assertNotNull($job->refresh()->result_imported_at);
         $this->assertSame(AiJobStatus::Succeeded, $job->status);
         $this->assertDatabaseHas('activity_log', ['event' => 'ai_result_skipped']);
+    }
+
+    public function test_a_missing_result_fails_the_job(): void
+    {
+        [$meeting, $job] = $this->submitted(['status' => AiJobStatus::Succeeded]);
+        $this->fakeAi(['ai.test/v1/jobs/job_x/result' => Http::response(['error' => ['code' => 'job_not_found', 'message' => 'Tidak ada']], 404)]);
+
+        app(AiJobSync::class)->refresh($job);
+
+        $job->refresh();
+        $this->assertSame(AiJobStatus::Failed, $job->status);
+        $this->assertSame('job_not_found', $job->error_code);
+        $this->assertSame(MeetingStatus::Failed, $meeting->refresh()->status);
+    }
+
+    public function test_an_unfinished_result_is_retried_later(): void
+    {
+        [, $job] = $this->submitted(['status' => AiJobStatus::Succeeded]);
+        $this->fakeAi(['ai.test/v1/jobs/job_x/result' => Http::response(['error' => ['code' => 'job_not_finished', 'message' => 'Belum']], 409)]);
+
+        try {
+            app(AiJobSync::class)->refresh($job);
+            $this->fail('AiServiceError seharusnya dilempar.');
+        } catch (AiServiceError $e) {
+            $this->assertSame('job_not_finished', $e->errorCode);
+        }
+
+        $job->refresh();
+        $this->assertSame(AiJobStatus::Succeeded, $job->status);
+        $this->assertNull($job->result_imported_at);
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Ai;
 
+use App\Domain\Notulensi\Ai\AiServiceError;
 use App\Domain\Notulensi\Ai\ServerUploader;
 use App\Domain\Notulensi\Exceptions\CannotStartAiJob;
 use App\Models\Meeting;
@@ -26,7 +27,7 @@ class ServerUploaderTest extends TestCase
 
         $this->configureAi();
         config(['sinora.ai_jwt_secret' => 'rahasia-uji']);
-        Sleep::fake();
+        Sleep::fake(syncWithCarbon: true);
         $this->dir = storage_path('framework/testing/unggah-server');
         File::ensureDirectoryExists($this->dir);
     }
@@ -101,6 +102,100 @@ class ServerUploaderTest extends TestCase
         }
 
         Http::assertNothingSent();
+    }
+
+    public function test_a_deleted_upload_stops_immediately_without_polling(): void
+    {
+        $meeting = Meeting::factory()->create();
+        $path = $this->file('rapat.wav', 'abc');
+        $this->fakeAi([
+            'ai.test/v1/uploads' => Http::response($this->uploadReady('upl_1', $meeting, ['status' => 'receiving']), 201),
+            'ai.test/v1/uploads/upl_1/parts/*' => Http::response($this->uploadReady('upl_1', $meeting, ['status' => 'receiving'])),
+            'ai.test/v1/uploads/upl_1/complete' => Http::response($this->uploadReady('upl_1', $meeting, ['status' => 'deleted'])),
+        ]);
+
+        try {
+            app(ServerUploader::class)->upload($meeting, $path);
+            $this->fail('CannotStartAiJob seharusnya dilempar.');
+        } catch (CannotStartAiJob $e) {
+            $this->assertStringContainsString('status deleted', $e->getMessage());
+        }
+
+        $this->assertCount(0, Http::recorded(fn (Request $r): bool => $r->method() === 'GET'));
+    }
+
+    public function test_a_failed_upload_stops_immediately(): void
+    {
+        $meeting = Meeting::factory()->create();
+        $path = $this->file('rapat.wav', 'abc');
+        $this->fakeAi([
+            'ai.test/v1/uploads' => Http::response($this->uploadReady('upl_1', $meeting, ['status' => 'receiving']), 201),
+            'ai.test/v1/uploads/upl_1/parts/*' => Http::response($this->uploadReady('upl_1', $meeting, ['status' => 'receiving'])),
+            'ai.test/v1/uploads/upl_1/complete' => Http::response($this->uploadReady('upl_1', $meeting, ['status' => 'failed'])),
+        ]);
+
+        $this->expectException(CannotStartAiJob::class);
+
+        app(ServerUploader::class)->upload($meeting, $path);
+    }
+
+    public function test_an_upload_that_never_becomes_ready_gives_up_after_the_time_limit(): void
+    {
+        $meeting = Meeting::factory()->create();
+        $path = $this->file('rapat.wav', 'abc');
+        $receiving = Http::response($this->uploadReady('upl_1', $meeting, ['status' => 'receiving']));
+        $this->fakeAi([
+            'ai.test/v1/uploads' => Http::response($this->uploadReady('upl_1', $meeting, ['status' => 'receiving']), 201),
+            'ai.test/v1/uploads/upl_1/parts/*' => $receiving,
+            'ai.test/v1/uploads/upl_1/complete' => $receiving,
+            'ai.test/v1/uploads/upl_1' => $receiving,
+        ]);
+
+        try {
+            app(ServerUploader::class)->upload($meeting, $path);
+            $this->fail('CannotStartAiJob seharusnya dilempar.');
+        } catch (CannotStartAiJob $e) {
+            $this->assertStringContainsString('status receiving', $e->getMessage());
+        }
+    }
+
+    public function test_a_transient_part_failure_is_retried_once(): void
+    {
+        $meeting = Meeting::factory()->create();
+        $path = $this->file('rapat.wav', '0123456789');
+        $receiving = $this->uploadReady('upl_1', $meeting, ['status' => 'receiving']);
+        $this->fakeAi([
+            'ai.test/v1/uploads' => Http::response($this->uploadReady('upl_1', $meeting, ['status' => 'receiving', 'part_size_bytes' => 4]), 201),
+            'ai.test/v1/uploads/upl_1/parts/*' => Http::sequence()
+                ->push('', 503)
+                ->push($receiving)
+                ->push($receiving)
+                ->push($receiving),
+            'ai.test/v1/uploads/upl_1/complete' => Http::response($this->uploadReady('upl_1', $meeting)),
+        ]);
+
+        $this->assertSame('upl_1', app(ServerUploader::class)->upload($meeting, $path));
+
+        $this->assertCount(4, Http::recorded(fn (Request $r): bool => $r->method() === 'PUT'));
+    }
+
+    public function test_a_permanent_part_failure_is_not_retried(): void
+    {
+        $meeting = Meeting::factory()->create();
+        $path = $this->file('rapat.wav', '0123456789');
+        $this->fakeAi([
+            'ai.test/v1/uploads' => Http::response($this->uploadReady('upl_1', $meeting, ['status' => 'receiving', 'part_size_bytes' => 4]), 201),
+            'ai.test/v1/uploads/upl_1/parts/*' => Http::response(['error' => ['code' => 'upload_completed', 'message' => 'Sudah selesai']], 409),
+        ]);
+
+        try {
+            app(ServerUploader::class)->upload($meeting, $path);
+            $this->fail('AiServiceError seharusnya dilempar.');
+        } catch (AiServiceError $e) {
+            $this->assertSame('upload_completed', $e->errorCode);
+        }
+
+        $this->assertCount(1, Http::recorded(fn (Request $r): bool => $r->method() === 'PUT'));
     }
 
     private function file(string $name, string $contents): string

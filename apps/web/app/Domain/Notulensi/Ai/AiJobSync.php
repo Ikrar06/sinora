@@ -21,6 +21,7 @@ final class AiJobSync
     public function __construct(
         private readonly AiServiceClient $client,
         private readonly AiResultImporter $importer,
+        private readonly AiJobFailures $failures = new AiJobFailures,
     ) {}
 
     /**
@@ -85,7 +86,7 @@ final class AiJobSync
             }
         } elseif ($new === AiJobStatus::Failed) {
             $meeting->update(['status' => MeetingStatus::Failed]);
-            $this->logFailure($job, $error['code'] ?? null, $error['message'] ?? null, $error['stage'] ?? null);
+            $this->failures->logFailure($job, $error['code'] ?? null, $error['message'] ?? null, $error['stage'] ?? null);
         }
 
         return true;
@@ -96,7 +97,18 @@ final class AiJobSync
      */
     public function importResult(AiJob $job): void
     {
-        $json = $this->client->jobResultJson((string) $job->external_job_id);
+        try {
+            $json = $this->client->jobResultJson((string) $job->external_job_id);
+        } catch (AiServiceError $e) {
+            if (in_array($e->httpStatus, [404, 410], true)) {
+                $this->failures->markFailed($job, $e->errorCode, 'Hasil AI tidak ditemukan di layanan AI.');
+
+                return;
+            }
+
+            throw $e;
+        }
+
         $meeting = $job->meeting;
 
         try {
@@ -120,24 +132,7 @@ final class AiJobSync
 
     public function markFailed(AiJob $job, string $code, string $message): void
     {
-        $job->update([
-            'status' => AiJobStatus::Failed,
-            'error_code' => $code,
-            'error_message' => $message,
-            'finished_at' => now(),
-        ]);
-        $job->meeting->update(['status' => MeetingStatus::Failed]);
-
-        $this->logFailure($job, $code, $message, $job->stage);
-    }
-
-    private function logFailure(AiJob $job, mixed $code, mixed $message, mixed $stage): void
-    {
-        activity()
-            ->performedOn($job->meeting)
-            ->event('ai_job_failed')
-            ->withProperties(['ai_job_id' => $job->id, 'code' => $code, 'message' => $message, 'stage' => $stage])
-            ->log('Pekerjaan AI gagal');
+        $this->failures->markFailed($job, $code, $message);
     }
 
     private function time(mixed $value): ?Carbon

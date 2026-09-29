@@ -8,6 +8,7 @@ use App\Enums\AiJobStatus;
 use App\Models\AiJob;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class SyncAiJobs extends Command
 {
@@ -15,7 +16,7 @@ class SyncAiJobs extends Command
 
     protected $description = 'Periksa status pekerjaan AI yang belum selesai dan impor hasilnya (polling terjadwal)';
 
-    public function handle(AiJobSync $sync): int
+    public function handle(): int
     {
         $jobs = AiJob::query()
             ->whereNotNull('external_job_id')
@@ -25,7 +26,23 @@ class SyncAiJobs extends Command
                         $query->where('status', AiJobStatus::Succeeded)->whereNull('result_imported_at');
                     });
             })
+            ->orderBy('id')
             ->get();
+
+        if ($jobs->isEmpty()) {
+            $this->info('0 pekerjaan diperiksa, 0 berubah.');
+
+            return self::SUCCESS;
+        }
+
+        try {
+            $sync = app(AiJobSync::class);
+        } catch (AiServiceError $e) {
+            $this->error($e->getMessage());
+            Log::warning('Polling pekerjaan AI dilewati: konfigurasi belum lengkap.', ['code' => $e->errorCode]);
+
+            return self::FAILURE;
+        }
 
         $changed = 0;
         foreach ($jobs as $job) {
@@ -36,6 +53,9 @@ class SyncAiJobs extends Command
             } catch (AiServiceError $e) {
                 $this->warn("Pekerjaan {$job->external_job_id}: {$e->getMessage()}");
                 Log::warning('Polling pekerjaan AI gagal.', ['ai_job_id' => $job->id, 'code' => $e->errorCode]);
+            } catch (Throwable $e) {
+                report($e);
+                $this->warn("Pekerjaan {$job->external_job_id}: galat tak terduga ({$e->getMessage()}).");
             }
         }
 

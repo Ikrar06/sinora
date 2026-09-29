@@ -55,13 +55,17 @@ final class AiResultImporter
     /**
      * Memvalidasi JSON mentah terhadap `ai_result.schema.json`, lalu mengimpornya.
      * Validasi memakai objek (bukan array) agar `{}` seperti `timings_ms` tidak
-     * berubah menjadi `[]`.
+     * berubah menjadi `[]`. BOM UTF-8 di awal string dibuang.
      *
      * @throws InvalidAiResult
      * @throws MinutesAlreadyExist
      */
     public function importJson(Meeting $meeting, string $json, ?AiJob $job = null): Minute
     {
+        if (str_starts_with($json, "\xEF\xBB\xBF")) {
+            $json = substr($json, 3);
+        }
+
         try {
             $data = json_decode($json, flags: JSON_THROW_ON_ERROR);
         } catch (JsonException $e) {

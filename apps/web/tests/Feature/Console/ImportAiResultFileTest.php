@@ -7,10 +7,12 @@ use App\Models\Meeting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Tests\Support\ContractSchema;
+use Tests\Support\CreatesImportedMeeting;
 use Tests\TestCase;
 
 class ImportAiResultFileTest extends TestCase
 {
+    use CreatesImportedMeeting;
     use RefreshDatabase;
 
     private string $dir;
@@ -41,6 +43,36 @@ class ImportAiResultFileTest extends TestCase
 
         $this->assertSame(2, $meeting->minutes()->count());
         $this->assertSame(MeetingStatus::DraftReady, $meeting->refresh()->status);
+    }
+
+    public function test_a_file_with_a_utf8_bom_is_imported(): void
+    {
+        $meeting = Meeting::factory()->status(MeetingStatus::Processing)->create();
+        $path = $this->write("\xEF\xBB\xBF".file_get_contents(ContractSchema::path('fixtures/ai_result.example.json')));
+
+        $this->artisan('sinora:impor-hasil-ai', ['rapat' => $meeting->id, 'berkas' => $path, '--ganti-meeting-id' => true])
+            ->assertSuccessful();
+
+        $this->assertSame(2, $meeting->minutes()->count());
+    }
+
+    public function test_a_missing_file_fails(): void
+    {
+        $meeting = Meeting::factory()->create();
+
+        $this->artisan('sinora:impor-hasil-ai', ['rapat' => $meeting->id, 'berkas' => $this->dir.'/tidak-ada.json'])
+            ->expectsOutputToContain('tidak ada')
+            ->assertFailed();
+    }
+
+    public function test_a_meeting_that_already_has_minutes_fails(): void
+    {
+        $meeting = $this->importedMeeting();
+        $path = $this->write((string) file_get_contents(ContractSchema::path('fixtures/ai_result.example.json')));
+
+        $this->artisan('sinora:impor-hasil-ai', ['rapat' => $meeting->id, 'berkas' => $path, '--ganti-meeting-id' => true])
+            ->expectsOutputToContain('sudah punya notula')
+            ->assertFailed();
     }
 
     public function test_rejected_file_reports_problems_and_fails(): void
