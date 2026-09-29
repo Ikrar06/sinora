@@ -27,6 +27,7 @@ asr:
   context: none                 # tanpa konteks antar-potongan; glosarium tidak dipakai sebagai prompt
   hotwords: null                # kandidat uji M4
   hotwords_from_glossary: false # true: istilah glosarium dikirim sebagai hotwords faster-whisper (kandidat uji)
+  low_confidence_threshold: null  # 0..1; mis. 0.5 → kata < 0,5 disorot editor (kontrak 2.2). null = mati
 clean:
   glossary_fuzzy_threshold: 90
   llm: false                    # perapian LLM mati: aturan textproc + glosarium saja (uji e2e)

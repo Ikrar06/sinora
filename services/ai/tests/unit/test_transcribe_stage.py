@@ -341,6 +341,70 @@ def test_tahap_transcribe_menyimpan_audit_di_checkpoint(tmp_path: Path) -> None:
     json.dumps(out, allow_nan=False)  # checkpoint JSON ketat
 
 
+# ---------- low_confidence (kontrak 2.2) ----------
+
+
+def _two_turns() -> dict[str, Any]:
+    return {
+        "turns": [
+            {"start_ms": 0, "end_ms": 3000, "speaker": "SPK_1"},
+            {"start_ms": 4000, "end_ms": 7000, "speaker": "SPK_2"},
+        ]
+    }
+
+
+def test_low_confidence_mati_secara_bawaan(tmp_path: Path) -> None:
+    asr = FakeAsr(word_scores={"kata2": 0.2})
+    ctx = make_ctx(tmp_path, Engines(asr=lambda: asr))
+    assert ctx.config.asr.low_confidence_threshold is None
+    ctx.outputs["diarize"] = _two_turns()
+    out = asyncio.run(stages.transcribe(ctx))
+    assert all("low_confidence" not in s for s in out["segments"])
+
+
+def test_low_confidence_menandai_kata_di_bawah_ambang(tmp_path: Path) -> None:
+    reader = WavReader(meeting_wav(tmp_path))
+    asr = FakeAsr(script=["Sistem di Kemendagri, ditutup.", "Oke tiga tim."])
+    asr.word_scores = {"Kemendagri": 0.41, "tim": 0.6}
+    out = transcribe_chunks(reader, TURNS[:2], CHUNKS, VAD, asr, None, low_confidence_threshold=0.5)
+    first, second = out.segments
+    assert first.low_confidence == ((10, 20, 0.41),)
+    assert first.text_raw[10:20] == "Kemendagri"
+    assert second.low_confidence == ()  # diperiksa, tidak ada kata kurang yakin
+    assert second.to_dict()["low_confidence"] == []
+
+
+def test_low_confidence_tidak_dikirim_bila_mesin_tanpa_probabilitas_kata(
+    tmp_path: Path,
+) -> None:
+    reader = WavReader(meeting_wav(tmp_path))
+    out = transcribe_chunks(
+        reader, TURNS[:1], CHUNKS, VAD, FakeAsr(), None, low_confidence_threshold=0.5
+    )
+    assert out.segments and all(s.low_confidence is None for s in out.segments)
+
+
+def test_low_confidence_sampai_ke_ai_result_yang_lolos_skema(tmp_path: Path) -> None:
+    import json
+
+    asr = FakeAsr(script=["Sistem di Kemendagri ditutup.", "Tanggal dua lima sudah terbagi."])
+    asr.word_scores = {"Kemendagri": 0.41, "lima": 0.29}
+    ctx = make_ctx(tmp_path, Engines(asr=lambda: asr, diarizer=lambda: FakeDiarizer(TURNS[:2])))
+    asr_cfg = ctx.config.asr.model_copy(update={"low_confidence_threshold": 0.5})
+    ctx.config = ctx.config.model_copy(update={"asr": asr_cfg})
+    for name in ("diarize", "transcribe", "clean", "segment", "extract", "compose", "validate"):
+        ctx.outputs[name] = asyncio.run(getattr(stages, name)(ctx))
+        # checkpoint ditulis sebagai JSON lalu dibaca ulang oleh tahap berikutnya
+        ctx.outputs[name] = json.loads(json.dumps(ctx.outputs[name]))
+    segments = ctx.outputs["validate"]["result"]["segments"]
+    marked = {s["text_raw"]: s["low_confidence"] for s in segments}
+    assert marked["Sistem di Kemendagri ditutup."] == [{"start": 10, "end": 20, "score": 0.41}]
+    assert marked["Tanggal dua lima sudah terbagi."] == [{"start": 12, "end": 16, "score": 0.29}]
+    for seg in segments:
+        for span in seg["low_confidence"]:
+            assert 0 <= span["start"] < span["end"] <= len(seg["text_raw"])
+
+
 # ---------- opsi uji M4: potongan pendek berdiri sendiri dan hotwords ----------
 
 SHORT_TURNS = [Turn(0, 3000, "A"), Turn(4020, 4470, "B")]  # B 450 ms di wilayah ucapan

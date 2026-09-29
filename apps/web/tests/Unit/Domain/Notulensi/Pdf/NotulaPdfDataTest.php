@@ -196,6 +196,22 @@ class NotulaPdfDataTest extends TestCase
 
                 return $d;
             }, 'meta.halaman_total harus bilangan bulat atau null.'],
+            // Sejak kontrak 2.2 skema juga menolak tiga data berikut (dulu hanya DTO).
+            'paragraf hanya spasi' => [self::MINIMAL, function (array $d): array {
+                $d['jalannya_rapat'][0] = '   ';
+
+                return $d;
+            }, 'jalannya_rapat[0] tidak boleh kosong.'],
+            'judul hanya spasi' => [self::MINIMAL, function (array $d): array {
+                $d['rapat']['judul'] = ' ';
+
+                return $d;
+            }, 'rapat.judul tidak boleh kosong.'],
+            'dua notulis' => [self::MINIMAL, function (array $d): array {
+                $d['tanda_tangan'][1] = $d['tanda_tangan'][0];
+
+                return $d;
+            }, 'tanda_tangan tidak boleh memuat peran notulis lebih dari sekali.'],
         ];
     }
 
@@ -209,50 +225,6 @@ class NotulaPdfDataTest extends TestCase
 
         // Skema juga menolak data ini, jadi DTO tidak lebih longgar dari kontrak.
         $this->assertNotSame([], ContractSchema::errors(self::SKEMA, $data));
-
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage($pesan);
-
-        NotulaPdfData::fromArray($data);
-    }
-
-    /**
-     * Aturan yang sengaja lebih ketat dari skema: skema menerima data ini,
-     * tetapi PDF-nya akan cacat (paragraf kosong bernomor, tanda tangan hilang
-     * karena templat mengelompokkan per peran).
-     *
-     * @return array<string, array{callable(array<string, mixed>): array<string, mixed>, string}>
-     */
-    public static function lebihKetatDariSkema(): array
-    {
-        return [
-            'paragraf hanya spasi' => [function (array $d): array {
-                $d['jalannya_rapat'][0] = '   ';
-
-                return $d;
-            }, 'jalannya_rapat[0] tidak boleh kosong.'],
-            'judul hanya spasi' => [function (array $d): array {
-                $d['rapat']['judul'] = ' ';
-
-                return $d;
-            }, 'rapat.judul tidak boleh kosong.'],
-            'dua notulis' => [function (array $d): array {
-                $d['tanda_tangan'][1] = $d['tanda_tangan'][0];
-
-                return $d;
-            }, 'tanda_tangan tidak boleh memuat peran notulis lebih dari sekali.'],
-        ];
-    }
-
-    /**
-     * @param  callable(array<string, mixed>): array<string, mixed>  $ubah
-     */
-    #[DataProvider('lebihKetatDariSkema')]
-    public function test_konstruktor_lebih_ketat_dari_skema_untuk_data_yang_merusak_pdf(callable $ubah, string $pesan): void
-    {
-        $data = $ubah(ContractSchema::fixture(self::MINIMAL));
-
-        $this->assertSame([], ContractSchema::errors(self::SKEMA, $data));
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage($pesan);

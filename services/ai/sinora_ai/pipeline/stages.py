@@ -125,7 +125,7 @@ def _require_audio(ctx: RunContext) -> None:
 
 
 def _segments(ctx: RunContext) -> list[TranscriptSegment]:
-    return [TranscriptSegment(**s) for s in ctx.out("clean")["segments"]]
+    return [TranscriptSegment.from_dict(s) for s in ctx.out("clean")["segments"]]
 
 
 def _starts(segments: list[TranscriptSegment]) -> dict[int, int]:
@@ -246,7 +246,14 @@ async def transcribe(ctx: RunContext) -> dict[str, Any]:
         probe = probe_loader() if probe_loader is not None else None
         with gpu.loaded(loader, "ASR") as asr:
             return transcribe_step.transcribe_chunks(
-                reader, turns, cfg.chunks, cfg.vad, asr, probe, hotwords
+                reader,
+                turns,
+                cfg.chunks,
+                cfg.vad,
+                asr,
+                probe,
+                hotwords,
+                low_confidence_threshold=cfg.asr.low_confidence_threshold,
             )
 
     try:
@@ -256,7 +263,7 @@ async def transcribe(ctx: RunContext) -> dict[str, Any]:
     if not outcome.segments:
         raise StageError("STT_FAILED", "Tidak ada ucapan yang berhasil ditranskripsi.")
     return {
-        "segments": [dict(s.__dict__) for s in outcome.segments],
+        "segments": [s.to_dict() for s in outcome.segments],
         "stats": outcome.stats.as_dict(),
         "audit": outcome.audit,
         "warnings": outcome.warnings,
@@ -276,7 +283,7 @@ async def _stub_transcribe(ctx: RunContext) -> dict[str, Any]:  # STUB (B-M1-02)
         raw.append(TranscriptSegment(n, start, end, speaker, text, ""))
     segments, _ = renumber_segments(raw)
     return {
-        "segments": [dict(s.__dict__) for s in segments],
+        "segments": [s.to_dict() for s in segments],
         "warnings": [_stub_warning("transcribe")],
     }
 
@@ -539,7 +546,7 @@ async def validate(ctx: RunContext) -> dict[str, Any]:
         "audio": {"duration_ms": ctx.out("normalize")["duration_ms"]},
         "models": ctx.config.models(),
         "speakers": _speakers_with_names(ctx, segments),
-        "segments": [dict(s.__dict__) for s in segments],
+        "segments": [s.to_dict() for s in segments],
         "topics": ctx.out("segment")["topics"],
         "items": items,
         "narrative": narrative,

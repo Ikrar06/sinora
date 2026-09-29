@@ -543,9 +543,9 @@ sinora/
 - **Rahasia:** `.env`, token Hugging Face, kunci, audio, dan model **tidak pernah** masuk Git.
 - **Review:** PR di-review dalam 24 jam. Jika pemilik path berhalangan, reviewer cadangan boleh menyetujui untuk file non-kontrak.
 
-### B6. Kontrak antarkomponen (versi 2.1)
+### B6. Kontrak antarkomponen (versi 2.2)
 
-Sumber kebenaran: folder `contracts/` (versi 2.1.0, lihat `contracts/CHANGELOG.md`). Bagian ini ringkasannya; jika berbeda, file di `contracts/` yang berlaku. Validasi semua fixture dengan `contracts/validate.sh`.
+Sumber kebenaran: folder `contracts/` (versi 2.2.0, lihat `contracts/CHANGELOG.md`). Bagian ini ringkasannya; jika berbeda, file di `contracts/` yang berlaku. Validasi semua fixture dengan `contracts/validate.sh`.
 
 #### B6.1 Layanan, lokasi, dan penyimpanan (tanpa volume bersama)
 
@@ -682,7 +682,7 @@ File: `contracts/schemas/ai_result.schema.json`. Contoh lengkap: `contracts/fixt
 | `audio.duration_ms` | integer |
 | `models` | `{stt, diarization, llm, embedding?}` nama model yang dipakai |
 | `speakers[]` | `{label: "SPK_n", talk_time_ms, sample: {start_ms, end_ms}, suggested_name}` |
-| `segments[]` | `{id, start_ms, end_ms, speaker, text_raw, text_clean}` |
+| `segments[]` | `{id, start_ms, end_ms, speaker, text_raw, text_clean, low_confidence?}`; `low_confidence` (2.2, opsional) = `[{start, end, score}]` kata kurang yakin dari ASR |
 | `topics[]` | `{id: "Tn", title, start_ms, end_ms, source: agenda|detected}` |
 | `items[]` | Rincian terstruktur: `{id: "In", section, topic_id, text, speakers[], evidence[], assignee, due_date, flagged, flag_reason}` |
 | `narrative[]` | **Keluaran utama** untuk kolom Jalannya Rapat: `{no, text, evidence[], item_ids[], flagged, flag_reason}` |
@@ -701,6 +701,7 @@ Aturan semantik yang wajib dipatuhi B dan dipercaya A:
 - `narrative[].item_ids` merujuk `items[].id` yang ada; boleh kosong.
 - `assignee` dan `due_date` hanya diisi jika diucapkan; selain itu `null`.
 - `section = "usulan"` untuk usulan yang tidak disepakati; `keputusan` hanya untuk yang disepakati secara eksplisit.
+- `segments[].low_confidence` (2.2, opsional): rentang karakter pada `text_raw` (code point, `end` eksklusif, urut, tidak bertumpuk) dengan `score` probabilitas kata ASR 0 sampai 1. Array kosong = sudah diperiksa tanpa temuan; field tidak ada = tidak dihitung. Editor boleh menyorotnya; teks dan bukti tidak berubah.
 
 Contoh satu paragraf narasi:
 
@@ -738,6 +739,8 @@ final class NotulaPdfData {
     ) {}
 }
 ```
+
+Invarian (skema 2.2, sama dengan DTO): `rapat.judul` dan setiap paragraf `jalannya_rapat` minimal memuat satu karakter bukan spasi; `tanda_tangan` memuat tepat satu `notulis` dan paling banyak satu `pimpinan`. Contoh yang harus ditolak: `fixtures/invalid/`.
 
 Susunan halaman: kop (logo kiri, baris kop, logo kanan) → `NOTULA RAPAT` + nama acara → **A. KEGIATAN RAPAT** (Hari/Tanggal, Waktu, Tempat, Acara/Pembahasan, Pimpinan Rapat, Peserta Rapat, Notulis) → **B. PELAKSANAAN KEGIATAN** (daftar bernomor dari `jalannya_rapat`, lalu `tindak_lanjut` jika ada) → blok "Makassar, <tanggal> / Notulis Kegiatan," dengan tanda tangan, nama, jabatan (dan pimpinan jika ada) → footer QR (jika `verifikasi` tidak null) dan ID dokumen. Semua gambar berupa data URI; templat memakai tabel, tanpa flex/grid.
 

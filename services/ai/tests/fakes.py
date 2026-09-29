@@ -75,23 +75,37 @@ class FakeAsr:
     hotwords: list[str | None] = field(default_factory=list)
     no_speech_prob: float | None = 0.05
     avg_logprob: float | None = -0.2
+    word_scores: dict[str, float] | None = None
+    """Bila diisi, setiap potongan membawa probabilitas per kata (bawaan 0,95 untuk kata lain),
+    meniru `word_timestamps` faster-whisper."""
 
     def transcribe(self, pcm: bytes, *, hotwords: str | None = None) -> Any:
-        from sinora_ai.engines.base import AsrOutput, AsrPiece
+        from sinora_ai.engines.base import AsrOutput
 
         self.calls.append(len(pcm))
         self.hotwords.append(hotwords)
         ms = len(pcm) // 32
         if self.script is not None:
             text = self.script[len(self.calls) - 1] if len(self.calls) <= len(self.script) else ""
-            pieces = (AsrPiece(0, ms, text),)
+            pieces = (self._piece(0, ms, text),)
         else:
             half = ms // 2
             words = max(1, ms // 500)
             first = " ".join(f"kata{i}" for i in range(1, words // 2 + 1)) or "kata1"
             second = " ".join(f"kata{i}" for i in range(words // 2 + 1, words + 1)) or "akhir"
-            pieces = (AsrPiece(0, half, first), AsrPiece(half, ms, second))
+            pieces = (self._piece(0, half, first), self._piece(half, ms, second))
         return AsrOutput(pieces, self.no_speech_prob, self.avg_logprob)
+
+    def _piece(self, start: int, end: int, text: str) -> Any:
+        from sinora_ai.engines.base import AsrPiece, AsrWord
+
+        if self.word_scores is None:
+            return AsrPiece(start, end, text)
+        # Kata faster-whisper diawali spasi dan membawa tanda baca: " Kemendagri,"
+        words = tuple(
+            AsrWord(f" {w}", self.word_scores.get(w.strip(".,?!"), 0.95)) for w in text.split()
+        )
+        return AsrPiece(start, end, text, words)
 
 
 @dataclass

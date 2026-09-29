@@ -13,7 +13,10 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
+from typing import Any
 
+from sinora_ai.textproc.confidence import Span as ConfidenceSpan
+from sinora_ai.textproc.confidence import spans_from_json, spans_to_json
 from sinora_ai.textproc.turns import Span, Turn
 
 
@@ -44,6 +47,35 @@ class TranscriptSegment:
     speaker: str | None
     text_raw: str
     text_clean: str
+    low_confidence: tuple[ConfidenceSpan, ...] | None = None
+    """Rentang kata kurang yakin di `text_raw` (kontrak 2.2); None = tidak dihitung."""
+
+    def to_dict(self) -> dict[str, Any]:
+        """Bentuk `segments[]` AiResult; `low_confidence` hanya ada bila dihitung."""
+        out: dict[str, Any] = {
+            "id": self.id,
+            "start_ms": self.start_ms,
+            "end_ms": self.end_ms,
+            "speaker": self.speaker,
+            "text_raw": self.text_raw,
+            "text_clean": self.text_clean,
+        }
+        if self.low_confidence is not None:
+            out["low_confidence"] = spans_to_json(self.low_confidence)
+        return out
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> TranscriptSegment:
+        spans = data.get("low_confidence")
+        return cls(
+            int(data["id"]),
+            int(data["start_ms"]),
+            int(data["end_ms"]),
+            data["speaker"],
+            str(data["text_raw"]),
+            str(data["text_clean"]),
+            None if spans is None else spans_from_json(spans),
+        )
 
 
 def speaker_labels(turns: Iterable[Turn], prefix: str = "SPK_") -> dict[str, str]:

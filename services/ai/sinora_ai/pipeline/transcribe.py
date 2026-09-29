@@ -21,6 +21,8 @@ disimpan di checkpoint tahap, tidak di AiResult.
 
 5. Setiap potongan teks ASR menjadi satu segmen; waktunya dipetakan dari audio gabungan bagian
    potongan ke linimasa rekaman asli, lalu segmen diberi `id` 1..N urut waktu.
+6. Bila `asr.low_confidence_threshold` diisi dan mesin memberi probabilitas kata, kata di bawah
+   ambang dicatat sebagai rentang karakter `low_confidence` pada `text_raw` (kontrak 2.2).
 """
 
 from __future__ import annotations
@@ -30,10 +32,11 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from sinora_ai.engines.base import AsrEngine, SpeechProbe
+from sinora_ai.engines.base import AsrEngine, AsrWord, SpeechProbe
 from sinora_ai.live.segmenter import rms_dbfs
 from sinora_ai.pipeline.audio import WavReader, to_absolute_ms
 from sinora_ai.pipeline.config import ChunksConfig, VadConfig
+from sinora_ai.textproc.confidence import WordScore, low_confidence_spans
 from sinora_ai.textproc.hallucination import assess_chunk
 from sinora_ai.textproc.speakers import TranscriptSegment, renumber_segments
 from sinora_ai.textproc.turns import Chunk, ChunkConfig, Turn, build_chunks
@@ -108,6 +111,15 @@ def _gate(pcm: bytes, vad: VadConfig, probe: SpeechProbe | None) -> tuple[bool, 
     return ratio >= vad.min_speech_ratio, ratio
 
 
+def _low_confidence(
+    text: str, words: tuple[AsrWord, ...], threshold: float | None
+) -> tuple[tuple[int, int, float], ...] | None:
+    """None bila fitur mati atau mesin tidak memberi probabilitas kata (field tidak dikirim)."""
+    if threshold is None or not words:
+        return None
+    return low_confidence_spans(text, (WordScore(w.text, w.probability) for w in words), threshold)
+
+
 @dataclass(frozen=True)
 class _ChunkSignals:
     speech_ratio: float | None
@@ -123,11 +135,12 @@ def _transcribe_chunk(
     stats: TranscribeStats,
     audit: list[dict[str, Any]] | None = None,
     hotwords: str | None = None,
+    low_confidence_threshold: float | None = None,
 ) -> list[TranscriptSegment]:
     out = asr.transcribe(pcm, hotwords=hotwords)
     # Saring potongan teks dulu (frasa khas, pengulangan, kepadatan), agar satu halusinasi di ujung
     # potongan audio tidak ikut membuang ucapan yang sah di depannya.
-    kept: list[tuple[int, int, str]] = []
+    kept: list[tuple[int, int, str, tuple[AsrWord, ...]]] = []
     for piece in out.pieces:
         text = " ".join(piece.text.split())
         if not text:
@@ -146,11 +159,11 @@ def _transcribe_chunk(
                 text=text,
             )
             continue
-        kept.append((piece.start_ms, piece.end_ms, text))
+        kept.append((piece.start_ms, piece.end_ms, text, piece.words))
     if not kept:
         return []
     verdict = assess_chunk(
-        " ".join(t for _, _, t in kept),
+        " ".join(t for _, _, t, _ in kept),
         chunk.duration_ms,
         standalone=len(chunk.parts) == 1,
         no_speech_prob=out.no_speech_prob,
@@ -160,7 +173,7 @@ def _transcribe_chunk(
         previous_text=signals.previous_text,
     )
     stats.flagged += len(verdict.flags)
-    joined = " ".join(t for _, _, t in kept)
+    joined = " ".join(t for _, _, t, _ in kept)
     if verdict.flags:
         _audit(
             audit,
@@ -184,10 +197,11 @@ def _transcribe_chunk(
         )
         return []
     segments = []
-    for start_rel, end_rel, text in kept:
+    for start_rel, end_rel, text, words in kept:
         start = to_absolute_ms(start_rel, chunk.parts)
         end = max(start + 1, to_absolute_ms(end_rel, chunk.parts))
-        segments.append(TranscriptSegment(0, start, end, chunk.speaker, text, ""))
+        spans = _low_confidence(text, words, low_confidence_threshold)
+        segments.append(TranscriptSegment(0, start, end, chunk.speaker, text, "", spans))
     return segments
 
 
@@ -199,6 +213,7 @@ def transcribe_chunks(
     asr: AsrEngine,
     probe: SpeechProbe | None,
     hotwords: str | None = None,
+    low_confidence_threshold: float | None = None,
 ) -> TranscribeOutcome:
     stats = TranscribeStats()
     audit: list[dict[str, Any]] = []
@@ -241,7 +256,9 @@ def transcribe_chunks(
         signals = _ChunkSignals(
             speech_ratio, chunk.start_ms / duration, raw[-1].text_raw if raw else None
         )
-        raw += _transcribe_chunk(chunk, pcm, asr, signals, stats, audit, hotwords)
+        raw += _transcribe_chunk(
+            chunk, pcm, asr, signals, stats, audit, hotwords, low_confidence_threshold
+        )
     segments, _ = renumber_segments(raw)
     stats.segments = len(segments)
     warnings = []

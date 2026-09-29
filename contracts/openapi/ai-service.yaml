@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: SINORA AI Service
-  version: 2.1.0
+  version: 2.2.0
   description: |
     Layanan AI SINORA (pemilik: Orang B, konsumen: Orang A dan C). Layanan berjalan di mesin GPU
     terpisah dari host web dan diakses lewat HTTPS. Tidak ada volume bersama dengan web: audio

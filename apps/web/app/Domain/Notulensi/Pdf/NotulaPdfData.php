@@ -41,11 +41,11 @@ final readonly class NotulaPdfData implements JsonSerializable
 
     /**
      * Semua batasan `notula_pdf_data.schema.json` diperiksa di sini agar data
-     * yang salah gagal saat DTO dibangun, bukan saat PDF dirender. Dua aturan
-     * sengaja lebih ketat dari skema: paragraf dan judul yang hanya berisi
-     * spasi ditolak, dan setiap peran penanda tangan hanya boleh muncul sekali
-     * (templat mengelompokkan tanda tangan per peran; tabel `signatures`
-     * juga unik per peran).
+     * yang salah gagal saat DTO dibangun, bukan saat PDF dirender. Termasuk
+     * invarian yang masuk skema sejak kontrak 2.2: paragraf dan judul yang
+     * hanya berisi spasi ditolak, dan setiap peran penanda tangan hanya boleh
+     * muncul sekali (templat mengelompokkan tanda tangan per peran; tabel
+     * `signatures` juga unik per peran).
      *
      * @param  Instansi  $instansi
      * @param  Rapat  $rapat

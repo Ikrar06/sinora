@@ -27,6 +27,24 @@ check ai_job_status.schema.json fixtures/ai_job_status.example.json \
 check ai_result.schema.json fixtures/ai_result.example.json
 check notula_pdf_data.schema.json fixtures/notula_pdf_data.example.json \
   fixtures/notula_pdf_data.minimal.example.json
+echo "== notula_pdf_data.schema.json: fixture negatif (harus ditolak)"
+# Lulus hanya bila check-jsonschema melaporkan galat validasi (bukan galat alat atau berkas).
+must_reject() {
+  local schema="$1" file="$2" out
+  if out="$(run check-jsonschema --schemafile "schemas/$schema" "$file" 2>&1)"; then
+    echo "GAGAL: $file seharusnya ditolak $schema" >&2
+    exit 1
+  fi
+  if ! grep -q "Schema validation errors" <<<"$out"; then
+    printf 'GAGAL: %s tidak ditolak karena validasi:\n%s\n' "$file" "$out" >&2
+    exit 1
+  fi
+  echo "ok -- $file ditolak"
+}
+for bad in fixtures/invalid/notula_pdf_data.*.json; do
+  must_reject notula_pdf_data.schema.json "$bad"
+done
+
 check upload_create_request.schema.json fixtures/upload_create_request.example.json
 check upload_status.schema.json fixtures/upload_status_receiving.example.json \
   fixtures/upload_status_ready.example.json fixtures/upload_status_deleted.example.json
@@ -55,6 +73,23 @@ open(sys.argv[1], "w", encoding="utf-8").write(fx["body"])
 print("ok -- tanda tangan cocok")
 PY
 run check-jsonschema --schemafile schemas/ai_job_status.schema.json "$tmp/callback_body.json"
+
+echo "== ai_result: aturan semantik low_confidence (2.2) dan contoh negatif"
+python3 - "$tmp" <<'PY2'
+import copy, json, sys
+fx = json.load(open("fixtures/ai_result.example.json", encoding="utf-8"))
+for seg in fx["segments"]:
+    last_end = 0
+    for span in seg.get("low_confidence", []):
+        if not (last_end <= span["start"] < span["end"] <= len(seg["text_raw"])):
+            sys.exit(f"segmen {seg['id']}: rentang low_confidence tidak urut, bertumpuk, atau di luar text_raw")
+        last_end = span["end"]
+bad = copy.deepcopy(fx)
+bad["segments"][0]["low_confidence"] = [{"start": 0, "end": 4, "score": 1.5}]
+json.dump(bad, open(sys.argv[1] + "/ai_result_skor_salah.json", "w", encoding="utf-8"))
+print("ok -- rentang low_confidence sesuai text_raw")
+PY2
+must_reject ai_result.schema.json "$tmp/ai_result_skor_salah.json"
 
 echo "== openapi/ai-service.yaml"
 run openapi-spec-validator openapi/ai-service.yaml

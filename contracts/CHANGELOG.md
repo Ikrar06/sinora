@@ -2,7 +2,29 @@
 
 Format: [versi] tanggal, ringkasan. Minor = aditif, mayor = merusak.
 
-## [2.1.0] 2026-09-27 (diusulkan, dari tanggapan A di issue #7)
+## [2.2.0] 2026-09-29 (diusulkan)
+
+Latar: invarian DTO `NotulaPdfData` di web (PR #47) lebih ketat dari skema, dan editor perlu tahu kata mana yang kurang yakin dari ASR. Keduanya aditif bagi produsen dan konsumen yang sudah ada; `AiResult` tetap `schema_version` `2.0`.
+
+### Baru
+- `ai_result.segments[].low_confidence` (opsional): `[{start, end, score}]`, rentang karakter kata kurang yakin pada `text_raw` (code point, `end` eksklusif, urut, tidak bertumpuk) dengan probabilitas kata ASR 0 sampai 1. Kosong = diperiksa tanpa temuan; tidak ada = tidak dihitung. Fixture `ai_result.example.json` memuat contoh di segmen 1 (kosong), 5, 13, dan 22.
+- `fixtures/invalid/`: contoh `notula_pdf_data` yang wajib ditolak (paragraf hanya spasi, judul hanya spasi, notulis ganda, tanpa notulis). `validate.sh` memastikan keempatnya ditolak karena validasi skema, memeriksa rentang `low_confidence` fixture terhadap `text_raw`, dan menolak `score` > 1.
+
+### Diperketat (sesuai DTO web yang sudah berjalan)
+- `notula_pdf_data.rapat.judul` dan `jalannya_rapat[]`: `pattern: "\\S"` (minimal satu karakter bukan spasi).
+- `notula_pdf_data.tanda_tangan[]`: tepat satu `notulis` (`contains` dengan `minContains`/`maxContains` 1). "Paling banyak satu `pimpinan`" mengikuti dari `enum` peran dan `maxItems` 2, tanpa aturan `contains` kedua: `minContains: 0` tidak didukung semua validator (opis/json-schema di web menolak data sah). Data yang melanggar sudah ditolak DTO sejak PR #47, jadi tidak ada data sah yang menjadi tidak valid.
+
+### Dampak
+- Web: salin ulang `resources/contracts/fixtures/ai_result.example.json`; tes DTO yang memastikan skema *menerima* data lebih ketat perlu diubah menjadi "skema dan DTO sama-sama menolak".
+- AI: `asr.low_confidence_threshold` (bawaan `null` = mati) menyalakan `word_timestamps` faster-whisper dan mengisi field ini; mock menyajikan fixture di atas.
+- OpenAPI: hanya versi naik ke 2.2.0.
+
+### Ditunda ke 2.3
+- Issue #7 butir 7 sampai 10: kode tersendiri untuk konversi pemutar gagal (`playback_failed`) dan format tidak didukung, `ETag`/`If-None-Match`/`If-Range` di OpenAPI, serta `404 upload_not_found` untuk unggahan basi. Perilaku sementaranya ada di `services/ai/README.md` bagian "Catatan kontrak".
+- `flag_reason` tersendiri untuk isi yang bertentangan dengan transkrip (sejak #42 memakai `new_fact_in_text`).
+- Pemetaan rentang `low_confidence` ke `text_clean`.
+
+## [2.1.0] 2026-09-27 (disahkan 27 September 2026, PR #26; dari tanggapan A di issue #7)
 
 Latar: tinjauan kontrak dari sisi web (issue #7 butir 1–11) dan catatan implementasi mock. Web belum mengimplementasikan klien AI, sehingga perubahan ini tidak memutus konsumen mana pun. **Butir 10 dan 11 secara teknis merusak** (nama rahasia dan cara tanda tangan callback berubah), tetapi dinaikkan sebagai minor karena belum ada konsumen; `AiResult` tetap `schema_version` `2.0` karena isinya tidak berubah.
 
@@ -29,7 +51,7 @@ Latar: tinjauan kontrak dari sisi web (issue #7 butir 1–11) dan catatan implem
 
 - Tambah `fixtures/sample_meeting_30s.wav`: potongan sekitar 33 detik rapat terbuka BALEG DPR RI (WAV mono 16 kHz, 1,06 MB). Sumber dan dasar penggunaan dicatat di `README.md` bagian "Sumber audio fixture". Skema, OpenAPI, dan fixture JSON tidak berubah.
 
-## [2.0.0] 2026-09-26 (diusulkan, berdasarkan rapat mitra 2 tanggal 25 September 2026)
+## [2.0.0] 2026-09-26 (disahkan 26 September 2026, PR #3; berdasarkan rapat mitra 2 tanggal 25 September 2026)
 
 Latar: web harus berjalan di shared hosting pemerintah (tanpa ffmpeg, Redis, Node, Chromium, Docker, atau GPU), layanan AI di mesin GPU terpisah lewat HTTPS, dan keluaran utama berupa narasi Jalannya Rapat yang bisa disalin ke SIGAP.
 

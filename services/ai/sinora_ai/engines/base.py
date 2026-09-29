@@ -22,12 +22,22 @@ M = TypeVar("M", bound=BaseModel)
 
 
 @dataclass(frozen=True)
+class AsrWord:
+    """Kata dari ASR dengan probabilitasnya (0 sampai 1), untuk penanda kata kurang yakin."""
+
+    text: str
+    probability: float
+
+
+@dataclass(frozen=True)
 class AsrPiece:
     """Potongan teks dengan waktu relatif terhadap awal audio yang dikirim ke ASR."""
 
     start_ms: int
     end_ms: int
     text: str
+    words: tuple[AsrWord, ...] = ()
+    """Kata beserta probabilitas bila mesin memberikannya (kosong = tidak tersedia)."""
 
 
 @dataclass(frozen=True)

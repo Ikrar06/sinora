@@ -1,6 +1,6 @@
 # contracts/
 
-Kontrak antarkomponen SINORA versi **2.1.0**. **Sumber kebenaran** untuk integrasi web (A), AI (B), dan evaluasi/templat (C). Bagian B6 di panduan peran adalah ringkasannya; jika berbeda, file di folder ini yang berlaku.
+Kontrak antarkomponen SINORA versi **2.2.0**. **Sumber kebenaran** untuk integrasi web (A), AI (B), dan evaluasi/templat (C). Bagian B6 di panduan peran adalah ringkasannya; jika berbeda, file di folder ini yang berlaku.
 
 Pemilik: Orang A **dan** Orang B (keduanya wajib menyetujui PR). Orang C me-review.
 
@@ -19,10 +19,11 @@ Pemilik: Orang A **dan** Orang B (keduanya wajib menyetujui PR). Orang C me-revi
 | `schemas/upload_status.schema.json` | Respons semua endpoint unggahan | B → A |
 | `schemas/ai_job_request.schema.json` | Isi `POST /v1/jobs` (`upload_id` atau `upload_ids[]`) | A → B |
 | `schemas/ai_job_status.schema.json` | Status pekerjaan + isi callback (`event`, `seq`, `updated_at`) | B → A |
-| `schemas/ai_result.schema.json` | Hasil pemrosesan (`AiResult` 2.0, termasuk `narrative[]`) | B → A, C |
+| `schemas/ai_result.schema.json` | Hasil pemrosesan (`AiResult` 2.0, termasuk `narrative[]`; sejak 2.2 `segments[].low_confidence` opsional) | B → A, C |
 | `schemas/live_messages.schema.json` | Pesan server WebSocket live | B → A |
-| `schemas/notula_pdf_data.schema.json` | Data templat PDF (bentuk JSON dari DTO `NotulaPdfData` 2.0) | A → C |
+| `schemas/notula_pdf_data.schema.json` | Data templat PDF (bentuk JSON dari DTO `NotulaPdfData`; invarian 2.2) | A → C |
 | `fixtures/*.example.json` | Contoh valid untuk tiap skema, dipakai tes dan mode mock | Semua |
+| `fixtures/invalid/*.json` | Contoh **tidak valid** yang wajib ditolak skema (2.2: invarian `notula_pdf_data`); diperiksa `validate.sh` | Semua |
 | `fixtures/ai_callback_signed.example.json` | Vektor uji tanda tangan callback 2.1 (rahasia contoh, header, body mentah) | B → A |
 | `fixtures/sample_meeting_30s.wav` | Audio rapat publik sekitar 33 detik (WAV mono 16 kHz) untuk tes dan mock; sumber di bawah | B → Semua |
 | `validate.sh` | Validasi semua fixture dan OpenAPI | Semua, CI |
@@ -71,6 +72,11 @@ Nama berkas tetap `sample_meeting_30s.wav` sesuai rujukan di panduan dan `.gitig
 - **Urutan status:** `AiJobStatus.seq` naik per job (termasuk lintas retry) dan `updated_at`. Web mengabaikan status dengan `seq` lebih kecil atau sama dengan yang terakhir diproses.
 - **Retry** mempertahankan `job_id` yang sama.
 
+## Perilaku yang ditambahkan di 2.2
+
+- **Kata kurang yakin (`segments[].low_confidence`, opsional).** Daftar `{start, end, score}`: rentang karakter pada `text_raw` (indeks code point Unicode, `start` inklusif, `end` eksklusif; `text_raw[start:end]` adalah kata itu), urut naik dan tidak bertumpuk, `score` = probabilitas kata dari ASR (0 sampai 1) di bawah ambang konfigurasi layanan AI. Array kosong berarti ASR sudah memeriksa dan tidak ada kata yang kurang yakin; field tidak ada berarti tidak dihitung (fitur mati atau mesin ASR tanpa probabilitas kata). Editor boleh menyorot rentang ini; teks dan bukti tidak berubah. `text_clean` tidak punya rentang karena aturan `clean` menggeser posisi karakter. `schema_version` tetap `"2.0"` karena perubahannya aditif.
+- **Invarian `notula_pdf_data` (dari DTO web, PR #47):** `rapat.judul` dan setiap paragraf `jalannya_rapat[]` minimal memuat satu karakter bukan spasi; `tanda_tangan[]` memuat tepat satu `notulis` dan paling banyak satu `pimpinan`. Contoh yang harus ditolak ada di `fixtures/invalid/`.
+
 ## Aturan semantik penting
 
 - `segments[].id` unik dan berurutan mulai 1.
@@ -78,6 +84,7 @@ Nama berkas tetap `sample_meeting_30s.wav` sesuai rujukan di panduan dan `.gitig
 - Butir atau paragraf tanpa bukti valid, atau yang memuat fakta di luar bukti, wajib `flagged: true` dengan `flag_reason`.
 - `narrative[]`: bernomor mulai 1, kronologis, bahasa baku, tanpa fakta baru. Pembukaan di paragraf pertama dan penutupan di paragraf terakhir jika terekam. Teks boleh memuat label `SPK_n`; web menggantinya dengan nama hasil pemetaan pembicara. `item_ids` merujuk `items[].id` yang ada.
 - `assignee` dan `due_date` hanya diisi jika diucapkan; jika tidak, `null`.
+- `segments[].low_confidence` (bila ada) menunjuk teks di `text_raw` segmen yang sama, urut dan tidak bertumpuk.
 - `keputusan` hanya untuk kesepakatan eksplisit; usulan yang tidak disepakati memakai `usulan`.
 - Web menampilkan tahap pemrosesan berdasarkan nilai `stage` yang diterima, bukan urutan tetap.
 - Fixture `ai_result.example.json` sengaja memuat satu butir bertanda (`I4`) dan satu paragraf bertanda (`no` 7) untuk menguji UI dan validasi.

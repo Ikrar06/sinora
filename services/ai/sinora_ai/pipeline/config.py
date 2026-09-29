@@ -61,6 +61,9 @@ class AsrConfig(_Section):
     hotwords_from_glossary: bool = False
     """Tambahkan istilah glosarium (dasar + permintaan job) ke `hotwords` faster-whisper
     (kandidat uji M4, ADR-002). Bukan `initial_prompt`; mesin lain mengabaikannya."""
+    low_confidence_threshold: float | None = Field(default=None, ge=0, le=1)
+    """Kata dengan probabilitas ASR di bawah ambang ini masuk `segments[].low_confidence`
+    (kontrak 2.2). None = mati (tanpa `word_timestamps`, field tidak dikirim)."""
 
 
 class CleanConfig(_Section):
