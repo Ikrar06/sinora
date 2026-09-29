@@ -9,7 +9,7 @@ Logika inti SINORA yang disusun agar bisa dipindah ke SIGAP (Laravel) oleh mitra
 | `Services/` | `AiResultImporter` (AiResult 2.0 → pembicara, transkrip, topik, notula v1 draf; A6.3); nanti versi notula dan penerbitan | Importer ada |
 | `Exceptions/` | `InvalidAiResult` (hasil tidak konsisten), `MinutesAlreadyExist` (impor ganda) | Ada |
 | `Data/` | DTO rapat dan paragraf | M1 |
-| `Formatters/` | `SigapTextFormatter` untuk Salin Teks (KF-24) | M1 |
+| `Formatters/` | `MeetingTimeFormatter` (hari/tanggal dan waktu pelaksanaan seperti SIGAP); nanti `SigapTextFormatter` untuk Salin Teks (KF-24) | Formatter waktu ada |
 | `Ai/` | Klien layanan AI dan penerbit token JWT (kontrak 2.1) | M1 |
 
 Aturan:

@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Policies;
+
+use App\Enums\UserRole;
+use App\Models\Meeting;
+use App\Models\User;
+
+/**
+ * Akses rapat per peran (KF-02, KNF-03, ROLE_A_WEB.md A6.11): notulis hanya
+ * rapat yang ia catat atau buat, pimpinan hanya rapat yang ia pimpin,
+ * administrator semua. Data rapat bisa diubah selama belum Final (SRS UC-02).
+ * Daftar rapat memakai aturan lihat yang sama lewat `Meeting::visibleTo()`.
+ */
+class MeetingPolicy
+{
+    public function view(User $user, Meeting $meeting): bool
+    {
+        return match ($user->role) {
+            UserRole::Admin => true,
+            UserRole::Notulis => $this->isOwnedBy($meeting, $user),
+            UserRole::Pimpinan => $meeting->chair()->is($user),
+        };
+    }
+
+    public function create(User $user): bool
+    {
+        return $user->hasRole(UserRole::Notulis, UserRole::Admin);
+    }
+
+    public function update(User $user, Meeting $meeting): bool
+    {
+        if ($meeting->status->isFinal()) {
+            return false;
+        }
+
+        return $user->isAdmin()
+            || ($user->hasRole(UserRole::Notulis) && $this->isOwnedBy($meeting, $user));
+    }
+
+    private function isOwnedBy(Meeting $meeting, User $user): bool
+    {
+        return $meeting->secretary()->is($user) || $meeting->creator()->is($user);
+    }
+}
