@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Domain\Notulensi\Ai\AiServiceClient;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -20,7 +21,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // bind, bukan singleton, agar konfigurasi yang berubah (tes) berlaku.
+        $this->app->bind(AiServiceClient::class, fn (): AiServiceClient => AiServiceClient::fromConfig());
     }
 
     /**
