@@ -35,8 +35,10 @@ class DemoMeetingSeeder extends Seeder
             return;
         }
 
+        $json = (string) file_get_contents(resource_path(self::FIXTURE));
+
         /** @var array<string, mixed> $result */
-        $result = json_decode((string) file_get_contents(resource_path(self::FIXTURE)), true, flags: JSON_THROW_ON_ERROR);
+        $result = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
 
         if (Meeting::query()->whereKey($result['meeting_id'])->exists()) {
             return;
@@ -48,7 +50,7 @@ class DemoMeetingSeeder extends Seeder
         $notulis = User::query()->where('email', 'notulis@sinora.test')->firstOrFail();
         $pimpinan = User::query()->where('email', 'pimpinan@sinora.test')->firstOrFail();
 
-        DB::transaction(function () use ($importer, $result, $notulis, $pimpinan): void {
+        DB::transaction(function () use ($importer, $json, $result, $notulis, $pimpinan): void {
             $meeting = new Meeting([
                 'title' => 'Rapat Koordinasi Verifikasi Berkas Inovasi',
                 'date' => '2026-09-21',
@@ -91,7 +93,7 @@ class DemoMeetingSeeder extends Seeder
             ]);
             $job->recordings()->attach($recording, ['position' => 1]);
 
-            $importer->import($meeting, $result, $job);
+            $importer->importJson($meeting, $json, $job);
         });
     }
 }

@@ -1,0 +1,374 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sinora.local/schemas/ai_result.schema.json",
+  "title": "AiResult",
+  "description": "Hasil pemrosesan (AiResult 2.0). narrative[] adalah keluaran utama untuk kolom Jalannya Rapat; items[] tetap sebagai rincian terstruktur.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "job_id",
+    "meeting_id",
+    "audio",
+    "models",
+    "speakers",
+    "segments",
+    "topics",
+    "items",
+    "narrative",
+    "timings_ms",
+    "warnings"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "2.0"
+    },
+    "job_id": {
+      "type": "string"
+    },
+    "meeting_id": {
+      "type": "string"
+    },
+    "audio": {
+      "type": "object",
+      "required": [
+        "duration_ms"
+      ],
+      "properties": {
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "models": {
+      "type": "object",
+      "required": [
+        "stt",
+        "diarization",
+        "llm"
+      ],
+      "properties": {
+        "stt": {
+          "type": "string"
+        },
+        "diarization": {
+          "type": "string"
+        },
+        "llm": {
+          "type": "string"
+        },
+        "embedding": {
+          "type": "string"
+        }
+      }
+    },
+    "speakers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "label",
+          "talk_time_ms",
+          "sample"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "pattern": "^SPK_[0-9]+$"
+          },
+          "talk_time_ms": {
+            "type": "integer"
+          },
+          "sample": {
+            "type": "object",
+            "required": [
+              "start_ms",
+              "end_ms"
+            ],
+            "properties": {
+              "start_ms": {
+                "type": "integer"
+              },
+              "end_ms": {
+                "type": "integer"
+              }
+            }
+          },
+          "suggested_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "segments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "start_ms",
+          "end_ms",
+          "speaker",
+          "text_raw",
+          "text_clean"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "start_ms": {
+            "type": "integer"
+          },
+          "end_ms": {
+            "type": "integer"
+          },
+          "speaker": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "text_raw": {
+            "type": "string"
+          },
+          "text_clean": {
+            "type": "string"
+          },
+          "low_confidence": {
+            "type": "array",
+            "description": "Opsional (2.2). Kata yang kurang yakin menurut ASR (probabilitas kata < ambang konfigurasi), untuk disorot editor. Rentang karakter pada text_raw dalam code point Unicode, start inklusif dan end eksklusif (text_raw[start:end] adalah kata itu), urut naik dan tidak bertumpuk. Array kosong: ASR memeriksa dan tidak ada kata yang kurang yakin. Field tidak ada: mesin ASR tidak memberi probabilitas kata atau fitur dimatikan.",
+            "items": {
+              "type": "object",
+              "required": [
+                "start",
+                "end",
+                "score"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "start": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "end": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "Probabilitas kata dari ASR, 0 sampai 1."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "topics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "start_ms",
+          "end_ms",
+          "source"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^T[0-9]+$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "start_ms": {
+            "type": "integer"
+          },
+          "end_ms": {
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "agenda",
+              "detected"
+            ]
+          }
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "section",
+          "topic_id",
+          "text",
+          "speakers",
+          "evidence",
+          "assignee",
+          "due_date",
+          "flagged",
+          "flag_reason"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^I[0-9]+$"
+          },
+          "section": {
+            "enum": [
+              "pembukaan",
+              "pokok_pembahasan",
+              "keputusan",
+              "tindak_lanjut",
+              "usulan",
+              "penutup"
+            ]
+          },
+          "topic_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "speakers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "segment_id",
+                "quote"
+              ],
+              "properties": {
+                "segment_id": {
+                  "type": "integer"
+                },
+                "quote": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "assignee": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "due_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "flagged": {
+            "type": "boolean"
+          },
+          "flag_reason": {
+            "enum": [
+              null,
+              "evidence_not_found",
+              "evidence_empty",
+              "new_fact_in_text"
+            ]
+          }
+        }
+      }
+    },
+    "narrative": {
+      "type": "array",
+      "description": "Paragraf Jalannya Rapat, bernomor kronologis mulai 1, bahasa baku, tanpa fakta baru. Paragraf pertama pembukaan (\"Rapat dibuka oleh ...\"), paragraf terakhir penutupan (\"Rapat ditutup ...\") jika terekam. Teks boleh memuat label pembicara SPK_n yang diganti web dengan nama hasil pemetaan.",
+      "items": {
+        "type": "object",
+        "required": [
+          "no",
+          "text",
+          "evidence",
+          "item_ids",
+          "flagged",
+          "flag_reason"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "no": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "segment_id",
+                "quote"
+              ],
+              "properties": {
+                "segment_id": {
+                  "type": "integer"
+                },
+                "quote": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "item_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^I[0-9]+$"
+            },
+            "description": "Butir items[] yang dirangkum paragraf ini; boleh kosong."
+          },
+          "flagged": {
+            "type": "boolean"
+          },
+          "flag_reason": {
+            "enum": [
+              null,
+              "evidence_not_found",
+              "evidence_empty",
+              "new_fact_in_text"
+            ]
+          }
+        }
+      }
+    },
+    "timings_ms": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer"
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
