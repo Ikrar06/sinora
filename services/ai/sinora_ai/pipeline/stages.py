@@ -16,7 +16,13 @@ from typing import Any
 from sinora_ai import gpu
 from sinora_ai.config import MAX_DURATION_MS
 from sinora_ai.contract import schema_errors
-from sinora_ai.engines.base import STUB_ENGINES, Embedder, Engines, LlmUnavailable
+from sinora_ai.engines.base import (
+    STUB_ENGINES,
+    Embedder,
+    Engines,
+    EngineUnavailable,
+    LlmUnavailable,
+)
 from sinora_ai.engines.bow_embedder import BowEmbedder
 from sinora_ai.jobs.store import JobStore
 from sinora_ai.pipeline import clean as clean_step
@@ -232,13 +238,21 @@ async def transcribe(ctx: RunContext) -> dict[str, Any]:
     turns = transcribe_step.turns_from_dicts(ctx.out("diarize")["turns"])
     probe_loader = ctx.engines.speech_probe
     cfg = ctx.config
+    hotwords = None
+    if cfg.asr.hotwords_from_glossary:
+        hotwords = transcribe_step.hotword_text(cfg.asr.hotwords, [g.term for g in _glossary(ctx)])
 
     def run() -> transcribe_step.TranscribeOutcome:
         probe = probe_loader() if probe_loader is not None else None
         with gpu.loaded(loader, "ASR") as asr:
-            return transcribe_step.transcribe_chunks(reader, turns, cfg.chunks, cfg.vad, asr, probe)
+            return transcribe_step.transcribe_chunks(
+                reader, turns, cfg.chunks, cfg.vad, asr, probe, hotwords
+            )
 
-    outcome = await asyncio.to_thread(run)
+    try:
+        outcome = await asyncio.to_thread(run)
+    except EngineUnavailable as exc:
+        raise StageError("STT_FAILED", f"Mesin ASR tidak dapat dimuat: {exc}") from exc
     if not outcome.segments:
         raise StageError("STT_FAILED", "Tidak ada ucapan yang berhasil ditranskripsi.")
     return {

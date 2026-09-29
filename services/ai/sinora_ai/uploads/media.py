@@ -18,6 +18,10 @@ ALLOWED_FORMAT_TOKENS = frozenset(
     {"mp3", "wav", "ogg", "webm", "matroska", "mp4", "m4a", "mov", "3gp", "flac", "aac"}
 )
 PLAYBACK_BITRATE = "64k"
+# Bitrate rata-rata (ukuran berkas / durasi header) di bawah ini tidak masuk akal untuk audio
+# ucapan (codec ucapan terendah, AMR-NB, 4,75 kbps): header berbohong, misalnya berkas terpotong
+# yang tetap membawa durasi asli. Durasi lalu diukur dengan dekode penuh.
+MIN_PLAUSIBLE_BPS = 3000
 
 
 @dataclass(frozen=True)
@@ -130,6 +134,12 @@ class Media:
         if not audio:
             raise MediaError("audio_decode_failed", "Berkas tidak berisi audio.")
         seconds = _seconds(fmt.get("duration")) or _seconds(audio[0].get("duration"))
+        size = _seconds(fmt.get("size"))
+        if seconds is not None and size and size * 8 / seconds < MIN_PLAUSIBLE_BPS:
+            log.warning(
+                "durasi header %.0f detik tidak sesuai ukuran %d byte; diukur ulang", seconds, size
+            )
+            seconds = None
         if seconds is None:
             seconds = await self._measure_seconds(path)
         return round(seconds * 1000)

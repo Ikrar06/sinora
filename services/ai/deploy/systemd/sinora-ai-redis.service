@@ -1,0 +1,15 @@
+[Unit]
+Description=SINORA AI · Redis antrean (127.0.0.1:6390, container)
+Documentation=file://%h/sinora/services/ai/deploy/README.md
+
+[Service]
+Type=simple
+# Docker Desktop harus sudah menyala (integrasi WSL aktif). Container dibuat ulang setiap start.
+ExecStartPre=-/usr/bin/docker rm -f sinora-ai-redis
+ExecStart=/usr/bin/docker run --rm --name sinora-ai-redis -p 127.0.0.1:6390:6379 redis:7-alpine redis-server --save "" --appendonly no
+ExecStop=/usr/bin/docker stop sinora-ai-redis
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

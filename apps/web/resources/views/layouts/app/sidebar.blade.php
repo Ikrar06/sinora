@@ -12,9 +12,15 @@
 
             <flux:sidebar.nav>
                 <flux:sidebar.group :heading="__('Platform')" class="grid">
-                    <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
+                    <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard', 'meetings.show', 'meetings.edit', 'meetings.editor')" wire:navigate>
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
+                    {{-- UC-02: menu "Buat Notula Baru" untuk notulis dan administrator. --}}
+                    @can('create', \App\Models\Meeting::class)
+                        <flux:sidebar.item icon="plus" :href="route('meetings.create')" :current="request()->routeIs('meetings.create')" wire:navigate>
+                            {{ __('New minutes') }}
+                        </flux:sidebar.item>
+                    @endcan
                 </flux:sidebar.group>
 
                 {{-- Modul admin milik C (C6), rutenya di routes/admin.php. --}}

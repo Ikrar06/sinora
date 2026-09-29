@@ -1,0 +1,6 @@
+# Kandidat uji M4 (ADR-002): potongan < 0,5 detik ditempel ke giliran pembicara sama terdekat,
+# dan yang tidak punya tetangga ditranskripsi sendiri lalu disaring filter halusinasi.
+# Default tetap `drop` sampai ambang filter dikalibrasi C pada data berlabel.
+chunks:
+  short_segments: merge
+  short_standalone: transcribe

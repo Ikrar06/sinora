@@ -43,7 +43,7 @@
                 />
             </div>
 
-            <form method="POST" action="{{ route('two-factor.login.store') }}">
+            <form method="POST" action="{{ route('two-factor.login.store') }}" novalidate>
                 @csrf
 
                 <div class="space-y-5 text-center">
@@ -53,7 +53,7 @@
                                 x-model="code"
                                 length="6"
                                 name="code"
-                                label="OTP Code"
+                                :label="__('Authentication code')"
                                 label:sr-only
                                 class="mx-auto"
                              />

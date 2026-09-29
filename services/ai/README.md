@@ -1,5 +1,7 @@
 # sinora-ai · layanan AI SINORA
 
+Dokumentasi teknis (arsitektur, konfigurasi, mengganti model, setup WSL2 + GPU, Funnel, demo, pemecahan masalah): [`docs/`](docs/README.md).
+
 Layanan yang menerima audio langsung dari browser, memprosesnya menjadi `AiResult` 2.0 (narasi Jalannya Rapat + rincian), dan menyediakan transkrip live. Kontrak: [`contracts/`](../../contracts/README.md) versi 2.1.0. Pemilik: Orang B. Panduan: [`docs/roles/ROLE_B_AI.md`](../../docs/roles/ROLE_B_AI.md).
 
 Status saat ini:
@@ -7,7 +9,7 @@ Status saat ini:
 | Bagian | `SINORA_AI_MODE=mock` | `SINORA_AI_MODE=real` |
 |---|---|---|
 | `/v1/uploads` | Tanpa ffmpeg: durasi dari header WAV, playback berkas asli | **Asli**: ffprobe, MP3 64 kbps mono di latar, status tahan restart |
-| `/v1/jobs` | Mock (fixture) | `SINORA_AI_JOBS_BACKEND=mock`: fixture + peringatan di `warnings`. `SINORA_AI_JOBS_BACKEND=pipeline`: **job sungguhan** lewat Redis + worker, semua tahap dengan checkpoint (tahap AI masih stub) |
+| `/v1/jobs` | Mock (fixture) | `SINORA_AI_JOBS_BACKEND=mock`: fixture + peringatan di `warnings`. `SINORA_AI_JOBS_BACKEND=pipeline`: **job sungguhan** lewat Redis + worker, semua tahap dengan checkpoint. Model asli dipakai untuk mesin di `SINORA_AI_REAL_ENGINES` (`all` di image `gpu`); sisanya stub |
 | `/v1/live` | Naskah tetap | Naskah tetap, atau **transkrip live nyata** (faster-whisper `small`) bila `asr` ada di `SINORA_AI_REAL_ENGINES` |
 
 Backend `pipeline` wajib `SINORA_AI_MODE=real` dan `REDIS_URL`; lihat [Backend pipeline](#backend-pipeline-b-m1-02).
@@ -95,7 +97,7 @@ docker run ... --gpus all sinora-ai:gpu python -m sinora_ai.worker.run     # wor
 | `SINORA_AI_CFG__<bagian>__<kunci>` | - | Timpaan satu kunci, misalnya `SINORA_AI_CFG__asr__model=small` (nilai dibaca sebagai YAML) |
 | `SINORA_AI_STUB_STAGE_SECONDS` | `0` | Jeda buatan per tahap stub (demo dan tes) |
 | `SINORA_AI_REAL_ENGINES` | kosong | Mesin nyata: `all` atau daftar dari `diarization,asr,vad,embedding,llm`; sisanya stub |
-| `SINORA_AI_OLLAMA_URL` | `http://127.0.0.1:11434` | Server Ollama lokal (hanya diakses worker) |
+| `SINORA_AI_OLLAMA_URL` | `http://127.0.0.1:11434` | Server Ollama lokal (hanya diakses worker). `OLLAMA_HOST` diterima sebagai cadangan (tanpa skema → `http://`) |
 | `SINORA_AI_LLM_TIMEOUT_SECONDS` | `600` | Batas waktu satu permintaan LLM |
 | `SINORA_MODEL_DIR` | kosong | Cache model faster-whisper (unduh sekali, lalu `HF_HUB_OFFLINE=1`) |
 | `SINORA_AI_LIVE_WAIT_POLL_SECONDS` | `5` | Jeda pemeriksaan penanda sesi live saat worker menunda job baru |
@@ -238,7 +240,7 @@ Alur curl di atas berlaku apa adanya: `POST /v1/jobs` → callback `job.progress
 | `diarize` | **Nyata** bila `diarization` dipilih, selain itu stub | `speakers.speaker_labels`, `relabel_turns`, `speaker_summaries` | pyannote `speaker-diarization-community-1` (keluaran eksklusif), `min/max_speakers` dari `options` job lalu konfigurasi, label `SPK_1..n` menurut kemunculan pertama. Tanpa giliran: `DIARIZATION_FAILED`. Stub: satu pembicara sepanjang audio |
 | `transcribe` | **Nyata** bila `asr` dipilih, selain itu stub | `turns.build_chunks`, `hallucination.assess_chunk`, `speakers.renumber_segments` | Potongan per giliran (padding 0,3 s, < 0,5 s dibuang atau ditempel), gerbang energi + Silero VAD (bila `vad` dipilih), faster-whisper per potongan tanpa konteks antar-potongan, filter halusinasi, satu segmen per potongan teks ASR dengan waktu di linimasa rekaman. Tanpa teks: `STT_FAILED`. Stub: satu segmen per 30 detik |
 | `clean` | **Nyata** | `clean.clean_text` (aturan + `glossary`), `facts.find_new_facts` | Aturan R5.4 dan koreksi glosarium dari `POST /v1/jobs` (ambang `clean.glossary_fuzzy_threshold`). Bila `clean.llm_polish` dan LLM nyata: perapian ejaan per 20 segmen dengan prompt `clean_v1`; hasil yang menambah angka/tanggal/nama atau mengubah terlalu banyak ditolak per segmen. Galat LLM hanya menjadi peringatan |
-| `segment` | **Nyata** | `topics` (agenda, TextTiling, batas panjang, dibahas ulang) | Jendela 60 detik di-embed (BGE-M3 bila `embedding` dipilih, selain itu kemiripan kata kunci tanpa model). Dengan agenda: batas saat butir dominan berganti, judul = butir, `source: agenda`. Tanpa agenda: LLM mencari topik yang disebut pimpinan di 8 menit pertama (`topics_v1`), selain itu TextTiling; judul dari LLM (`topic_titles_v1`, ≤ 8 kata) atau kata kunci, `source: detected`. Topik 3 sampai 15 menit; topik yang dibahas ulang diberi akhiran "(lanjutan)" |
+| `segment` | **Nyata** | `topics` (agenda, TextTiling, batas panjang, dibahas ulang) | Jendela 60 detik di-embed (BGE-M3 bila `embedding` dipilih, selain itu kemiripan kata kunci tanpa model). Dengan agenda: batas saat butir dominan berganti, judul = butir, `source: agenda`. Tanpa agenda: LLM mencari topik yang disebut pimpinan di 8 menit pertama (`topics_v1`), selain itu TextTiling; judul dari LLM (`topic_titles_v1`, ≤ 8 kata) atau kata kunci, `source: detected`. Topik 3 sampai 15 menit. Tanpa agenda, topik bersebelahan yang mirip (≥ `segment.merge_threshold`) atau berjudul sama digabung selama ≤ 15 menit; topik yang dibahas ulang di tempat lain diberi akhiran "(lanjutan)" dalam batas 8 kata. Butir pseudo-agenda kembar dihitung sekali |
 | `extract` | **Nyata** bila `llm` dipilih, selain itu stub | `windows`, `evidence.locate_quote`, `dates.guard_item_fields`, `merge` | Jendela 6 menit (tumpang 1 menit) ke LLM dengan prompt `extract_v1` dan skema JSON. Kutipan diganti potongan persis dari segmen (≤ 20 kata); kutipan yang tidak ditemukan dipertahankan agar `validate` menandainya. `assignee`/`due_date` yang tidak diucapkan dikosongkan dengan peringatan. Deduplikasi antarjendela, `topic_id`, id `I1..In`. Keluaran tidak valid: jendela dilewati dengan peringatan; Ollama mati: `LLM_UNAVAILABLE`. Stub: satu butir berbukti segmen 1 |
 | `compose` | **Nyata** bila `llm` dipilih, selain itu stub | `narrative`, `facts.find_new_facts`, `evidence.locate_quote` | Rincian ditulis ulang ke bahasa baku (`items_v1`; ditolak per butir bila menambah fakta). Narasi per topik (`narrative_v1`; `single_pass` hanya untuk rapat pendek), kutipan diganti potongan persis, paragraf "Rapat dibuka/ditutup" dibuang bila tidak terekam, fakta baru ditulis ulang sekali (`rewrite_v1`) lalu dibiarkan untuk ditandai `validate`. Topik yang keluarannya tidak valid diganti paragraf dari rinciannya. Stub: satu paragraf per ±5 menit |
 | `validate` | **Semi-nyata** | `evidence.validate_block`, `narrative.check_narrative`, `find_opening`/`find_closing` | Kutipan dicek terhadap segmen, struktur narasi dicek, lalu skema `ai_result` 2.0 (`jsonschema`). Gagal: `LLM_INVALID_OUTPUT` |
@@ -276,7 +278,9 @@ uv run sinora-ai stage extract --input hasil.json.work/jobs/<job_id>/stage_segme
 
 **Saran nama pembicara (R5.11).** `validate` mengisi `speakers[].suggested_name` dari perkenalan diri ("nama saya ...", "saya Kepala Bidang ...", "saya dari bidang ...") atau sapaan saat mempersilakan ("silakan Pak Kabid") untuk pembicara berikutnya. Bila `meeting.participants` diisi, hanya saran yang cocok dengan peserta yang dipakai. Tidak pernah diterapkan otomatis; tanpa sidik suara.
 
-**Konfigurasi (R6, KNF-27).** `configs/default.yaml` berisi default ADR-002: faster-whisper `large-v3-turbo` `int8_float16` tanpa konteks antar-potongan, `short_segments: drop`, Silero VAD, pyannote `community-1`, `qwen3.5:9b` dengan `think: false` dan `num_ctx` 16384. Penantang ada di `configs/candidates/`. Kunci yang salah ketik ditolak saat start.
+**Benchmark ASR lokal (ADR-002).** `scripts/bench/asr_bench.py run AUDIO... --out DIR` lalu `report --out DIR` membandingkan faster-whisper turbo, Qwen3-ASR, hotwords, dan `short_segments` drop/merge (WER/CER, waktu, RTF, VRAM), lalu menerapkan aturan ganti ADR-002. `DIR` harus di luar repo. Lihat [`scripts/bench/README.md`](scripts/bench/README.md).
+
+**Konfigurasi (R6, KNF-27).** `configs/default.yaml` berisi default ADR-002: faster-whisper `large-v3-turbo` `int8_float16` tanpa konteks antar-potongan, `short_segments: drop`, Silero VAD, pyannote `community-1`, `qwen3.5:9b` dengan `think: false` dan `num_ctx` 16384. Penantang ada di `configs/candidates/`: `asr_qwen3.yaml` (Qwen3-ASR-1.7B batch), `live_qwen3.yaml` (Qwen3-ASR-0.6B live), `llm_gemma4_12b.yaml`, serta kandidat uji M4 `asr_hotwords_glosarium.yaml` (glosarium sebagai `hotwords` faster-whisper) dan `chunks_merge.yaml` (`short_segments: merge` dengan potongan pendek berdiri sendiri yang disaring filter halusinasi). Qwen3-ASR butuh paket `qwen-asr` yang dipasang terpisah di PC GPU (tidak ada di extra `gpu` karena mem-pin transformers 4.57); tanpa paket itu job gagal `STT_FAILED` dan `doctor` melaporkan `paket_qwen_asr`. Kunci yang salah ketik ditolak saat start.
 
 ## Perilaku unggahan: mock vs real
 
@@ -364,3 +368,101 @@ Belum diatur kontrak; perilaku sementara seperti tertulis di atas:
 5. `ETag`, `Last-Modified`, `If-None-Match`, dan `If-Range` pada playback belum disebut di OpenAPI (CORS sudah mengeksposnya).
 6. Unggahan basi yang dihapus otomatis menjawab `404 upload_not_found`.
 7. `Idempotency-Key` di backend mock disimpan di memori (hilang saat restart); backend pipeline menyimpannya di `SINORA_AI_DATA_DIR/idempotency/` (tahan restart).
+
+## Runbook operasional (PC GPU, demo, dan gladi)
+
+Versi model, prompt, dan konfigurasi rilis: [`CHANGELOG.md`](CHANGELOG.md).
+
+### 1. Persiapan sekali
+
+```bash
+cd services/ai
+uv sync --extra gpu
+source scripts/env.sh                                   # LD_LIBRARY_PATH untuk cuBLAS (ctranslate2)
+ollama pull qwen3.5:9b && ollama pull gemma4:12b         # LLM utama dan pemeriksa konsistensi
+# Model Hugging Face (sekali, butuh internet dan token yang sudah menerima syarat pyannote):
+HF_HUB_OFFLINE=0 uv run python -c "
+from faster_whisper import WhisperModel
+for m in ('large-v3-turbo', 'small'): WhisperModel(m, device='cpu', compute_type='int8')
+from pyannote.audio import Pipeline; Pipeline.from_pretrained('pyannote/speaker-diarization-community-1')
+from sentence_transformers import SentenceTransformer; SentenceTransformer('BAAI/bge-m3')"
+SINORA_AI_REAL_ENGINES=all HF_HUB_OFFLINE=1 uv run sinora-ai doctor   # harus diakhiri "Siap."
+```
+
+`doctor` mencetak `Belum siap: ...` beserta nama pemeriksaan yang gagal: model yang belum ada di cache (`model_asr`, `model_asr_live`, `model_diarisasi`, `model_embedding`), tag Ollama (`ollama`, `ollama_pemeriksa`), CUDA, Redis, atau ffmpeg.
+
+### 2. Menyalakan dan mematikan
+
+**Native (PC pengembang, paling cepat untuk demo):**
+
+```bash
+docker run -d --name sinora-redis -p 127.0.0.1:6390:6379 redis:7-alpine      # sekali; berikutnya: docker start sinora-redis
+export SINORA_AI_MODE=real SINORA_AI_JOBS_BACKEND=pipeline SINORA_AI_REAL_ENGINES=all HF_HUB_OFFLINE=1
+export REDIS_URL=redis://127.0.0.1:6390/0 APP_URL=https://<alamat-web>
+export AI_API_KEY=... AI_JWT_SECRET=... AI_CALLBACK_SECRET=...                # sama dengan .env web
+source scripts/env.sh
+uv run uvicorn sinora_ai.api.main:app --host 127.0.0.1 --port 8100 --proxy-headers &   # API
+uv run python -m sinora_ai.worker.run &                                                 # worker (satu proses)
+```
+
+Mematikan: hentikan kedua proses (Ctrl+C atau `kill <pid>`), lalu `docker stop sinora-redis`. Job yang sedang berjalan ditandai gagal ("Worker berhenti di tengah pekerjaan") saat worker menyala lagi; web atau operator memanggil `POST /v1/jobs/{id}/retry` untuk melanjutkan dari checkpoint terakhir.
+
+**Docker compose GPU (milik C, `infra/docker-compose.gpu.yml`):**
+
+```bash
+docker compose -f infra/docker-compose.gpu.yml --profile worker up -d --build
+docker compose -f infra/docker-compose.gpu.yml --profile worker down
+```
+
+Isi `infra/.env` dengan `SINORA_AI_MODE=real`, `SINORA_AI_JOBS_BACKEND=pipeline`, dan `SINORA_AI_OLLAMA_URL=http://ollama:11434`. Target `gpu` sudah menyalakan `SINORA_AI_REAL_ENGINES=all`. Model Ollama diunduh sekali ke volume: `docker compose ... exec ollama ollama pull qwen3.5:9b` (dan `gemma4:12b`).
+
+### 3. Log dan pemantauan
+
+| Yang dilihat | Di mana |
+|---|---|
+| Permintaan API | keluaran uvicorn (native) atau `docker compose ... logs -f ai-api` |
+| Tahap job, VRAM per tahap, callback | log worker: baris `VRAM sebelum/setelah <tahap>`, `callback ... gagal/menyerah` |
+| Checkpoint per tahap | `$SINORA_AI_DATA_DIR/jobs/<job_id>/stage_<tahap>.json`; potongan audio yang dibuang ASR ada di `stage_transcribe.json` → `audit` |
+| VRAM keseluruhan | `nvidia-smi -l 1`; model Ollama yang termuat: `curl localhost:11434/api/ps` |
+| Status job | `curl -H "Authorization: Bearer $AI_API_KEY" localhost:8100/v1/jobs/<job_id>` |
+
+### 4. Mengganti model atau konfigurasi (KNF-27)
+
+- **Satu kunci:** `SINORA_AI_CFG__<bagian>__<kunci>=<nilai>`, misalnya `SINORA_AI_CFG__llm__model=gemma4:12b` atau `SINORA_AI_CFG__compose__consistency=false` (lebih cepat, tanpa pemeriksa).
+- **Satu set:** berkas kandidat di `configs/candidates/` lalu `SINORA_AI_PIPELINE_CONFIG=configs/candidates/<nama>.yaml`.
+- **Model LLM baru:** `ollama pull <tag>`, isi `llm.model` atau `compose.consistency_model`, jalankan `sinora-ai doctor`, lalu tes regresi `uv run pytest -m llm -s` sebelum dipakai.
+- **Bandingkan tanpa memproses ulang audio:** `sinora-ai stage extract|compose --input <checkpoint> --config <kandidat>`.
+
+### 5. Pemecahan masalah umum
+
+| Gejala | Penyebab umum | Langkah |
+|---|---|---|
+| Job gagal `LLM_UNAVAILABLE` | Ollama mati atau URL salah (di container: `SINORA_AI_OLLAMA_URL=http://ollama:11434`) | `curl $SINORA_AI_OLLAMA_URL/api/tags`, nyalakan Ollama, lalu `POST /v1/jobs/{id}/retry` |
+| Job gagal `OUT_OF_MEMORY` | Proses lain memakai GPU (misalnya aplikasi lain, atau model Ollama lain tertinggal) | `nvidia-smi`, lepas model Ollama (`curl localhost:11434/api/generate -d '{"model":"<tag>","keep_alive":0}'`), lalu retry |
+| Hasil berisi teks contoh, bukan isi rapat | `SINORA_AI_REAL_ENGINES` kosong (mesin stub) | set `all`, lalu restart worker |
+| `libcublas.so.12 not found` | `LD_LIBRARY_PATH` belum diatur | `source scripts/env.sh` (native); image `gpu` sudah mengaturnya |
+| Model mencoba diunduh saat job | Cache kosong, dan `HF_HUB_OFFLINE=1` membuat galat | jalankan langkah 1 dengan internet, lalu `doctor` |
+| Browser ditolak CORS atau WebSocket 403 | `APP_URL` tidak sama persis dengan origin web (skema, host, port) | samakan `APP_URL`, restart API |
+| Web tidak menerima callback | Web tidak terjangkau dari PC GPU (callback best effort, 4 percobaan) | job tetap selesai; web memakai polling `GET /v1/jobs/{id}` sebagai cadangan |
+| Job tertahan `queued` | Worker mati, atau sesi live aktif (worker menunda job batch) | cek log worker; akhiri sesi live |
+
+### 6. Tunnel HTTPS untuk demo (ADR-003)
+
+**Alamat tetap (disarankan):** Tailscale Funnel dengan layanan systemd; lihat [`deploy/README.md`](deploy/README.md). Quick tunnel di bawah hanya untuk uji sesaat.
+
+```bash
+cloudflared tunnel --url http://127.0.0.1:8100        # quick tunnel; mencetak https://<acak>.trycloudflare.com
+curl https://<acak>.trycloudflare.com/v1/health       # cek dari luar
+```
+
+Isi `AI_PUBLIC_URL` web (untuk browser) dan `AI_SERVICE_URL` (untuk server web) dengan alamat tunnel. `APP_URL` layanan AI tetap berisi alamat web. Alamat quick tunnel berganti setiap dinyalakan, jadi untuk gladi dan Expo pakai named tunnel (akun Cloudflare pemilik repo). Hanya port 8100 yang diekspos; Redis dan Ollama tetap lokal.
+
+### 7. Langkah demo
+
+1. Nyalakan Redis, API, dan worker (bagian 2), lalu `sinora-ai doctor` harus "Siap.".
+2. Tunnel (bagian 6) bila web di internet; cek `/v1/health` dari luar.
+3. Uji cepat: unggah `contracts/fixtures/sample_meeting_30s.wav` dari web; hasil sekitar 1 menit.
+4. Demo rapat panjang: pakai hasil cadangan yang sudah diproses bila waktu terbatas (rekaman 60 menit butuh sekitar 19 menit).
+5. Transkrip live: buka halaman rekam di web. Worker otomatis menunda job batch selama sesi live aktif.
+
+**Mode tanpa internet (Expo):** web dan AI berjalan di jaringan lokal yang sama, tanpa tunnel. Isi `APP_URL`, `AI_PUBLIC_URL`, dan `AI_SERVICE_URL` dengan alamat IP lokal. Semua model sudah di cache (`HF_HUB_OFFLINE=1`) dan Ollama lokal, jadi tidak ada panggilan keluar. Uji dengan mematikan Wi-Fi atau internet sebelum demo, lalu jalankan `doctor` dan satu job sampel.

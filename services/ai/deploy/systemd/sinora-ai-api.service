@@ -1,0 +1,17 @@
+[Unit]
+Description=SINORA AI · API (uvicorn, 127.0.0.1:8100)
+Documentation=file://%h/sinora/services/ai/deploy/README.md
+After=sinora-ai-redis.service
+Wants=sinora-ai-redis.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/sinora/services/ai
+# Rahasia dan URL di luar repo (dibuat install.sh, izin 600).
+EnvironmentFile=%h/.config/sinora-ai/ai.env
+ExecStart=/bin/bash -c 'source scripts/env.sh >/dev/null && exec %h/.local/bin/uv run --no-sync uvicorn sinora_ai.api.main:app --host 127.0.0.1 --port 8100 --proxy-headers'
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
