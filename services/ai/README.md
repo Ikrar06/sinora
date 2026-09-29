@@ -1,5 +1,7 @@
 # sinora-ai · layanan AI SINORA
 
+Dokumentasi teknis (arsitektur, konfigurasi, mengganti model, setup WSL2 + GPU, Funnel, demo, pemecahan masalah): [`docs/`](docs/README.md).
+
 Layanan yang menerima audio langsung dari browser, memprosesnya menjadi `AiResult` 2.0 (narasi Jalannya Rapat + rincian), dan menyediakan transkrip live. Kontrak: [`contracts/`](../../contracts/README.md) versi 2.2.0. Pemilik: Orang B. Panduan: [`docs/roles/ROLE_B_AI.md`](../../docs/roles/ROLE_B_AI.md).
 
 Status saat ini:
