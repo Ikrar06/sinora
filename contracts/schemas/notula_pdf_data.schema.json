@@ -150,39 +150,20 @@
       "type": "array",
       "minItems": 1,
       "maxItems": 2,
-      "description": "Notulis wajib tepat satu; pimpinan opsional paling banyak satu (setiap peran unik, 2.2). Urutan tampil mengikuti urutan array.",
-      "allOf": [
-        {
-          "contains": {
-            "type": "object",
-            "required": [
-              "peran"
-            ],
-            "properties": {
-              "peran": {
-                "const": "notulis"
-              }
-            }
-          },
-          "minContains": 1,
-          "maxContains": 1
-        },
-        {
-          "contains": {
-            "type": "object",
-            "required": [
-              "peran"
-            ],
-            "properties": {
-              "peran": {
-                "const": "pimpinan"
-              }
-            }
-          },
-          "minContains": 0,
-          "maxContains": 1
+      "description": "Notulis wajib tepat satu; pimpinan opsional. Karena peran hanya notulis atau pimpinan dan paling banyak 2 butir, pimpinan otomatis paling banyak satu (setiap peran unik, 2.2). Urutan tampil mengikuti urutan array.",
+      "contains": {
+        "type": "object",
+        "required": [
+          "peran"
+        ],
+        "properties": {
+          "peran": {
+            "const": "notulis"
+          }
         }
-      ],
+      },
+      "minContains": 1,
+      "maxContains": 1,
       "items": {
         "type": "object",
         "required": [
