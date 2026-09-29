@@ -51,7 +51,7 @@ class FasterWhisperEngine:
         self._hotwords = hotwords
         self._word_timestamps = word_probabilities
 
-    def transcribe(self, pcm: bytes) -> AsrOutput:
+    def transcribe(self, pcm: bytes, *, hotwords: str | None = None) -> AsrOutput:
         audio = self._np.frombuffer(pcm, dtype=self._np.int16).astype(self._np.float32) / 32768.0
         if audio.size < SAMPLE_RATE // 10:
             return AsrOutput(())
@@ -59,7 +59,7 @@ class FasterWhisperEngine:
             "language": self._language,
             "condition_on_previous_text": False,
             "initial_prompt": None,
-            "hotwords": self._hotwords,
+            "hotwords": hotwords if hotwords is not None else self._hotwords,
             "word_timestamps": self._word_timestamps,
         }
         if self._batched is not None:

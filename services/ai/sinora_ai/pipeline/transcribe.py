@@ -7,7 +7,11 @@
    `chunks.min_chunk_s` dibuang atau ditempel sesuai `chunks.short_segments`).
 2. Gerbang hening/derau sebelum ASR: energi RMS potongan < `vad.min_rms_dbfs` → dibuang; bila VAD
    nyata tersedia, proporsi ucapan < `vad.min_speech_ratio` → dibuang.
-3. ASR per potongan **tanpa konteks antar-potongan** (tiap potongan berdiri sendiri).
+3. ASR per potongan **tanpa konteks antar-potongan** (tiap potongan berdiri sendiri). Bila
+   `asr.hotwords_from_glossary`, istilah glosarium dikirim sebagai `hotwords` faster-whisper
+   (kandidat uji, bukan `initial_prompt`). Dengan `short_segments: merge` dan
+   `chunks.short_standalone: transcribe`, potongan pendek tanpa tetangga pembicara sama
+   ditranskripsi sendiri lalu disaring filter halusinasi (frasa sopan pada potongan pendek).
 4. Filter halusinasi (`textproc.hallucination`): dulu per potongan teks ASR (frasa khas,
    pengulangan, kepadatan), lalu per potongan audio atas teks yang tersisa (frasa sopan pada
    potongan pendek yang berdiri sendiri, skor tanpa ucapan, rasio ucapan VAD, posisi di rapat).
@@ -24,6 +28,7 @@ disimpan di checkpoint tahap, tidak di AiResult.
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -36,6 +41,24 @@ from sinora_ai.textproc.hallucination import assess_chunk
 from sinora_ai.textproc.speakers import TranscriptSegment, renumber_segments
 from sinora_ai.textproc.turns import Chunk, ChunkConfig, Turn, build_chunks
 
+MAX_HOTWORDS_CHARS = 400
+"""Batas panjang `hotwords`: faster-whisper memasukkannya ke prompt (paling banyak ±224 token)."""
+
+
+def hotword_text(base: str | None, terms: Sequence[str]) -> str | None:
+    """`asr.hotwords` + istilah glosarium tanpa duplikat, dipotong per istilah di
+    `MAX_HOTWORDS_CHARS`. None bila kosong (mesin memakai bawaannya)."""
+    words: list[str] = []
+    seen: set[str] = set()
+    for item in [base or "", *terms]:
+        item = " ".join(item.split())
+        if item and item.casefold() not in seen:
+            if len(" ".join([*words, item])) > MAX_HOTWORDS_CHARS:
+                break
+            seen.add(item.casefold())
+            words.append(item)
+    return " ".join(words) or None
+
 
 def chunk_config(cfg: ChunksConfig) -> ChunkConfig:
     return ChunkConfig(
@@ -44,6 +67,7 @@ def chunk_config(cfg: ChunksConfig) -> ChunkConfig:
         min_duration_ms=round(cfg.min_chunk_s * 1000),
         short_segments=cfg.short_segments,
         short_merge_max_gap_ms=round(cfg.merge_max_gap_s * 1000),
+        short_standalone=cfg.short_standalone,
     )
 
 
@@ -110,9 +134,10 @@ def _transcribe_chunk(
     signals: _ChunkSignals,
     stats: TranscribeStats,
     audit: list[dict[str, Any]] | None = None,
+    hotwords: str | None = None,
     low_confidence_threshold: float | None = None,
 ) -> list[TranscriptSegment]:
-    out = asr.transcribe(pcm)
+    out = asr.transcribe(pcm, hotwords=hotwords)
     # Saring potongan teks dulu (frasa khas, pengulangan, kepadatan), agar satu halusinasi di ujung
     # potongan audio tidak ikut membuang ucapan yang sah di depannya.
     kept: list[tuple[int, int, str, tuple[AsrWord, ...]]] = []
@@ -187,6 +212,7 @@ def transcribe_chunks(
     vad_cfg: VadConfig,
     asr: AsrEngine,
     probe: SpeechProbe | None,
+    hotwords: str | None = None,
     low_confidence_threshold: float | None = None,
 ) -> TranscribeOutcome:
     stats = TranscribeStats()
@@ -230,7 +256,9 @@ def transcribe_chunks(
         signals = _ChunkSignals(
             speech_ratio, chunk.start_ms / duration, raw[-1].text_raw if raw else None
         )
-        raw += _transcribe_chunk(chunk, pcm, asr, signals, stats, audit, low_confidence_threshold)
+        raw += _transcribe_chunk(
+            chunk, pcm, asr, signals, stats, audit, hotwords, low_confidence_threshold
+        )
     segments, _ = renumber_segments(raw)
     stats.segments = len(segments)
     warnings = []

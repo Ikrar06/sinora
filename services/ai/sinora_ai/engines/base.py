@@ -54,8 +54,11 @@ class AsrOutput:
 class AsrEngine(Protocol):
     name: str
 
-    def transcribe(self, pcm: bytes) -> AsrOutput:
-        """PCM16LE mono 16 kHz → teks bercap waktu. Tanpa konteks antar-potongan."""
+    def transcribe(self, pcm: bytes, *, hotwords: str | None = None) -> AsrOutput:
+        """PCM16LE mono 16 kHz → teks bercap waktu. Tanpa konteks antar-potongan.
+
+        `hotwords`: istilah pendorong untuk job ini (menimpa bawaan mesin); mesin yang tidak
+        mendukungnya mengabaikan."""
         ...
 
 
@@ -89,6 +92,10 @@ class LlmClient(Protocol):
     async def unload(self) -> None:
         """Lepas model dari VRAM (Ollama `keep_alive: 0`) di akhir tahap."""
         ...
+
+
+class EngineUnavailable(RuntimeError):
+    """Mesin nyata tidak bisa dimuat karena paket atau konfigurasi (bukan galat sementara)."""
 
 
 class LlmError(Exception):

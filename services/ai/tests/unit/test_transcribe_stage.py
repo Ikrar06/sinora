@@ -140,7 +140,7 @@ def test_teks_kosong_dan_potongan_teks_halusinasi(tmp_path: Path) -> None:
     class Asr:
         name = "x"
 
-        def transcribe(self, pcm: bytes) -> AsrOutput:
+        def transcribe(self, pcm: bytes, *, hotwords: str | None = None) -> AsrOutput:
             return AsrOutput(
                 (
                     AsrPiece(0, 1000, "  "),
@@ -403,3 +403,62 @@ def test_low_confidence_sampai_ke_ai_result_yang_lolos_skema(tmp_path: Path) -> 
     for seg in segments:
         for span in seg["low_confidence"]:
             assert 0 <= span["start"] < span["end"] <= len(seg["text_raw"])
+
+
+# ---------- opsi uji M4: potongan pendek berdiri sendiri dan hotwords ----------
+
+SHORT_TURNS = [Turn(0, 3000, "A"), Turn(4020, 4470, "B")]  # B 450 ms di wilayah ucapan
+
+
+def test_potongan_pendek_berdiri_sendiri_disaring_filter_halusinasi(tmp_path: Path) -> None:
+    reader = WavReader(meeting_wav(tmp_path))
+    merge = CHUNKS.model_copy(update={"short_segments": "merge", "short_standalone": "transcribe"})
+    script = ["kalimat pertama", "Terima kasih."]
+    # sinyal audio lemah (no_speech_prob tinggi): frasa sopan pada potongan pendek dibuang
+    weak = transcribe_chunks(
+        reader, SHORT_TURNS, merge, VAD, FakeAsr(script=script, no_speech_prob=0.9), None
+    )
+    assert [s.text_raw for s in weak.segments] == ["kalimat pertama"]
+    assert weak.stats.hallucination_dropped == 1
+    # tanpa sinyal lemah: dibiarkan tetapi ditandai untuk ditinjau
+    kept = transcribe_chunks(reader, SHORT_TURNS, merge, VAD, FakeAsr(script=script), None)
+    assert [(s.speaker, s.text_raw) for s in kept.segments] == [
+        ("A", "kalimat pertama"),
+        ("B", "Terima kasih."),
+    ]
+    assert kept.stats.flagged == 1
+    # jawaban singkat yang bukan frasa sopan tetap menjadi segmen
+    agree = transcribe_chunks(
+        reader, SHORT_TURNS, merge, VAD, FakeAsr(script=["kalimat pertama", "Setuju."]), None
+    )
+    assert [s.text_raw for s in agree.segments] == ["kalimat pertama", "Setuju."]
+    default = transcribe_chunks(reader, SHORT_TURNS, CHUNKS, VAD, FakeAsr(script=["x"]), None)
+    assert default.stats.short_turns_dropped == 1
+
+
+def test_hotword_text_tanpa_duplikat_dan_dibatasi() -> None:
+    from sinora_ai.pipeline.transcribe import MAX_HOTWORDS_CHARS, hotword_text
+
+    assert hotword_text(None, []) is None
+    assert hotword_text(" Brida ", ["brida", "SIGAP", "  daftar  hadir "]) == (
+        "Brida SIGAP daftar hadir"
+    )
+    long = hotword_text(None, [f"istilah{i:03d}" for i in range(200)])
+    assert long is not None and len(long) <= MAX_HOTWORDS_CHARS
+
+
+def test_hotwords_dari_glosarium_hanya_bila_diaktifkan(tmp_path: Path) -> None:
+    asr = FakeAsr()
+    ctx = make_ctx(tmp_path, Engines(asr=lambda: asr), glossary=[{"term": "Kemendagri"}])
+    ctx.outputs["diarize"] = {"turns": [{"start_ms": 0, "end_ms": 3000, "speaker": "SPK_1"}]}
+    asyncio.run(stages.transcribe(ctx))
+    assert asr.hotwords == [None]  # bawaan: glosarium tidak dikirim ke ASR (ADR-002)
+
+    asr.hotwords.clear()
+    on = ctx.config.asr.model_copy(update={"hotwords_from_glossary": True})
+    ctx.config = ctx.config.model_copy(update={"asr": on})
+    asyncio.run(stages.transcribe(ctx))
+    sent = asr.hotwords[0]
+    assert sent is not None
+    assert sent.startswith("Brida SIGAP")  # glosarium dasar dulu, lalu glosarium job
+    assert sent.split()[-1] == "Kemendagri"

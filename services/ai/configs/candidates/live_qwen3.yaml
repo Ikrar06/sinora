@@ -1,0 +1,6 @@
+# Penantang ASR live (R5.10, ADR-002): Qwen3-ASR-0.6B. Default tetap faster-whisper small.
+# Pakai bila jeda pratinjau tetap <= 10 detik dan mutunya lebih baik pada uji di PC GPU.
+live:
+  engine: qwen3_asr
+  model: Qwen/Qwen3-ASR-0.6B
+  compute_type: bfloat16

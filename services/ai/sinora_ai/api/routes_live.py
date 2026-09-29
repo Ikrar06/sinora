@@ -2,7 +2,8 @@
 
 - Mode mock, atau mode real tanpa ASR nyata: naskah tetap (`mock/live_script.py`).
 - Mode real dengan `asr` di `SINORA_AI_REAL_ENGINES`: frame PCM16LE 16 kHz mono dari browser
-  diproses `live.segmenter.LiveSegmenter` dengan faster-whisper `small` (R5.10): `partial` sekitar
+  diproses `live.segmenter.LiveSegmenter` dengan faster-whisper `small` (R5.10; penantang
+  `live.engine: qwen3_asr`, misalnya `Qwen/Qwen3-ASR-0.6B`): `partial` sekitar
   tiap `live.partial_interval_ms`, `final` setelah hening `live.final_silence_ms`. Model dimuat
   sekali per proses dan dipakai bergantian oleh sesi (kunci). Selama sesi berjalan, penanda
   `sinora:live:active` di Redis (bila `REDIS_URL` ada) membuat worker batch menunda job baru.
@@ -46,10 +47,13 @@ def build_live_runtime(settings: Settings) -> LiveRuntime | None:
         return None
     cfg = load_pipeline_config(settings.config_dir, settings.pipeline_config)
     live = cfg.live
-    if live.engine != "faster_whisper":
-        raise ValueError(f"Mesin live {live.engine} belum diimplementasikan; pakai faster_whisper")
 
     def load() -> StreamingAsr:
+        if live.engine == "qwen3_asr":
+            from sinora_ai.engines.qwen3_asr_engine import Qwen3AsrStreaming
+
+            return Qwen3AsrStreaming(live.model, device=cfg.device, compute_type=live.compute_type)
+
         from sinora_ai.live.engine import FasterWhisperStreaming
 
         return FasterWhisperStreaming(

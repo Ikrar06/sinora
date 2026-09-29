@@ -12,6 +12,7 @@ chunks:
   short_segments: drop          # drop | merge (merge butuh filter halusinasi terkalibrasi)
   merge_max_gap_s: 5.0
   merge_gap_s: 3.0              # gabung giliran pembicara sama bila jeda <= 3 dtk (uji e2e: WER 0,41 -> 0,305)
+  short_standalone: drop        # hanya untuk merge: drop | transcribe (potongan pendek sendiri + filter halusinasi)
 vad:
   engine: silero
   min_speech_ratio: 0.2
@@ -25,6 +26,7 @@ asr:
   condition_on_previous_text: false
   context: none                 # tanpa konteks antar-potongan; glosarium tidak dipakai sebagai prompt
   hotwords: null                # kandidat uji M4
+  hotwords_from_glossary: false # true: istilah glosarium dikirim sebagai hotwords faster-whisper (kandidat uji)
   low_confidence_threshold: null  # 0..1; mis. 0.5 → kata < 0,5 disorot editor (kontrak 2.2). null = mati
 clean:
   glossary_fuzzy_threshold: 90

@@ -60,10 +60,20 @@ def _checker_model(config: PipelineConfig) -> str | None:
 
 def asr_loader(settings: Settings, config: PipelineConfig) -> Callable[[], AsrEngine]:
     asr = config.asr
-    if asr.engine != "faster_whisper":
-        raise ValueError(
-            f"Mesin ASR {asr.engine} belum diimplementasikan; pakai faster_whisper (ADR-002)"
-        )
+    if asr.engine == "qwen3_asr":
+
+        def load_qwen() -> AsrEngine:
+            from sinora_ai.engines.qwen3_asr_engine import Qwen3AsrEngine
+
+            return Qwen3AsrEngine(
+                asr.model,
+                device=config.device,
+                compute_type=asr.compute_type,
+                language=asr.language,
+                batch_size=asr.batch_size,
+            )
+
+        return load_qwen
 
     def load() -> AsrEngine:
         from sinora_ai.engines.faster_whisper_engine import FasterWhisperEngine
