@@ -23,11 +23,21 @@ class ContractCopiesTest extends TestCase
         foreach ($copies as $copy) {
             $relative = str_replace('\\', '/', $copy->getRelativePathname());
 
-            $this->assertFileEquals(
-                ContractSchema::path($relative),
-                $copy->getPathname(),
+            $this->assertSame(
+                self::withLfLineEndings(ContractSchema::path($relative)),
+                self::withLfLineEndings($copy->getPathname()),
                 "resources/contracts/{$relative} berbeda dari contracts/{$relative}; salin ulang dari contracts/.",
             );
         }
+    }
+
+    /**
+     * Akhir baris diabaikan: di Windows dengan `core.autocrlf=true`, berkas di
+     * `contracts/` di-checkout sebagai CRLF (tidak ada aturan eol di
+     * `.gitattributes` akar), sedangkan `apps/web/.gitattributes` memaksa LF.
+     */
+    private static function withLfLineEndings(string $path): string
+    {
+        return str_replace("\r\n", "\n", (string) file_get_contents($path));
     }
 }

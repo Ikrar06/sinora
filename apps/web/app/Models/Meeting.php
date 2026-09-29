@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Enums\MeetingStatus;
+use App\Enums\UserRole;
 use Database\Factories\MeetingFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -67,6 +69,30 @@ class Meeting extends Model
             'require_chair_signature' => 'boolean',
             'status' => MeetingStatus::class,
         ];
+    }
+
+    /**
+     * Rapat yang boleh dilihat pengguna (KNF-03, ROLE_A_WEB.md A6.11), dengan
+     * aturan yang sama seperti `MeetingPolicy::view()`: administrator semua,
+     * pimpinan rapat yang ia pimpin, notulis rapat yang ia catat atau buat.
+     *
+     * @param  Builder<Meeting>  $query
+     */
+    public function scopeVisibleTo(Builder $query, User $user): void
+    {
+        if ($user->isAdmin()) {
+            return;
+        }
+
+        if ($user->hasRole(UserRole::Pimpinan)) {
+            $query->where('chair_user_id', $user->id);
+
+            return;
+        }
+
+        $query->where(fn (Builder $owned) => $owned
+            ->where('secretary_user_id', $user->id)
+            ->orWhere('created_by', $user->id));
     }
 
     /**

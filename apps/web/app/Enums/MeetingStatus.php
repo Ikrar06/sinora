@@ -19,7 +19,8 @@ enum MeetingStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Scheduled => 'Terjadwal',
+            // Istilah SRS UC-02: rapat baru "berstatus Dijadwalkan".
+            self::Scheduled => 'Dijadwalkan',
             self::Recording => 'Merekam',
             self::Processing => 'Diproses',
             self::Failed => 'Gagal',
@@ -27,5 +28,25 @@ enum MeetingStatus: string
             self::AwaitingSignature => 'Menunggu tanda tangan',
             self::Final => 'Final',
         };
+    }
+
+    /**
+     * Warna lencana status (`flux:badge`).
+     */
+    public function badgeColor(): string
+    {
+        return match ($this) {
+            self::Scheduled => 'zinc',
+            self::Recording, self::Failed => 'red',
+            self::Processing => 'amber',
+            self::DraftReady => 'sky',
+            self::AwaitingSignature => 'violet',
+            self::Final => 'green',
+        };
+    }
+
+    public function isFinal(): bool
+    {
+        return $this === self::Final;
     }
 }
