@@ -10,8 +10,12 @@
    gaya TextTiling. Judul dari LLM (`topic_titles_v1`, ≤ 8 kata) atau, tanpa LLM, kata kunci.
    `source = "detected"`.
 4. Panjang topik dijaga `segment.min_topic_min` sampai `max_topic_min` (gabung atau pecah).
-5. Topik yang dibahas ulang (kemiripan rata-rata jendela ≥ `segment.merge_threshold`) diberi
-   judul yang sama dengan akhiran "(lanjutan)".
+5. Tanpa agenda, topik **bersebelahan** yang ringkasannya mirip (≥ `segment.merge_threshold`) atau
+   yang judulnya sama digabung selama panjangnya tetap ≤ `max_topic_min` (R5.5; TextTiling pada
+   transkrip ramai sering memecah satu topik).
+6. Topik yang dibahas ulang **tidak bersebelahan** (kemiripan ≥ `segment.merge_threshold` atau
+   judul sama), atau potongan topik yang dipecah karena terlalu panjang, diberi judul yang sama
+   dengan akhiran "(lanjutan)"; judul dipendekkan dulu agar akhiran tidak terpotong batas 8 kata.
 
 Galat LLM tidak menggagalkan job: tahap memakai jalur tanpa LLM dan mencatat peringatan.
 """
@@ -31,12 +35,14 @@ from sinora_ai.engines.base import Embedder, LlmClient, LlmError
 from sinora_ai.engines.bow_embedder import keywords
 from sinora_ai.pipeline import prompts
 from sinora_ai.pipeline.config import SegmentConfig
+from sinora_ai.textproc.merge import TopicSpan
 from sinora_ai.textproc.speakers import TranscriptSegment
 from sinora_ai.textproc.topics import (
     Boundary,
     LengthConfig,
     agenda_assignments,
     agenda_boundaries,
+    cosine,
     enforce_lengths,
     group_revisited,
     texttiling_boundaries,
@@ -129,7 +135,26 @@ async def pseudo_agenda(
         prompt=opening,
         schema=PseudoAgenda,
     )
-    return [short_title(t, "") for t in result.topics if short_title(t, "")]
+    # Butir kembar (beda huruf besar/tanda baca) dihitung sekali, agar satu topik yang disebut
+    # dua kali tidak dianggap agenda dua butir.
+    found: dict[str, str] = {}
+    for topic in result.topics:
+        item = short_title(topic, "")
+        if item:
+            found.setdefault(title_key(item), item)
+    return list(found.values())
+
+
+def title_key(title: str) -> str:
+    """Bentuk pembanding judul: huruf kecil, tanpa tanda baca dan akhiran "(lanjutan)"."""
+    text = title.casefold().replace("(lanjutan)", " ")
+    return " ".join(re.sub(r"[^\w\s]", " ", text).split())
+
+
+def continued(title: str) -> str:
+    """Judul + "(lanjutan)" tanpa melewati batas kata judul (akhiran tidak ikut terpotong)."""
+    words = title.replace("(lanjutan)", " ").split()[: MAX_TITLE_WORDS - 1]
+    return " ".join([*words, "(lanjutan)"])
 
 
 async def llm_titles(llm: LlmClient, texts: Sequence[str], title: str) -> dict[int, str]:
@@ -144,6 +169,43 @@ async def llm_titles(llm: LlmClient, texts: Sequence[str], title: str) -> dict[i
 
 def _mean(vectors: Sequence[Sequence[float]]) -> list[float]:
     return [sum(col) / len(vectors) for col in zip(*vectors, strict=True)]
+
+
+def _members(spans: Sequence[TopicSpan], windows: Sequence[TextWindow]) -> list[list[int]]:
+    return [
+        [i for i, w in enumerate(windows) if s.start_ms <= w.start_ms < s.end_ms] for s in spans
+    ]
+
+
+def _summary(vectors: Sequence[Sequence[float]], members: Sequence[int]) -> list[float]:
+    return _mean([vectors[i] for i in members]) if members else [0.0] * len(vectors[0])
+
+
+def _similar_keys(summaries: Sequence[Sequence[float]], threshold: float) -> list[int]:
+    """Kunci per topik: sama dengan topik sebelumnya bila ringkasannya mirip (≥ ambang)."""
+    keys: list[int] = []
+    for k, summary in enumerate(summaries):
+        same = k > 0 and cosine(summaries[k - 1], summary) >= threshold
+        keys.append(keys[-1] if same else k)
+    return keys
+
+
+def _merge_adjacent(
+    spans: Sequence[TopicSpan], keys: Sequence[object], titles: Sequence[str], max_ms: int
+) -> tuple[list[TopicSpan], list[str]]:
+    """Gabung topik bersebelahan berkunci sama selama hasilnya tidak lebih dari `max_ms`.
+    Judul topik gabungan = judul topik pertama; id dinomori ulang T1..Tn."""
+    out: list[TopicSpan] = []
+    out_titles: list[str] = []
+    last_key: object = None
+    for span, key, title in zip(spans, keys, titles, strict=True):
+        if out and key == last_key and span.end_ms - out[-1].start_ms <= max_ms:
+            out[-1] = TopicSpan(out[-1].id, out[-1].start_ms, span.end_ms)
+        else:
+            out.append(span)
+            out_titles.append(title)
+        last_key = key
+    return [TopicSpan(f"T{i + 1}", s.start_ms, s.end_ms) for i, s in enumerate(out)], out_titles
 
 
 async def run_segment(
@@ -195,25 +257,30 @@ async def run_segment(
         bounds = texttiling_boundaries(vectors, starts)
     lengths = LengthConfig(round(cfg.min_topic_min * 60_000), round(cfg.max_topic_min * 60_000))
     spans = topic_spans(enforce_lengths(bounds, 0, end_ms, lengths), 0, end_ms)
+    # Dengan agenda, butir yang sama sudah menandai topik yang sama atau dibahas ulang.
+    detected = len(agenda) < 2
+    members = _members(spans, windows)
+    if detected:
+        keys = _similar_keys([_summary(vectors, m) for m in members], cfg.merge_threshold)
+        spans, _ = _merge_adjacent(spans, keys, [""] * len(spans), lengths.max_ms)
+        members = _members(spans, windows)
 
-    members = [
-        [i for i, w in enumerate(windows) if s.start_ms <= w.start_ms < s.end_ms] for s in spans
-    ]
     texts = [" ".join(windows[i].text for i in m) for m in members]
     titles = await _titles(agenda, labels, members, texts, meeting_title, llm, outcome)
 
-    # Dengan agenda, judul butir yang sama sudah menandai topik yang dibahas ulang.
-    if len(agenda) < 2 and len(spans) > 1:
-        summaries = [
-            _mean([vectors[i] for i in m]) if m else [0.0] * len(vectors[0]) for m in members
-        ]
-        groups = group_revisited(summaries, cfg.merge_threshold)
-        first_of: dict[int, int] = {}
-        for k, g in enumerate(groups):
-            if g in first_of:
-                titles[k] = short_title(f"{titles[first_of[g]]} (lanjutan)", titles[k])
+    if detected and len(spans) > 1:
+        spans, titles = _merge_adjacent(
+            spans, [title_key(t) for t in titles], titles, lengths.max_ms
+        )
+        members = _members(spans, windows)
+        groups = group_revisited([_summary(vectors, m) for m in members], cfg.merge_threshold)
+        first_of: dict[tuple[str, object], int] = {}
+        for k, (group, title) in enumerate(zip(groups, titles, strict=True)):
+            earlier = first_of.get(("grup", group), first_of.get(("judul", title_key(title))))
+            if earlier is not None:
+                titles[k] = continued(titles[earlier])
             else:
-                first_of[g] = k
+                first_of[("grup", group)] = first_of[("judul", title_key(title))] = k
     outcome.topics = [
         _topic(k + 1, titles[k], s.start_ms, s.end_ms, source) for k, s in enumerate(spans)
     ]

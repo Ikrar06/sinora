@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import random
 from typing import Any
 
 from sinora_ai.engines.base import Engines, LlmUnavailable
@@ -9,13 +10,18 @@ from sinora_ai.engines.bow_embedder import BowEmbedder, content_words, keywords
 from sinora_ai.pipeline import stages
 from sinora_ai.pipeline.config import SegmentConfig
 from sinora_ai.pipeline.segment import (
+    MAX_TITLE_WORDS,
     PseudoAgenda,
     TitlesOutput,
+    _merge_adjacent,
+    _similar_keys,
+    continued,
     parse_agenda,
     run_segment,
     short_title,
     text_windows,
 )
+from sinora_ai.textproc.merge import TopicSpan
 from sinora_ai.textproc.speakers import TranscriptSegment
 from tests.fakes import FakeLlm
 
@@ -120,7 +126,82 @@ def test_topik_dibahas_ulang_diberi_judul_lanjutan() -> None:
     out = run(transcript([(VERIF, 5), (ANGG, 5), (VERIF, 5)]))
     titles = [t["title"] for t in out.topics]
     assert len(titles) == 3
-    assert titles[2] == short_title(f"{titles[0]} (lanjutan)", "")
+    assert titles[2] == continued(titles[0])
+    assert titles[2].endswith("(lanjutan)")
+
+
+def test_lanjutan_tidak_terpotong_batas_delapan_kata() -> None:
+    long8 = "Verifikasi berkas inovasi daerah untuk penilaian indeks tahunan"
+    assert len(long8.split()) == MAX_TITLE_WORDS
+    llm = FakeLlm(responder_for([], {1: long8, 2: "Anggaran kegiatan", 3: long8}))
+    out = run(transcript([(VERIF, 5), (ANGG, 5), (VERIF, 5)]), llm=llm)
+    titles = [t["title"] for t in out.topics]
+    assert titles[0] == long8
+    assert titles[2] == "Verifikasi berkas inovasi daerah untuk penilaian indeks (lanjutan)"
+    assert all(len(t.split()) <= MAX_TITLE_WORDS for t in titles)
+    assert continued(titles[2]) == titles[2]  # tidak menumpuk "(lanjutan) (lanjutan)"
+
+
+def test_pseudo_agenda_kembar_dihitung_sekali() -> None:
+    llm = FakeLlm(responder_for(["Verifikasi berkas", "verifikasi berkas.", "Verifikasi  Berkas!"]))
+    out = run(transcript([(VERIF, 5), (TIM, 5)]), llm=llm)
+    # satu butir unik bukan agenda: jatuh ke TextTiling, dua topik berbeda tidak dilebur
+    assert out.method == "texttiling"
+    assert [t["start_ms"] for t in out.topics] == [0, 5 * MIN]
+
+
+def test_judul_kembar_bersebelahan_digabung_dan_yang_berjauhan_diberi_lanjutan() -> None:
+    same = {1: "Verifikasi berkas", 2: "verifikasi berkas.", 3: "Anggaran", 4: "Verifikasi Berkas"}
+    llm = FakeLlm(responder_for([], same))
+    out = run(transcript([(VERIF, 4), (TIM, 4), (ANGG, 4), (TIM, 4)]), llm=llm)
+    assert [(t["title"], t["start_ms"] // MIN, t["end_ms"] // MIN) for t in out.topics] == [
+        ("Verifikasi berkas", 0, 8),
+        ("Anggaran", 8, 12),
+        ("Verifikasi berkas (lanjutan)", 12, 16),
+    ]
+    assert [t["id"] for t in out.topics] == ["T1", "T2", "T3"]
+
+
+def test_penggabungan_bersebelahan_tidak_melewati_batas_panjang() -> None:
+    spans = [TopicSpan("T1", 0, 8 * MIN), TopicSpan("T2", 8 * MIN, 16 * MIN)]
+    merged, titles = _merge_adjacent(spans, [1, 1], ["A", "A"], 15 * MIN)
+    assert merged == spans and titles == ["A", "A"]
+    merged, titles = _merge_adjacent(spans, [1, 1], ["A", "B"], 16 * MIN)
+    assert merged == [TopicSpan("T1", 0, 16 * MIN)] and titles == ["A"]
+    assert _similar_keys([[1.0, 0.0], [0.99, 0.1], [0.0, 1.0]], 0.85) == [0, 0, 2]
+
+
+def noisy_transcript(plan: list[tuple[str, int]], seed: int = 3) -> list[TranscriptSegment]:
+    """Transkrip bergaya percakapan: kalimat topik bercampur sapaan, tiga pembicara, 15 detik."""
+    rng = random.Random(seed)
+    filler = ["baik pak", "iye", "jadi begini", "ya betul", "oke", "kita lihat dulu"]
+    segs: list[TranscriptSegment] = []
+    t = 0
+    for vocab, minutes in plan:
+        words = vocab.split()
+        for _ in range(minutes * 4):
+            text = " ".join(rng.sample(words, 5)) if rng.random() > 0.3 else rng.choice(filler)
+            speaker = f"SPK_{rng.randint(1, 3)}"
+            segs.append(TranscriptSegment(len(segs) + 1, t, t + 15_000, speaker, text, text))
+            t += 15_000
+    return segs
+
+
+def test_satu_topik_panjang_yang_ramai_tidak_dipecah_berlebihan() -> None:
+    out = run(noisy_transcript([(VERIF, 20)]))
+    spans = [(t["start_ms"], t["end_ms"]) for t in out.topics]
+    assert len(spans) == 2  # 20 menit > batas 15 menit: dua bagian, bukan potongan 3 menit
+    assert all(e - s <= 15 * MIN for s, e in spans)
+    assert out.topics[1]["title"].endswith("(lanjutan)")
+
+
+def test_tiga_topik_ramai_tetap_tiga_topik() -> None:
+    out = run(noisy_transcript([(VERIF, 6), (ANGG, 6), (TIM, 6)]))
+    titles = [t["title"] for t in out.topics]
+    assert len(titles) == len(set(titles))  # tidak ada judul kembar tanpa penanda
+    starts = [t["start_ms"] // MIN for t in out.topics]
+    assert len(starts) == 3 and starts[0] == 0
+    assert abs(starts[1] - 6) <= 1 and abs(starts[2] - 12) <= 1
 
 
 def test_topik_terlalu_panjang_dipecah() -> None:
