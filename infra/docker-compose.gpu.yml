@@ -23,7 +23,9 @@ x-ai-env: &ai-env
   SINORA_MODEL_DIR: /models
   HF_HOME: /models/hf
   HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-1}
-  OLLAMA_HOST: http://ollama:11434
+  SINORA_AI_OLLAMA_URL: http://ollama:11434
+  # Semua mesin nyata (ASR, diarisasi, VAD, embedding, LLM); kosong di .env tetap berarti all.
+  SINORA_AI_REAL_ENGINES: ${SINORA_AI_REAL_ENGINES:-all}
   REDIS_URL: redis://redis:6379/0
 
 x-gpu: &gpu
@@ -51,6 +53,8 @@ services:
       - ../contracts:/contracts:ro
     depends_on:
       redis: { condition: service_healthy }
+    # Transkrip live (/v1/live, faster-whisper) berjalan di proses API, jadi API juga memakai GPU.
+    <<: *gpu
 
   # Worker pemrosesan: satu proses, memegang GPU (R5.9). Perintah menyusul dari B.
   ai-worker:
@@ -83,7 +87,8 @@ services:
 
   # LLM lokal, hanya diakses ai-worker (tidak dipublikasikan).
   ollama:
-    image: ollama/ollama:latest
+    # Versi dipatok agar hasil LLM dapat diulang; naikkan bersama tes regresi prompt (pytest -m llm).
+    image: ollama/ollama:0.34.4
     profiles: [worker]
     restart: unless-stopped
     volumes: [ollama:/root/.ollama]
