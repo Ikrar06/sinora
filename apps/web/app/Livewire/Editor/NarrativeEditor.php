@@ -279,7 +279,8 @@ class NarrativeEditor extends Component
             'unresolved' => $items->filter(fn (MinuteItem $item): bool => $item->isUnresolvedFlag())->count(),
             'sigapText' => $minute !== null ? $review->sigapText($minute) : null,
             'canEdit' => Gate::allows('editMinute', $this->meeting),
-            'savedVersions' => $this->meeting->minutes()->whereNotNull('saved_at')->with('creator:id,name')->orderByDesc('version')->get(),
+            // reorder(): relasi minutes() sudah mengurutkan naik.
+            'savedVersions' => $this->meeting->minutes()->whereNotNull('saved_at')->with('creator:id,name')->reorder('version', 'desc')->get(),
         ])->title('Editor Notula');
     }
 
