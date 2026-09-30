@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Shellcheck skrip
-        run: shellcheck infra/scripts/*.sh infra/docker/shared-hosting/*.sh .githooks/commit-msg
+        run: shellcheck infra/scripts/*.sh infra/tests/*.sh infra/docker/shared-hosting/*.sh .githooks/commit-msg
       - name: gen-secrets mengisi rahasia dan tidak menimpa saat diulang
         run: |
           bash infra/scripts/gen-secrets.sh
@@ -65,6 +65,8 @@ jobs:
           # yang dari container terjangkau di Docker Desktop tetapi tidak di Linux (runner).
           test "$($DC --profile shared-hosting-like exec -T web printenv AI_SERVICE_URL)" = "$WEB_AI_SERVICE_URL"
           $DC --profile shared-hosting-like exec -T web getent hosts host.docker.internal
+      - name: Cadangan dan pemulihan pulang-pergi (backup.sh, restore.sh; KNF-18)
+        run: bash infra/tests/backup-restore.sh
       - name: Image rilis web (web.Dockerfile) tanpa Node/Chromium/ffmpeg dan dev dependency
         run: |
           docker build -q -f infra/docker/web.Dockerfile -t sinora-web-rilis .

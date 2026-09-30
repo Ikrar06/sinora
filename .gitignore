@@ -13,6 +13,8 @@ CLAUDE.local.md
 .data/
 /data/
 eval/data/
+# Cadangan basis data dan storage (infra/scripts/backup.sh)
+/backups/
 # Cache model AI. Sengaja path spesifik: pola "models/" tanpa jangkar ikut menyaring
 # apps/web/app/Models/ di Git yang tidak peka huruf besar-kecil (Windows/macOS).
 /models/

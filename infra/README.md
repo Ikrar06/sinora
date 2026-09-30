@@ -97,5 +97,7 @@ Butuh NVIDIA Container Toolkit. Image bawaan target `gpu` (sekitar 12 GB); tanpa
 | `docker/web.Dockerfile` | Image rilis web: vendor tanpa dev + aset Vite jadi + runtime ala hosting (konteks root repo, `web.Dockerfile.dockerignore`) |
 | `env/.env.example` | Contoh variabel berkomentar (kontrak 2.0) |
 | `scripts/gen-secrets.sh` | Membuat/melengkapi `infra/.env` dan mengisi rahasia yang kosong |
+| `scripts/backup.sh`, `scripts/restore.sh` | Cadangan harian (MySQL + `storage/app/private` + teks AI tanpa audio, 7 harian + 4 mingguan) dan pemulihannya; panduan di [`docs/manual/pemulihan.md`](../docs/manual/pemulihan.md) |
+| `tests/backup-restore.sh` | Uji pulang-pergi cadangan dan pemulihan (dijalankan `ci-infra`) |
 | `scripts/build-web.sh` | Membangun `apps/web/vendor` (tanpa dev) dan `public/build` lewat container untuk profil `shared-hosting-like` |
 | `scripts/setup-github.sh` | Label dan milestone GitHub |
