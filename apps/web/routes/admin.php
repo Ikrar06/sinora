@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Admin\ApiTokenIndex;
 use App\Livewire\Admin\GlossaryIndex;
 use App\Livewire\Admin\SettingsForm;
 use App\Livewire\Admin\UserForm;
@@ -26,3 +27,6 @@ Route::livewire('users/{user}/edit', UserForm::class)->name('users.edit');
 // Pengaturan dan glosarium (UC-13, KF-20, KF-13, KNF-07)
 Route::livewire('settings', SettingsForm::class)->name('settings');
 Route::livewire('glossary', GlossaryIndex::class)->name('glossary');
+
+// Token API baca-saja (KF-17, KNF-09)
+Route::livewire('api-tokens', ApiTokenIndex::class)->name('api-tokens');
