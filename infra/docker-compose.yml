@@ -26,9 +26,11 @@ x-web-env: &web-env
   SESSION_DRIVER: database
   SESSION_LIFETIME: ${SESSION_LIFETIME:-30}
   # Server web memanggil AI lewat jaringan compose; peramban lewat AI_PUBLIC_URL.
-  AI_SERVICE_URL: http://ai-mock:8100
+  # Mode demo gabungan (AI asli di host GPU): WEB_AI_SERVICE_URL=http://host.docker.internal:8100
+  # dan WEB_AI_CALLBACK_URL=http://127.0.0.1:${WEB_FORWARD_PORT}/api/internal/ai/callback.
+  AI_SERVICE_URL: ${WEB_AI_SERVICE_URL:-http://ai-mock:8100}
   AI_PUBLIC_URL: ${AI_PUBLIC_URL:-http://localhost:8100}
-  AI_CALLBACK_URL: http://web/api/internal/ai/callback
+  AI_CALLBACK_URL: ${WEB_AI_CALLBACK_URL:-http://web/api/internal/ai/callback}
   # Kontrak 2.1: tiga rahasia terpisah.
   AI_API_KEY: ${AI_API_KEY}
   AI_JWT_SECRET: ${AI_JWT_SECRET}
@@ -99,36 +101,49 @@ services:
 
   # Web seperti di shared hosting (ADR-003): PHP + MySQL saja, tanpa Redis, Node,
   # Chromium, ffmpeg, dan tanpa worker antrean yang terus hidup. Kode dari apps/web
-  # (vendor dan public/build harus sudah dibangun sebelumnya).
+  # (vendor dan public/build dibangun dulu dengan infra/scripts/build-web.sh).
+  # Tanpa ai-mock (AI asli di host): ... --profile shared-hosting-like up -d mysql web cron
   web:
-    build:
+    build: &web-build
       context: docker
       dockerfile: shared-hosting.Dockerfile
+      # Apache (www-data) memakai UID/GID pemilik apps/web agar storage/ dan bootstrap/cache
+      # dapat ditulis. Di Linux/WSL isi WEB_UID=$(id -u) dan WEB_GID=$(id -g), lalu --build.
+      args:
+        WEB_UID: ${WEB_UID:-33}
+        WEB_GID: ${WEB_GID:-33}
     profiles: [shared-hosting-like]
     restart: unless-stopped
     environment: *web-env
+    # Volume web_storage dibuat Docker milik root; serahkan ke www-data sebelum Apache jalan.
+    command: ["sh", "-c", "chown www-data:www-data storage/app/private && exec apache2-foreground"]
     ports: ["127.0.0.1:${WEB_FORWARD_PORT:-8000}:80"]
     volumes:
       - ../apps/web:/var/www/html
       - web_storage:/var/www/html/storage/app/private
+    # AI asli yang berjalan di host dijangkau lewat host.docker.internal (diperlukan di Linux).
+    extra_hosts: ["host.docker.internal:host-gateway"]
     depends_on:
       mysql: { condition: service_healthy }
 
   # Pengganti cron shared hosting: schedule:run tiap menit (scheduler menjalankan
   # queue:work --stop-when-empty).
   cron:
-    build:
-      context: docker
-      dockerfile: shared-hosting.Dockerfile
+    build: *web-build
     profiles: [shared-hosting-like]
     restart: unless-stopped
     environment: *web-env
+    # User yang sama dengan Apache, supaya log dan cache yang dibuat cron tetap dapat ditulis web.
+    user: www-data
     command: ["sh", "/usr/local/bin/sinora-cron"]
     volumes:
       - ../apps/web:/var/www/html
       - web_storage:/var/www/html/storage/app/private
+    extra_hosts: ["host.docker.internal:host-gateway"]
     depends_on:
       mysql: { condition: service_healthy }
+      # web menyerahkan kepemilikan storage/app/private lebih dulu.
+      web: { condition: service_started }
 
 volumes:
   mysql_data:

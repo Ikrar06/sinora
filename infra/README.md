@@ -37,7 +37,27 @@ docker compose -f infra/docker-compose.yml --profile ai-real up -d --build mysql
 docker compose -f infra/docker-compose.yml --profile shared-hosting-like up -d --build
 ```
 
-Meniru shared hosting: Apache + PHP 8.3 tanpa ekstensi redis dan pcntl, tanpa Node, Chromium, ffmpeg, atau worker antrean yang terus hidup; `cron` menjalankan `php artisan schedule:run` tiap menit; batas unggah PHP 8 MB. `apps/web` dipasang apa adanya, jadi jalankan `composer install` dan `npm run build` sebelumnya. Web di `http://localhost:${WEB_FORWARD_PORT}` (default 8000), memanggil `ai-mock` lewat jaringan compose.
+Meniru shared hosting: Apache + PHP 8.3 tanpa ekstensi redis dan pcntl, tanpa Node, Chromium, ffmpeg, atau worker antrean yang terus hidup; `cron` menjalankan `php artisan schedule:run` tiap menit; batas unggah PHP 8 MB. Web di `http://localhost:${WEB_FORWARD_PORT}` (default 8000), memanggil `ai-mock` lewat jaringan compose.
+
+`apps/web` dipasang apa adanya, jadi bangun `vendor/` dan `public/build` dulu (setelah clone baru atau lock file berubah). Skrip memakai container, tanpa PHP atau Node di komputer:
+
+```bash
+bash infra/scripts/build-web.sh
+docker compose -f infra/docker-compose.yml --profile shared-hosting-like exec web php artisan migrate --seed --force
+```
+
+**Linux/WSL:** isi `WEB_UID` dan `WEB_GID` di `infra/.env` dengan hasil `id -u` dan `id -g`, lalu `up` dengan `--build`, agar Apache dapat menulis `storage/` (tanpa ini web galat 500).
+
+**Mode demo gabungan** (web mirip hosting + AI asli di PC GPU yang sama, Hari Integrasi): AI berjalan di host (systemd, `services/ai/deploy/`), jadi jangan nyalakan `ai-mock` dan arahkan web ke host:
+
+```bash
+# infra/.env: WEB_AI_SERVICE_URL=http://host.docker.internal:8100
+#             WEB_AI_CALLBACK_URL=http://127.0.0.1:8000/api/internal/ai/callback
+#             AI_PUBLIC_URL dan APP_URL = URL HTTPS tunnel
+docker compose -f infra/docker-compose.yml --profile shared-hosting-like up -d --build mysql web cron
+```
+
+`host.docker.internal` menjangkau AI yang mendengar `127.0.0.1:8100` hanya di Docker Desktop (Windows, macOS, WSL dengan Docker Desktop). Di Docker Engine Linux asli, port loopback host tidak terjangkau dari container; pakai URL Funnel AI untuk `WEB_AI_SERVICE_URL`.
 
 ## Image rilis web
 
@@ -77,4 +97,5 @@ Butuh NVIDIA Container Toolkit. Image bawaan target `gpu` (sekitar 12 GB); tanpa
 | `docker/web.Dockerfile` | Image rilis web: vendor tanpa dev + aset Vite jadi + runtime ala hosting (konteks root repo, `web.Dockerfile.dockerignore`) |
 | `env/.env.example` | Contoh variabel berkomentar (kontrak 2.0) |
 | `scripts/gen-secrets.sh` | Membuat/melengkapi `infra/.env` dan mengisi rahasia yang kosong |
+| `scripts/build-web.sh` | Membangun `apps/web/vendor` (tanpa dev) dan `public/build` lewat container untuk profil `shared-hosting-like` |
 | `scripts/setup-github.sh` | Label dan milestone GitHub |
