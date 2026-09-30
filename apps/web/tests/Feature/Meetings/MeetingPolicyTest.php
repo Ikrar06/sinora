@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Meetings;
 
+use App\Enums\AiJobStatus;
 use App\Enums\MeetingStatus;
 use App\Enums\MinuteStatus;
 use App\Enums\UserRole;
+use App\Models\AiJob;
 use App\Models\Meeting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -81,6 +83,27 @@ class MeetingPolicyTest extends TestCase
 
         $withoutMinute = Meeting::factory()->create();
         $this->assertFalse($withoutMinute->secretary->can('editMinute', $withoutMinute));
+    }
+
+    public function test_recordings_are_managed_by_editors_before_minutes_exist_and_while_no_job_runs(): void
+    {
+        $chair = User::factory()->role(UserRole::Pimpinan)->create();
+        $admin = User::factory()->role(UserRole::Admin)->create();
+        $meeting = Meeting::factory()->create(['chair_user_id' => $chair->id]);
+
+        $this->assertTrue($meeting->secretary->can('manageRecordings', $meeting));
+        $this->assertTrue($admin->can('manageRecordings', $meeting));
+        $this->assertFalse($chair->can('manageRecordings', $meeting));
+        $this->assertFalse(User::factory()->create()->can('manageRecordings', $meeting));
+
+        $job = AiJob::factory()->for($meeting)->create(['status' => AiJobStatus::Running]);
+        $this->assertFalse($meeting->secretary->can('manageRecordings', $meeting));
+
+        $job->update(['status' => AiJobStatus::Failed]);
+        $this->assertTrue($meeting->secretary->can('manageRecordings', $meeting));
+
+        $imported = $this->importedMeeting();
+        $this->assertFalse($imported->secretary->can('manageRecordings', $imported));
     }
 
     public function test_only_notulis_and_admin_can_create_meetings(): void
