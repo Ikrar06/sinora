@@ -54,6 +54,12 @@ class UserIndex extends Component
 
         $user->update(['is_active' => ! $user->is_active]);
 
+        activity()
+            ->performedOn($user)
+            ->event($user->is_active ? 'user_activated' : 'user_deactivated')
+            ->withProperties(['email' => $user->email, 'role' => $user->role->value])
+            ->log($user->is_active ? 'Akun pengguna diaktifkan kembali' : 'Akun pengguna dinonaktifkan');
+
         Flux::toast(
             variant: 'success',
             text: $user->is_active ? "Akun {$user->name} diaktifkan kembali." : "Akun {$user->name} dinonaktifkan.",

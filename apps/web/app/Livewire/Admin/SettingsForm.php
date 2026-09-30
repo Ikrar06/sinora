@@ -96,6 +96,7 @@ class SettingsForm extends Component
         $this->validate();
 
         $kop = array_values(array_filter(array_map('trim', preg_split('/\R/', $this->kopBaris) ?: []), fn (string $l): bool => $l !== ''));
+        $before = Settings::all();
 
         Settings::set('instansi.nama', trim($this->nama));
         Settings::set('instansi.alamat', trim($this->alamat));
@@ -116,6 +117,15 @@ class SettingsForm extends Component
             }
         }
 
+        $after = Settings::all();
+        $changed = array_values(array_filter(array_keys($after), fn (string $k): bool => ($before[$k] ?? null) !== $after[$k]));
+        if ($changed !== []) {
+            activity()
+                ->event('settings_updated')
+                ->withProperties(['keys' => $changed])
+                ->log('Pengaturan aplikasi diubah');
+        }
+
         $this->reset('logoKiri', 'logoKanan');
         Flux::toast(variant: 'success', text: 'Pengaturan disimpan.');
     }
@@ -128,6 +138,10 @@ class SettingsForm extends Component
             Storage::disk('local')->delete($old);
         }
         Settings::set($key, null);
+        activity()
+            ->event('settings_logo_removed')
+            ->withProperties(['keys' => [$key]])
+            ->log('Logo instansi dihapus');
         Flux::toast(variant: 'success', text: 'Logo dihapus.');
     }
 

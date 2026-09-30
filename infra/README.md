@@ -54,6 +54,15 @@ docker compose -f infra/docker-compose.gpu.yml up -d --build                   #
 docker compose -f infra/docker-compose.gpu.yml --profile worker up -d --build  # + ai-worker + ollama (GPU)
 ```
 
+**Persiapan model pertama kali** (sekali per mesin; langkah lengkap di [runbook layanan AI](../services/ai/README.md#runbook-operasional-pc-gpu-demo-dan-gladi)):
+
+```bash
+docker compose -f infra/docker-compose.gpu.yml --profile worker exec ollama ollama pull qwen3.5:9b
+docker compose -f infra/docker-compose.gpu.yml --profile worker exec ollama ollama pull gemma4:12b
+# model Hugging Face (Whisper, pyannote, embedding): jalankan sekali dengan HF_HUB_OFFLINE=0 dan token HF,
+# lalu kembalikan ke HF_HUB_OFFLINE=1 agar layanan berjalan tanpa internet
+```
+
 Butuh NVIDIA Container Toolkit. Image bawaan target `gpu` (sekitar 12 GB); tanpa GPU isi `AI_BUILD_TARGET=real-cpu` (unggahan asli, job mock). `ai-api` dijangkau peramban lewat tunnel HTTPS; `APP_URL` wajib berisi alamat web (origin CORS).
 
 **Di mesin GPU, ubah `infra/.env`:** `SINORA_AI_MODE=real` dan `SINORA_AI_JOBS_BACKEND=pipeline`. Nilai bawaan `.env.example` (`mock`) ditujukan untuk komputer pengembangan dan menimpa default `pipeline` di compose GPU; kombinasi `mock` + `pipeline` membuat layanan menolak start.

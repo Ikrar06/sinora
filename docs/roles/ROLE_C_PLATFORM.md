@@ -357,23 +357,23 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 - **Selesai jika:** A dan B bisa clone, menjalankan compose `dev` dengan mock AI 2.0, profil `shared-hosting-like` bisa dinyalakan, dan CI kontrak memakai `validate.sh`.
 
 ### M1 · Pekan 3 (2 s.d. 8 Okt)
-- [ ] `web.Dockerfile` tanpa Chromium, Node runtime, dan ffmpeg + compose GPU untuk AI (pakai Dockerfile AI dari B). *(compose GPU selesai di PR #13 dan #38; `web.Dockerfile` belum)*
+- [x] `web.Dockerfile` tanpa Chromium, Node runtime, dan ffmpeg + compose GPU untuk AI (pakai Dockerfile AI dari B). *(compose GPU PR #13, #38; `web.Dockerfile` PR #44)*
 - [x] Buat ulang SRS `.docx` versi 0.4 (C11). *(PR #37)*
 - [x] Manifest data, skrip unduh data publik, formulir persetujuan, kerangka 5 skenario. *(PR #14)*
-- [ ] Mockup templat PDF DomPDF meniru halaman notula SIGAP (C7) → validasi mitra (IS-02, IS-11).
-- [ ] Setelah T4 (Hari 3): mulai modul admin (pengguna).
+- [ ] Mockup templat PDF DomPDF meniru halaman notula SIGAP (C7) → validasi mitra (IS-02, IS-11). *(templat selesai di PR #44, pratinjau `/dev/pdf-preview` dari A; tinggal validasi mitra)*
+- [x] Setelah T4 (Hari 3): mulai modul admin (pengguna). *(PR #44; log audit aksi admin menyusul setelah activitylog terpasang)*
 - [x] Mulai SDD. *(kerangka dan bagian infrastruktur di PR #16)*
 
 ### M1 · Pekan 4 (9 s.d. 15 Okt)
 - [ ] Rekam simulasi skenario 1 sampai 3; anotasi transkrip 10 menit, RTTM, topik, notula dan narasi acuan.
-- [ ] Benchmark ASR (whisper turbo vs Qwen3-ASR-1.7B: WER, CER, RTF, VRAM) dan diarisasi community-1.
-- [ ] `Settings` + `GlossaryTerm` + halaman pengaturan dan glosarium.
-- [ ] SDD selesai (target jadwal SRS pekan 3 s.d. 4).
+- [ ] Benchmark ASR (whisper turbo vs Qwen3-ASR-1.7B: WER, CER, RTF, VRAM) dan diarisasi community-1. *(skrip `services/ai/scripts/bench/asr_bench.py` dari B tersedia; menunggu rekaman dan anotasi)*
+- [x] `Settings` + `GlossaryTerm` + halaman pengaturan dan glosarium. *(PR #44)*
+- [ ] SDD selesai (target jadwal SRS pekan 3 s.d. 4). *(bagian infrastruktur dan risiko selesai; menunggu bagian data/web dari A dan layanan AI dari B)*
 
 ### M1 · Pekan 5 (16 s.d. 22 Okt)
 - [ ] Rekam skenario 4 dan 5 (termasuk satu rekaman 60 menit untuk gladi); lengkapi anotasi.
-- [ ] Templat PDF DomPDF v0 lengkap dengan data pratinjau; serahkan ke A (T6).
-- [ ] Skrip metrik WER/CER, DER, Pk/WindowDiff, recall, kualitas narasi + `report.py`.
+- [x] Templat PDF DomPDF v0 lengkap dengan data pratinjau; serahkan ke A (T6). *(PR #44; dipakai `/dev/pdf-preview` A di PR #47)*
+- [x] Skrip metrik WER/CER, DER, Pk/WindowDiff, recall, kualitas narasi + `report.py`. *(PR #44; pencocokan butir leksikal sementara, sentence-transformers saat benchmark)*
 
 ### M2 · Pekan 6 (23 s.d. 29 Okt)
 - [ ] Benchmark LLM dengan `sinora-ai stage extract` dan `stage compose` (T8) → finalisasi **ADR-002** bersama B (T9).
