@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Editor;
 
+use App\Domain\Notulensi\Services\AiResultImporter;
 use App\Enums\MinuteStatus;
 use App\Enums\UserRole;
 use App\Livewire\Editor\NarrativeEditor;
@@ -271,6 +272,20 @@ class NarrativeEditorTest extends TestCase
         $this->assertSame(3, $meeting->minutes()->count());
         $this->assertSame('Teks yang disunting.', $meeting->minutes()->where('version', 2)->sole()->items()->where('origin_key', '1')->sole()->text);
         $this->assertSame('Teks yang disunting.', $this->part($meeting->fresh(), '1')->text);
+    }
+
+    public function test_header_and_history_refer_to_the_latest_saved_version(): void
+    {
+        $meeting = $this->importedMeeting();
+
+        Livewire::actingAs($meeting->secretary)->test(NarrativeEditor::class, ['meeting' => $meeting])
+            ->call('edit', $this->part($meeting, '1')->id)
+            ->set('draft', 'Teks yang disunting.')
+            ->set('versionNote', 'Diperiksa notulis')
+            ->call('saveVersion')
+            ->assertSee('Versi kerja 3')
+            ->assertSee('Belum ada perubahan sejak versi 2')
+            ->assertSeeInOrder(['Versi 2', 'Diperiksa notulis', 'Versi 1', AiResultImporter::AI_DRAFT_NOTE]);
     }
 
     public function test_chair_cannot_edit(): void
