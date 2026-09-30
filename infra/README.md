@@ -57,6 +57,8 @@ docker compose -f infra/docker-compose.yml --profile shared-hosting-like exec we
 docker compose -f infra/docker-compose.yml --profile shared-hosting-like up -d --build mysql web cron
 ```
 
+`host.docker.internal` menjangkau AI yang mendengar `127.0.0.1:8100` hanya di Docker Desktop (Windows, macOS, WSL dengan Docker Desktop). Di Docker Engine Linux asli, port loopback host tidak terjangkau dari container; pakai URL Funnel AI untuk `WEB_AI_SERVICE_URL`.
+
 ## Image rilis web
 
 ```bash

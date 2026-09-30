@@ -61,8 +61,10 @@ jobs:
           curl -fsS -o /dev/null http://127.0.0.1:8000/login
           $DC --profile shared-hosting-like exec -T -u www-data web sh -c 'touch storage/app/private/.uji storage/logs/.uji bootstrap/cache/.uji'
           test "$($DC --profile shared-hosting-like exec -T cron id -u)" = "$WEB_UID"
-          # ai-mock profil dev tetap hidup di host port 8100 dan dijangkau web lewat host.docker.internal.
-          $DC --profile shared-hosting-like exec -T web php -r 'exit(str_contains((string) file_get_contents("http://host.docker.internal:8100/v1/health"), "\"ok\"") ? 0 : 1);'
+          # Web diarahkan ke AI di host. Koneksinya sendiri tidak diuji: port AI hanya 127.0.0.1,
+          # yang dari container terjangkau di Docker Desktop tetapi tidak di Linux (runner).
+          test "$($DC --profile shared-hosting-like exec -T web printenv AI_SERVICE_URL)" = "$WEB_AI_SERVICE_URL"
+          $DC --profile shared-hosting-like exec -T web getent hosts host.docker.internal
       - name: Image rilis web (web.Dockerfile) tanpa Node/Chromium/ffmpeg dan dev dependency
         run: |
           docker build -q -f infra/docker/web.Dockerfile -t sinora-web-rilis .
