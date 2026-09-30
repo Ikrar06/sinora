@@ -15,5 +15,13 @@ ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 RUN sed -ri 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \
     && a2enmod rewrite
 
+# apps/web dipasang dari host. Di Linux/WSL samakan UID/GID www-data dengan pemilik berkas
+# (WEB_UID/WEB_GID di infra/.env) agar Apache dapat menulis storage/ dan bootstrap/cache.
+ARG WEB_UID=33
+ARG WEB_GID=33
+RUN if [ "$WEB_UID" != 33 ] || [ "$WEB_GID" != 33 ]; then \
+        groupmod -o -g "$WEB_GID" www-data && usermod -o -u "$WEB_UID" -g "$WEB_GID" www-data; \
+    fi
+
 COPY shared-hosting/php.ini /usr/local/etc/php/conf.d/zz-shared-hosting.ini
 COPY shared-hosting/sinora-cron.sh /usr/local/bin/sinora-cron
