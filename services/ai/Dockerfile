@@ -24,8 +24,8 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --no-edi
 
 FROM python:3.12-slim AS runtime
 RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin sinora \
-    && mkdir -p /var/lib/sinora-ai \
-    && chown sinora:sinora /var/lib/sinora-ai
+    && mkdir -p /var/lib/sinora-ai /models \
+    && chown sinora:sinora /var/lib/sinora-ai /models
 COPY --from=build /app/.venv /app/.venv
 COPY configs /app/configs
 ENV PATH=/app/.venv/bin:$PATH \
@@ -67,8 +67,8 @@ COPY sinora_ai ./sinora_ai
 COPY configs ./configs
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --extra gpu --no-editable
 RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin sinora \
-    && mkdir -p /var/lib/sinora-ai \
-    && chown sinora:sinora /var/lib/sinora-ai
+    && mkdir -p /var/lib/sinora-ai /models \
+    && chown sinora:sinora /var/lib/sinora-ai /models
 # ctranslate2 (faster-whisper) membutuhkan libcublas.so.12 dari nvidia-cublas-cu12 (ADR-002).
 ENV PATH=/app/.venv/bin:$PATH \
     LD_LIBRARY_PATH=/app/.venv/lib/python3.12/site-packages/nvidia/cublas/lib \
