@@ -74,10 +74,13 @@ class GlossaryIndex extends Component
         $data['note'] = trim((string) ($data['note'] ?? '')) !== '' ? trim((string) $data['note']) : null;
 
         if ($this->editingId !== null) {
-            GlossaryTerm::query()->findOrFail($this->editingId)->update($data);
+            $item = GlossaryTerm::query()->findOrFail($this->editingId);
+            $item->update($data);
+            $this->logTerm($item, 'glossary_term_updated', 'Istilah glosarium diubah');
             Flux::toast(variant: 'success', text: 'Istilah diperbarui.');
         } else {
-            GlossaryTerm::query()->create($data);
+            $item = GlossaryTerm::query()->create($data);
+            $this->logTerm($item, 'glossary_term_created', 'Istilah glosarium ditambahkan');
             Flux::toast(variant: 'success', text: 'Istilah ditambahkan.');
         }
 
@@ -101,7 +104,11 @@ class GlossaryIndex extends Component
 
     public function delete(int $id): void
     {
-        GlossaryTerm::query()->whereKey($id)->delete();
+        $item = GlossaryTerm::query()->find($id);
+        if ($item !== null) {
+            $item->delete();
+            $this->logTerm($item, 'glossary_term_deleted', 'Istilah glosarium dihapus');
+        }
         if ($this->editingId === $id) {
             $this->cancel();
         }
@@ -124,6 +131,11 @@ class GlossaryIndex extends Component
                 $added++;
             }
         }
+
+        activity()
+            ->event('glossary_imported')
+            ->withProperties(['added' => $added, 'updated' => $updated])
+            ->log('Glosarium diimpor dari CSV');
 
         $this->reset('csv');
         Flux::toast(variant: 'success', text: "Impor selesai: {$added} istilah baru, {$updated} diperbarui.");
@@ -154,8 +166,19 @@ class GlossaryIndex extends Component
         return array_values($rows);
     }
 
+    private function logTerm(GlossaryTerm $item, string $event, string $description): void
+    {
+        activity()
+            ->performedOn($item)
+            ->event($event)
+            ->withProperties(['term' => $item->term])
+            ->log($description);
+    }
+
     public function export(): StreamedResponse
     {
+        activity()->event('glossary_exported')->log('Glosarium diekspor ke CSV');
+
         return response()->streamDownload(function (): void {
             $out = fopen('php://output', 'w');
             if ($out === false) {

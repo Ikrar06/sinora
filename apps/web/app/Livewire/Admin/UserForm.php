@@ -99,6 +99,14 @@ class UserForm extends Component
             }
 
             $this->user->update($data);
+            $changed = array_values(array_diff(array_keys($this->user->getChanges()), ['updated_at']));
+            if ($changed !== []) {
+                activity()
+                    ->performedOn($this->user)
+                    ->event('user_updated')
+                    ->withProperties(['email' => $this->user->email, 'fields' => $changed])
+                    ->log('Data pengguna diubah');
+            }
             Flux::toast(variant: 'success', text: 'Data pengguna disimpan.');
         } else {
             $user = User::query()->create($data + [
@@ -106,6 +114,11 @@ class UserForm extends Component
                 'is_active' => true,
             ]);
             $user->forceFill(['email_verified_at' => now()])->save();
+            activity()
+                ->performedOn($user)
+                ->event('user_created')
+                ->withProperties(['email' => $user->email, 'role' => $user->role->value])
+                ->log('Pengguna ditambahkan');
             $this->sendActivationLinkTo($user);
             Flux::toast(variant: 'success', text: 'Pengguna ditambahkan. Tautan aktivasi dikirim ke email.');
         }
@@ -124,6 +137,12 @@ class UserForm extends Component
     private function sendActivationLinkTo(User $user): void
     {
         Password::broker()->sendResetLink(['email' => $user->email]);
+
+        activity()
+            ->performedOn($user)
+            ->event('activation_link_sent')
+            ->withProperties(['email' => $user->email])
+            ->log('Tautan aktivasi dikirim');
     }
 
     private function demotesLastActiveAdmin(string $newRole): bool
