@@ -5,9 +5,13 @@
     x-data="{
         tab: 'jalannya',
         active: null,
+        segmentStarts: @js($segmentStarts),
         sorot(key, seqs) {
             this.active = key;
             this.$dispatch('sorot-segmen', { seqs: seqs });
+            if (seqs && seqs.length > 0 && this.segmentStarts[seqs[0]] !== undefined) {
+                this.$dispatch('seek-audio', { time: this.segmentStarts[seqs[0]] / 1000 });
+            }
         },
         showItem(id) {
             this.tab = 'rincian';
@@ -252,9 +256,53 @@
             <livewire:editor.transcript-panel :meeting="$meeting" />
         </div>
 
-        {{-- Pemutar menunggu token playback dari klien AI (B, #41). --}}
-        <div class="rounded-lg border border-dashed border-zinc-300 p-4 text-sm text-zinc-500 dark:border-zinc-600 dark:text-zinc-400">
-            Pemutar audio belum tersedia untuk rapat ini.
-        </div>
+        @if ($playbackUrl)
+            <div class="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-800"
+                x-data="{
+                    rate: 1,
+                    seek(seconds) {
+                        const player = this.$refs.player;
+                        if (player) {
+                            player.currentTime = seconds;
+                            player.play();
+                        }
+                    },
+                    setRate(r) {
+                        this.rate = r;
+                        if (this.$refs.player) {
+                            this.$refs.player.playbackRate = r;
+                        }
+                    }
+                }"
+                x-on:seek-audio.window="seek($event.detail.time)">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                        <flux:icon icon="speaker-wave" class="size-5 text-zinc-500 dark:text-zinc-400" />
+                        <div>
+                            <flux:heading size="sm">Rekaman Audio Rapat</flux:heading>
+                            <flux:text class="text-xs">Klik paragraf atau butir untuk memutar audio langsung dari segmen tersebut.</flux:text>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
+                        <span>Kecepatan:</span>
+                        <button type="button" @click="setRate(1)" :class="rate === 1 ? 'font-bold text-sky-600 dark:text-sky-400 underline' : ''" class="px-1.5 py-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700">1x</button>
+                        <button type="button" @click="setRate(1.25)" :class="rate === 1.25 ? 'font-bold text-sky-600 dark:text-sky-400 underline' : ''" class="px-1.5 py-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700">1.25x</button>
+                        <button type="button" @click="setRate(1.5)" :class="rate === 1.5 ? 'font-bold text-sky-600 dark:text-sky-400 underline' : ''" class="px-1.5 py-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700">1.5x</button>
+                    </div>
+                </div>
+                <audio x-ref="player"
+                    id="meeting-audio-player"
+                    src="{{ $playbackUrl }}"
+                    controls
+                    preload="metadata"
+                    class="mt-3 w-full">
+                </audio>
+            </div>
+        @else
+            {{-- Pemutar menunggu rekaman yang siap diputar atau pekerjaan AI yang berhasil. --}}
+            <div class="rounded-lg border border-dashed border-zinc-300 p-4 text-sm text-zinc-500 dark:border-zinc-600 dark:text-zinc-400">
+                Pemutar audio belum tersedia untuk rapat ini.
+            </div>
+        @endif
     @endif
 </section>
