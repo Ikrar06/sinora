@@ -17,7 +17,7 @@ use stdClass;
 /**
  * Membuat pekerjaan AI dalam dua langkah: `prepare()` (database dan
  * pemeriksaan unggahan) lalu `submit()` (POST /v1/jobs, dipanggil job antrean
- * `ProcessRecording`). `Idempotency-Key` = `sinora-ai-job-{ai_jobs.id}`.
+ * `ProcessRecording`). `Idempotency-Key` = `sinora-ai-job-{meeting_id}-{ai_jobs.id}`.
  */
 final class AiJobStarter
 {
@@ -175,7 +175,7 @@ final class AiJobStarter
             return $job;
         }
 
-        $created = $this->client->createJob($this->payload($job), "sinora-ai-job-{$job->id}");
+        $created = $this->client->createJob($this->payload($job), "sinora-ai-job-{$job->meeting_id}-{$job->id}");
 
         $job->update([
             'external_job_id' => $created['job_id'],

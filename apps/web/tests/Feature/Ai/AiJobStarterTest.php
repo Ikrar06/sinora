@@ -134,7 +134,7 @@ class AiJobStarterTest extends TestCase
             $this->assertSame($meeting->id, $r->data()['meeting_id']);
             $this->assertSame(['upl_a'], $r->data()['upload_ids']);
             $this->assertSame([['term' => 'Brida', 'note' => 'Badan Riset dan Inovasi Daerah']], $r->data()['glossary']);
-            $this->assertTrue($r->hasHeader('Idempotency-Key', "sinora-ai-job-{$job->id}"));
+            $this->assertTrue($r->hasHeader('Idempotency-Key', "sinora-ai-job-{$job->meeting_id}-{$job->id}"));
 
             return true;
         });

@@ -227,12 +227,15 @@ class JobStore:
         if data.get("expires_at", 0) < time.time():
             path.unlink(missing_ok=True)
             return None
+        job_id = data.get("job_id")
+        if not (isinstance(job_id, str) and self.exists(job_id)):
+            path.unlink(missing_ok=True)
+            return None
         if data.get("fingerprint") != fingerprint:
             raise ApiError(
                 409, "idempotency_conflict", "Idempotency-Key sudah dipakai untuk isi yang berbeda."
             )
-        job_id = data.get("job_id")
-        return job_id if isinstance(job_id, str) and self.exists(job_id) else None
+        return job_id
 
     def remember(self, key: str, fingerprint: str, job_id: str) -> None:
         write_json_atomic(
