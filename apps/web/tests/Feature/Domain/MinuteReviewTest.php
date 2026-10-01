@@ -65,6 +65,24 @@ class MinuteReviewTest extends TestCase
         $this->assertSame(1, Activity::query()->where('event', 'minute_item_unconfirmed')->count());
     }
 
+    public function test_confirm_all_confirms_all_unresolved_flagged_items(): void
+    {
+        $meeting = $this->importedMeeting();
+        $minute = $meeting->currentMinute;
+        $review = new MinuteReview;
+
+        $this->assertSame(2, $review->unresolvedCount($minute));
+
+        $count = $review->confirmAll($minute, $meeting->secretary);
+
+        $this->assertSame(2, $count);
+        $this->assertSame(0, $review->unresolvedCount($minute));
+        $this->assertNotNull($review->sigapText($minute));
+        $this->assertSame(2, Activity::query()->where('event', 'minute_item_confirmed')->count());
+
+        $this->assertSame(0, $review->confirmAll($minute, $meeting->secretary));
+    }
+
     public function test_unflagged_parts_are_not_confirmed(): void
     {
         $meeting = $this->importedMeeting();

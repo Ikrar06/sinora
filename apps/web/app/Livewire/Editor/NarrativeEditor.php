@@ -98,6 +98,18 @@ class NarrativeEditor extends Component
         $this->whileDraft(fn () => $review->confirm($this->currentItem($itemId), $this->user()));
     }
 
+    public function confirmAll(MinuteReview $review): void
+    {
+        $this->authorize('editMinute', $this->meeting);
+
+        $minute = $this->meeting->currentMinute;
+        if ($minute === null) {
+            return;
+        }
+
+        $this->whileDraft(fn () => $review->confirmAll($minute, $this->user()));
+    }
+
     public function unconfirm(int $itemId, MinuteReview $review): void
     {
         $this->authorize('editMinute', $this->meeting);

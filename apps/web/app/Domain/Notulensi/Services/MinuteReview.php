@@ -42,6 +42,33 @@ final class MinuteReview
     /**
      * @throws MinuteNotEditable
      */
+    public function confirmAll(Minute $minute, User $by): int
+    {
+        $this->assertWorkingCopy($minute);
+
+        $unresolved = $minute->items()
+            ->where('flagged', true)
+            ->whereNull('confirmed_at')
+            ->get();
+
+        if ($unresolved->isEmpty()) {
+            return 0;
+        }
+
+        $now = now();
+        foreach ($unresolved as $item) {
+            $item->update(['confirmed_by' => $by->id, 'confirmed_at' => $now]);
+            $this->log($item, 'minute_item_confirmed', 'Bagian bertanda dikonfirmasi (massal)');
+        }
+
+        $minute->markEdited();
+
+        return $unresolved->count();
+    }
+
+    /**
+     * @throws MinuteNotEditable
+     */
     public function unconfirm(MinuteItem $item): void
     {
         $this->assertWorkingCopy($item->minute);
