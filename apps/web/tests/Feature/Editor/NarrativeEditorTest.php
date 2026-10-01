@@ -74,6 +74,21 @@ class NarrativeEditorTest extends TestCase
             ->assertDontSee('x-ref="sigapText"', escape: false);
     }
 
+    public function test_confirm_all_resolves_all_flagged_parts_at_once(): void
+    {
+        $meeting = $this->importedMeeting();
+
+        Livewire::actingAs($meeting->secretary)->test(NarrativeEditor::class, ['meeting' => $meeting])
+            ->assertSee('2 bagian belum dikonfirmasi')
+            ->assertSee('Konfirmasi Semua')
+            ->call('confirmAll')
+            ->assertDontSee('bagian belum dikonfirmasi')
+            ->assertDontSee('Konfirmasi Semua')
+            ->assertSee('Teks bernomor siap ditempel');
+
+        $this->assertSame(2, Activity::query()->where('event', 'minute_item_confirmed')->count());
+    }
+
     public function test_copy_is_logged_only_when_unlocked(): void
     {
         $meeting = $this->importedMeeting();

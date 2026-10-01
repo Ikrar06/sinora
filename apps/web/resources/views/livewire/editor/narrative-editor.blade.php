@@ -71,6 +71,11 @@
         @if ($unresolved > 0)
             <flux:callout variant="warning" icon="lock-closed" :heading="$unresolved.' bagian belum dikonfirmasi'">
                 <flux:callout.text>Salin Teks, Ajukan Tanda Tangan, dan Ekspor PDF dikunci sampai semua bagian bertanda dikonfirmasi atau dihapus.</flux:callout.text>
+                @if ($canEdit)
+                    <div class="mt-3">
+                        <flux:button size="sm" variant="filled" wire:click="confirmAll">Konfirmasi Semua</flux:button>
+                    </div>
+                @endif
             </flux:callout>
         @elseif ($sigapText !== null)
             {{-- Salin Teks (KF-24): teks ada di halaman hanya bila tidak terkunci. Clipboard API butuh HTTPS atau
