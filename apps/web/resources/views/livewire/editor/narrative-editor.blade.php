@@ -34,22 +34,12 @@
     background-color: rgba(255, 255, 255, 0.1);
 }
 
-/* Kontainer scroll mandiri kolom notula dengan efek gradien memudar di tepi bawah */
+/* Kontainer scroll mandiri kolom notula */
 .editor-scroll-panel {
-    max-height: 72vh !important;
+    max-height: calc(100vh - 140px) !important;
+    min-height: 420px !important;
     overflow-y: auto !important;
     overscroll-behavior: contain;
-    padding-bottom: 2.5rem !important;
-    mask-image: linear-gradient(to bottom,
-        black 0px,
-        black calc(100% - 40px),
-        transparent 100%
-    );
-    -webkit-mask-image: linear-gradient(to bottom,
-        black 0px,
-        black calc(100% - 40px),
-        transparent 100%
-    );
 }
 .editor-scroll-panel::-webkit-scrollbar {
     width: 6px;

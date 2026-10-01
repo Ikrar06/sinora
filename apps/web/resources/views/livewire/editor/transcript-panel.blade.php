@@ -61,23 +61,12 @@
     color: #ffffff !important;
 }
 
-/* Kontainer scroll mandiri kolom transkrip dengan efek memudar di tepi bawah */
+/* Kontainer scroll mandiri kolom transkrip */
 .transcript-scroll-panel {
-    max-height: calc(72vh - 120px) !important;
-    min-height: 280px !important;
+    max-height: calc(100vh - 280px) !important;
+    min-height: 350px !important;
     overflow-y: auto !important;
     overscroll-behavior: contain;
-    padding-bottom: 1.5rem !important;
-    mask-image: linear-gradient(to bottom,
-        black 0px,
-        black calc(100% - 32px),
-        transparent 100%
-    );
-    -webkit-mask-image: linear-gradient(to bottom,
-        black 0px,
-        black calc(100% - 32px),
-        transparent 100%
-    );
 }
 .transcript-scroll-panel::-webkit-scrollbar {
     width: 6px;
