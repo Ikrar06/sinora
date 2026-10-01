@@ -41,17 +41,26 @@
         active: null,
         segmentStarts: @js($segmentStarts),
         sorot(key, seqs) {
+            if (this.active === key) {
+                this.unselect();
+                return;
+            }
             this.active = key;
             this.$dispatch('sorot-segmen', { seqs: seqs });
             if (seqs && seqs.length > 0 && this.segmentStarts[seqs[0]] !== undefined) {
                 this.$dispatch('seek-audio', { time: this.segmentStarts[seqs[0]] / 1000 });
             }
         },
+        unselect() {
+            this.active = null;
+            this.$dispatch('sorot-segmen', { seqs: [] });
+        },
         showItem(id) {
             this.tab = 'rincian';
             this.$nextTick(() => document.getElementById('butir-' + id)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
         },
-    }">
+    }"
+    x-on:keydown.escape.window="unselect()">
     <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="space-y-1">
             <flux:heading size="xl" level="1">{{ $meeting->title }}</flux:heading>
@@ -161,12 +170,12 @@
                         :class="tab === 'rincian' ? 'border-zinc-800 dark:border-white' : 'border-transparent text-zinc-500 dark:text-zinc-400'">Rincian</button>
                 </div>
 
-                <div x-show="tab === 'jalannya'" class="max-h-[75vh] overflow-y-auto p-1 pr-2 space-y-3" role="tabpanel">
+                <div x-show="tab === 'jalannya'" class="max-h-[75vh] overflow-y-auto p-1 pr-2 space-y-3" role="tabpanel" x-on:click.self="unselect()">
                     @if ($canEdit && $newSection === MinuteSection::JalannyaRapat->value && $newAfter === 0)
                         @include('livewire.editor.partials.new-item', ['label' => 'Paragraf baru'])
                     @endif
 
-                    <div class="space-y-3" @if ($canEdit) wire:sort="sortItem" @endif>
+                    <div class="space-y-3" @if ($canEdit) wire:sort="sortItem" @endif x-on:click.self="unselect()">
                         @forelse ($paragraphs as $paragraph)
                             @php($seqs = array_column($paragraph->evidence ?? [], 'segment_seq'))
                             <article id="paragraf-{{ $paragraph->id }}" wire:key="paragraf-{{ $paragraph->id }}" tabindex="0"
@@ -221,13 +230,13 @@
                     @endif
                 </div>
 
-                <div x-show="tab === 'rincian'" x-cloak class="max-h-[75vh] overflow-y-auto p-1 pr-2 space-y-6" role="tabpanel">
+                <div x-show="tab === 'rincian'" x-cloak class="max-h-[75vh] overflow-y-auto p-1 pr-2 space-y-6" role="tabpanel" x-on:click.self="unselect()">
                     @foreach ($sections as $group)
                         @continue(! $canEdit && $group['items']->isEmpty())
                         @php($section = $group['section'])
                         <div class="space-y-3" wire:key="bagian-{{ $section->value }}">
                             <flux:heading size="lg" level="2">{{ $section->label() }}</flux:heading>
-                            <div class="space-y-3" @if ($canEdit) wire:sort="sortItem" @endif>
+                            <div class="space-y-3" @if ($canEdit) wire:sort="sortItem" @endif x-on:click.self="unselect()">
                                 @foreach ($group['items'] as $item)
                                     @php($seqs = array_column($item->evidence ?? [], 'segment_seq'))
                                     <article id="butir-{{ $item->id }}" wire:key="butir-{{ $item->id }}" tabindex="0"

@@ -71,6 +71,10 @@
         segments: @js($segmentList),
         mark(seqs) {
             this.marked.forEach((el) => el.classList.remove('segmen-evidence'));
+            if (!seqs || seqs.length === 0) {
+                this.marked = [];
+                return;
+            }
             this.marked = seqs.map((seq) => document.getElementById('segmen-' + seq)).filter(Boolean);
             this.marked.forEach((el) => el.classList.add('segmen-evidence'));
             this.marked[0]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
