@@ -306,6 +306,12 @@ class NarrativeEditor extends Component
         try {
             $tokenIssuer = app(AiTokenIssuer::class);
             $baseUrl = rtrim((string) config('sinora.ai_public_url'), '/');
+            $host = request()->getHost();
+            if (in_array($host, ['localhost', '127.0.0.1', '::1'], true) && str_contains($baseUrl, 'ts.net')) {
+                $baseUrl = 'http://localhost:8100';
+            } elseif (str_starts_with($host, '100.') && str_contains($baseUrl, 'ts.net')) {
+                $baseUrl = 'http://100.100.104.44:8100';
+            }
 
             // 1. Pekerjaan AI yang selesai dan memiliki external_job_id
             $aiJob = $this->meeting->aiJobs()

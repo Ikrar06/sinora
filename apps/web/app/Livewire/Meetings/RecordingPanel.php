@@ -72,6 +72,15 @@ class RecordingPanel extends Component
             return ['error' => self::NOT_CONFIGURED];
         }
 
+        // Jika peramban mengakses dari localhost atau Tailnet privat, utamakan koneksi lokal langsung
+        // agar tidak memutar lewat relay publik Tailscale Funnel yang lambat.
+        $host = request()->getHost();
+        if (in_array($host, ['localhost', '127.0.0.1', '::1'], true) && str_contains($aiUrl, 'ts.net')) {
+            $aiUrl = 'http://localhost:8100';
+        } elseif (str_starts_with($host, '100.') && str_contains($aiUrl, 'ts.net')) {
+            $aiUrl = 'http://100.100.104.44:8100';
+        }
+
         try {
             $token = app(AiTokenIssuer::class)->issue($this->meeting->id, 'upload');
         } catch (AiServiceError) {
