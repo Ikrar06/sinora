@@ -180,17 +180,19 @@
         @endif
 
         <div class="grid gap-6 lg:grid-cols-2">
-            <div class="space-y-4">
-                <div class="flex gap-2 border-b border-zinc-200 dark:border-zinc-700" role="tablist">
-                    <button type="button" role="tab" x-on:click="tab = 'jalannya'" :aria-selected="tab === 'jalannya'"
-                        class="-mb-px border-b-2 px-3 py-2 text-sm font-medium"
-                        :class="tab === 'jalannya' ? 'border-zinc-800 dark:border-white' : 'border-transparent text-zinc-500 dark:text-zinc-400'">Jalannya Rapat</button>
-                    <button type="button" role="tab" x-on:click="tab = 'rincian'" :aria-selected="tab === 'rincian'"
-                        class="-mb-px border-b-2 px-3 py-2 text-sm font-medium"
-                        :class="tab === 'rincian' ? 'border-zinc-800 dark:border-white' : 'border-transparent text-zinc-500 dark:text-zinc-400'">Rincian</button>
+            <div class="rounded-lg border border-zinc-200 dark:border-zinc-700">
+                <div class="flex items-center justify-between border-b border-zinc-200 px-4 pt-1.5 dark:border-zinc-700">
+                    <div class="flex gap-2" role="tablist">
+                        <button type="button" role="tab" x-on:click="tab = 'jalannya'" :aria-selected="tab === 'jalannya'"
+                            class="-mb-px border-b-2 px-3 py-2 text-sm font-medium"
+                            :class="tab === 'jalannya' ? 'border-zinc-800 dark:border-white text-zinc-900 dark:text-white font-semibold' : 'border-transparent text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200'">Jalannya Rapat</button>
+                        <button type="button" role="tab" x-on:click="tab = 'rincian'" :aria-selected="tab === 'rincian'"
+                            class="-mb-px border-b-2 px-3 py-2 text-sm font-medium"
+                            :class="tab === 'rincian' ? 'border-zinc-800 dark:border-white text-zinc-900 dark:text-white font-semibold' : 'border-transparent text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200'">Rincian</button>
+                    </div>
                 </div>
 
-                <div x-show="tab === 'jalannya'" class="editor-scroll-panel p-1 pr-2 space-y-3" role="tabpanel" x-on:click.self="unselect()">
+                <div x-show="tab === 'jalannya'" class="editor-scroll-panel p-4 space-y-3" role="tabpanel" x-on:click.self="unselect()">
                     @if ($canEdit && $newSection === MinuteSection::JalannyaRapat->value && $newAfter === 0)
                         @include('livewire.editor.partials.new-item', ['label' => 'Paragraf baru'])
                     @endif
@@ -250,7 +252,7 @@
                     @endif
                 </div>
 
-                <div x-show="tab === 'rincian'" x-cloak class="editor-scroll-panel p-1 pr-2 space-y-6" role="tabpanel" x-on:click.self="unselect()">
+                <div x-show="tab === 'rincian'" x-cloak class="editor-scroll-panel p-4 space-y-6" role="tabpanel" x-on:click.self="unselect()">
                     @foreach ($sections as $group)
                         @continue(! $canEdit && $group['items']->isEmpty())
                         @php($section = $group['section'])
