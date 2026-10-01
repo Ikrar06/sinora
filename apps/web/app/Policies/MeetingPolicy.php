@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\AiJobStatus;
 use App\Enums\UserRole;
 use App\Models\Meeting;
 use App\Models\User;
@@ -48,6 +49,18 @@ class MeetingPolicy
     {
         return $this->update($user, $meeting)
             && $meeting->currentMinute?->isEditable() === true;
+    }
+
+    /**
+     * Mengunggah rekaman dan memprosesnya menjadi draf (UC-04, UC-05): hak ubah
+     * rapat, rapat belum punya notula (pemrosesan ulang belum didukung), dan
+     * tidak ada pekerjaan AI yang sedang berjalan.
+     */
+    public function manageRecordings(User $user, Meeting $meeting): bool
+    {
+        return $this->update($user, $meeting)
+            && ! $meeting->minutes()->exists()
+            && ! $meeting->aiJobs()->whereIn('status', [AiJobStatus::Pending, AiJobStatus::Queued, AiJobStatus::Running])->exists();
     }
 
     private function isOwnedBy(Meeting $meeting, User $user): bool

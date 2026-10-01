@@ -56,6 +56,8 @@
         </dl>
     </div>
 
+    <livewire:meetings.recording-panel :meeting="$meeting" />
+
     @if ($meeting->agenda)
         <div class="rounded-lg border border-zinc-200 p-6 dark:border-zinc-700">
             <flux:heading size="lg" level="2">Agenda</flux:heading>

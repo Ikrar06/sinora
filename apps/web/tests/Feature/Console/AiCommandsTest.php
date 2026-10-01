@@ -111,6 +111,17 @@ class AiCommandsTest extends TestCase
         $this->assertSame(10, $events->first()->expiresAt);
     }
 
+    public function test_the_schedule_drains_the_queue_every_minute_for_shared_hosting(): void
+    {
+        $events = collect(app(Schedule::class)->events())
+            ->filter(fn (Event $e): bool => str_contains($e->command ?? '', 'queue:work'));
+
+        $this->assertCount(1, $events);
+        $this->assertStringContainsString('--stop-when-empty', $events->first()->command);
+        $this->assertSame('* * * * *', $events->first()->expression);
+        $this->assertTrue($events->first()->withoutOverlapping);
+    }
+
     public function test_wait_stops_at_the_time_limit_and_leaves_the_rest_to_polling(): void
     {
         $meeting = Meeting::factory()->status(MeetingStatus::Scheduled)->create();

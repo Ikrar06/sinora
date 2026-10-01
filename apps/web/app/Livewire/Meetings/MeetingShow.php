@@ -4,12 +4,13 @@ namespace App\Livewire\Meetings;
 
 use App\Models\Meeting;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
  * Halaman rapat (ROLE_A_WEB.md A5): informasi rapat dengan urutan bagian
- * "A. Kegiatan Rapat" di PDF SIGAP. Tab unggah, proses, dan editor ditambahkan
- * bersama fiturnya. Akses dijaga `MeetingPolicy::view()` di rute.
+ * "A. Kegiatan Rapat" di PDF SIGAP, bagian Rekaman (`RecordingPanel`: unggah
+ * dan proses), dan tautan ke editor. Akses dijaga `MeetingPolicy::view()` di rute.
  */
 class MeetingShow extends Component
 {
@@ -18,6 +19,15 @@ class MeetingShow extends Component
     public function mount(Meeting $meeting): void
     {
         $this->meeting = $meeting->load(['secretary:id,name', 'chair:id,name', 'creator:id,name']);
+    }
+
+    /**
+     * Dipanggil `RecordingPanel` saat pemrosesan AI mengubah status rapat.
+     */
+    #[On('rapat-diperbarui')]
+    public function muatUlang(): void
+    {
+        $this->meeting->refresh();
     }
 
     public function render(): View

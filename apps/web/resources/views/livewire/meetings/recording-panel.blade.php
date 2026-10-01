@@ -1,0 +1,107 @@
+@use('App\Domain\Notulensi\Ai\StageLabel')
+@use('App\Enums\AiJobStatus')
+@use('App\Enums\UploadStatus')
+
+<div>
+    @if ($visible)
+        <div class="space-y-5 rounded-lg border border-zinc-200 p-6 dark:border-zinc-700" data-test="panel-rekaman">
+            <div class="space-y-1">
+                <flux:heading size="lg" level="2">Rekaman</flux:heading>
+                <flux:text>Rekaman diunggah langsung ke layanan AI, lalu diproses menjadi draf notula.</flux:text>
+            </div>
+
+            @if ($recordings->isNotEmpty())
+                <ul class="divide-y divide-zinc-200 rounded-md border border-zinc-200 text-sm dark:divide-zinc-700 dark:border-zinc-700">
+                    @foreach ($recordings as $recording)
+                        <li wire:key="rekaman-{{ $recording->id }}" class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                            <div class="min-w-0">
+                                <div class="truncate font-medium">{{ $recording->filename }}</div>
+                                <div class="text-zinc-500 dark:text-zinc-400">
+                                    @if ($recording->size_bytes)
+                                        {{ number_format($recording->size_bytes / 1048576, 1, ',', '.') }} MB
+                                    @endif
+                                    @if ($recording->duration_ms)
+                                        · {{ gmdate($recording->duration_ms >= 3600000 ? 'G:i:s' : 'i:s', intdiv($recording->duration_ms, 1000)) }}
+                                    @endif
+                                </div>
+                            </div>
+                            <flux:badge size="sm" :color="match ($recording->upload_status) {
+                                UploadStatus::Ready => $processed ? 'zinc' : 'green',
+                                UploadStatus::Receiving => 'amber',
+                                default => 'zinc',
+                            }">{{ match ($recording->upload_status) {
+                                UploadStatus::Ready => $processed ? 'Sudah diproses' : 'Siap diproses',
+                                UploadStatus::Receiving => 'Belum selesai diunggah',
+                                UploadStatus::Failed => 'Gagal',
+                                UploadStatus::Deleted => 'Terhapus',
+                            } }}</flux:badge>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+
+            @if ($canManage)
+                {{-- Unggah dari peramban (resources/js/ai-upload/). wire:ignore menjaga progres saat komponen dirender ulang. --}}
+                <div wire:ignore x-data="panelRekaman" data-meeting-id="{{ $meeting->id }}" class="space-y-3" data-test="unggah-rekaman">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <input type="file" x-ref="berkas" x-on:change="pilih($event)" x-bind:disabled="sibuk"
+                            accept=".mp3,.m4a,.wav,.ogg,.webm,.mp4,audio/*,video/mp4" aria-label="Berkas rekaman"
+                            class="block text-sm text-zinc-700 file:me-3 file:rounded-md file:border-0 file:bg-zinc-100 file:px-3 file:py-2 file:text-sm file:font-medium hover:file:bg-zinc-200 dark:text-zinc-300 dark:file:bg-zinc-700 dark:hover:file:bg-zinc-600">
+                        <flux:button icon="arrow-up-tray" x-on:click="unggah()" x-bind:disabled="sibuk || ! berkas">Unggah rekaman</flux:button>
+                    </div>
+                    <flux:text>Format MP3, M4A, WAV, OGG, WEBM, atau MP4, paling lama 4 jam.</flux:text>
+
+                    <div x-show="sibuk || persen === 100" x-cloak class="space-y-1">
+                        <div class="h-2 w-full overflow-hidden rounded bg-zinc-200 dark:bg-zinc-700">
+                            <div class="h-2 bg-zinc-800 transition-all dark:bg-zinc-200" x-bind:style="`width: ${persen}%`"></div>
+                        </div>
+                        <div class="text-sm text-zinc-600 dark:text-zinc-400" x-text="keterangan"></div>
+                    </div>
+                    <p x-show="galat" x-cloak x-text="galat" role="alert" class="text-sm font-medium text-red-700 dark:text-red-400"></p>
+                </div>
+
+                @if ($canProcess)
+                    <flux:button variant="primary" icon="sparkles" wire:click="proses" wire:loading.attr="disabled">Proses menjadi draf notula</flux:button>
+                @endif
+            @endif
+
+            @if ($job)
+                <div @if ($polling) wire:poll.5s="perbaruiStatus" @endif class="space-y-2 rounded-md bg-zinc-50 p-4 text-sm dark:bg-zinc-800" data-test="status-proses">
+                    @switch ($job->status)
+                        @case (AiJobStatus::Pending)
+                            <div class="font-medium">Menunggu dikirim ke layanan AI</div>
+                            @break
+                        @case (AiJobStatus::Queued)
+                            <div class="font-medium">Dalam antrean layanan AI</div>
+                            @break
+                        @case (AiJobStatus::Running)
+                            <div class="font-medium">{{ StageLabel::for($job->stage) }} · {{ (int) round($job->progress * 100) }}%</div>
+                            <div class="h-2 w-full overflow-hidden rounded bg-zinc-200 dark:bg-zinc-700">
+                                <div class="h-2 bg-zinc-800 transition-all dark:bg-zinc-200" style="width: {{ (int) round($job->progress * 100) }}%"></div>
+                            </div>
+                            @break
+                        @case (AiJobStatus::Succeeded)
+                            @if ($job->result_imported_at)
+                                <div class="flex flex-wrap items-center justify-between gap-3">
+                                    <div class="font-medium text-green-700 dark:text-green-400">Draf notula siap.</div>
+                                    <flux:button size="sm" variant="primary" icon="document-text" :href="route('meetings.editor', $meeting)">Buka Editor Notula</flux:button>
+                                </div>
+                            @else
+                                <div class="font-medium">Menyimpan hasil AI</div>
+                            @endif
+                            @break
+                        @case (AiJobStatus::Failed)
+                            <div class="font-medium text-red-700 dark:text-red-400">Pemrosesan AI gagal ({{ $job->error_code ?? 'tidak diketahui' }}).</div>
+                            @if ($job->error_message)
+                                <div class="text-zinc-600 dark:text-zinc-400">{{ $job->error_message }}</div>
+                            @endif
+                            @if ($canProcess)
+                                <div class="text-zinc-600 dark:text-zinc-400">Rekaman tetap tersimpan; klik Proses untuk mencoba lagi.</div>
+                            @endif
+                            @break
+                    @endswitch
+                </div>
+            @endif
+        </div>
+    @endif
+</div>
