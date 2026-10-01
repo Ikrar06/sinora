@@ -2,6 +2,66 @@
 
 @php($segmentList = $segments->map(fn ($s) => ['seq' => $s->seq, 'start_ms' => $s->start_ms])->values()->all())
 
+{{-- Gaya sorotan transkrip dengan kontras tinggi di mode terang maupun gelap --}}
+<style>
+/* Hover segmen transkrip biasa */
+.segmen-item {
+    transition: background-color 0.15s ease;
+}
+.segmen-item:hover:not(.segmen-playing):not(.segmen-evidence) {
+    background-color: rgba(0, 0, 0, 0.04);
+}
+.dark .segmen-item:hover:not(.segmen-playing):not(.segmen-evidence) {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+/* Sorotan bukti (klik dari butir notula di kolom kiri) */
+.segmen-evidence {
+    background-color: #fefce8 !important;
+    box-shadow: inset 3px 0 0 0 #d97706 !important;
+}
+.segmen-evidence .segmen-meta {
+    color: #92400e !important;
+}
+.segmen-evidence .segmen-body {
+    color: #451a03 !important;
+}
+
+.dark .segmen-evidence {
+    background-color: rgba(217, 119, 6, 0.18) !important;
+    box-shadow: inset 3px 0 0 0 #f59e0b !important;
+}
+.dark .segmen-evidence .segmen-meta {
+    color: #fcd34d !important;
+}
+.dark .segmen-evidence .segmen-body {
+    color: #fef3c7 !important;
+}
+
+/* Sorotan audio aktif saat diputar / diklik */
+.segmen-playing {
+    background-color: #f0f9ff !important;
+    box-shadow: inset 3px 0 0 0 #0284c7 !important;
+}
+.segmen-playing .segmen-meta {
+    color: #0369a1 !important;
+}
+.segmen-playing .segmen-body {
+    color: #0c4a6e !important;
+}
+
+.dark .segmen-playing {
+    background-color: rgba(2, 132, 199, 0.22) !important;
+    box-shadow: inset 3px 0 0 0 #38bdf8 !important;
+}
+.dark .segmen-playing .segmen-meta {
+    color: #7dd3fc !important;
+}
+.dark .segmen-playing .segmen-body {
+    color: #ffffff !important;
+}
+</style>
+
 {{-- Sorotan bukti dari klik teks & pelacakan audio real-time saat diputar. --}}
 <div class="rounded-lg border border-zinc-200 dark:border-zinc-700"
     x-data="{
@@ -10,10 +70,21 @@
         autoFollow: true,
         segments: @js($segmentList),
         mark(seqs) {
-            this.marked.forEach((el) => el.classList.remove('bg-amber-100', 'dark:bg-amber-900/40'));
+            this.marked.forEach((el) => el.classList.remove('segmen-evidence'));
             this.marked = seqs.map((seq) => document.getElementById('segmen-' + seq)).filter(Boolean);
-            this.marked.forEach((el) => el.classList.add('bg-amber-100', 'dark:bg-amber-900/40'));
+            this.marked.forEach((el) => el.classList.add('segmen-evidence'));
             this.marked[0]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        },
+        selectAndSeek(seq, ms) {
+            if (this.activePlayingSeq !== null) {
+                document.getElementById('segmen-' + this.activePlayingSeq)?.classList.remove('segmen-playing');
+            }
+            this.activePlayingSeq = seq;
+            const el = document.getElementById('segmen-' + seq);
+            if (el) {
+                el.classList.add('segmen-playing');
+            }
+            this.$dispatch('seek-audio', { time: ms / 1000 });
         },
         onAudioTime(ms) {
             if (!this.autoFollow || !this.segments.length) return;
@@ -27,13 +98,12 @@
             }
             if (current !== null && current !== this.activePlayingSeq) {
                 if (this.activePlayingSeq !== null) {
-                    const prev = document.getElementById('segmen-' + this.activePlayingSeq);
-                    prev?.classList.remove('ring-2', 'ring-inset', 'ring-sky-500', 'bg-sky-50', 'dark:bg-sky-950/40');
+                    document.getElementById('segmen-' + this.activePlayingSeq)?.classList.remove('segmen-playing');
                 }
                 this.activePlayingSeq = current;
                 const el = document.getElementById('segmen-' + current);
                 if (el) {
-                    el.classList.add('ring-2', 'ring-inset', 'ring-sky-500', 'bg-sky-50', 'dark:bg-sky-950/40');
+                    el.classList.add('segmen-playing');
                     el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
                 }
             }
@@ -53,14 +123,14 @@
     <ol class="max-h-[calc(75vh-140px)] min-h-[300px] divide-y divide-zinc-100 overflow-y-auto text-sm dark:divide-zinc-800">
         @forelse ($segments as $segment)
             <li id="segmen-{{ $segment->seq }}" wire:key="segmen-{{ $segment->seq }}"
-                x-on:click="$dispatch('seek-audio', { time: {{ $segment->start_ms }} / 1000 })"
-                class="cursor-pointer px-4 py-2 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
+                x-on:click="selectAndSeek({{ $segment->seq }}, {{ $segment->start_ms }})"
+                class="segmen-item cursor-pointer px-4 py-2 transition-colors"
                 title="Klik untuk putar audio dari segmen ini">
-                <div class="flex gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                <div class="segmen-meta flex gap-2 text-xs text-zinc-500 dark:text-zinc-400">
                     <span class="font-mono">{{ MeetingTimeFormatter::offset($segment->start_ms) }}</span>
                     <span class="font-medium">{{ $speakers->nameFor($segment->speaker?->label) }}</span>
                 </div>
-                <p class="mt-1">{{ $segment->text_clean }}</p>
+                <p class="segmen-body mt-1 text-zinc-800 dark:text-zinc-200">{{ $segment->text_clean }}</p>
             </li>
         @empty
             <li class="px-4 py-6 text-center text-zinc-500 dark:text-zinc-400">Transkrip belum tersedia.</li>

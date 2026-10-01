@@ -137,8 +137,8 @@
                             @php($seqs = array_column($paragraph->evidence ?? [], 'segment_seq'))
                             <article id="paragraf-{{ $paragraph->id }}" wire:key="paragraf-{{ $paragraph->id }}" tabindex="0"
                                 @if ($canEdit) wire:sort:item="{{ $paragraph->id }}" @endif
-                                class="cursor-pointer rounded-lg border p-4 {{ $paragraph->isUnresolvedFlag() ? 'border-amber-300 dark:border-amber-700' : 'border-zinc-200 dark:border-zinc-700' }}"
-                                :class="active === 'paragraf-{{ $paragraph->id }}' ? 'ring-2 ring-inset ring-sky-500 dark:ring-sky-400' : ''"
+                                class="cursor-pointer rounded-lg border p-4 transition-colors {{ $paragraph->isUnresolvedFlag() ? 'border-amber-300 dark:border-amber-700' : 'border-zinc-200 dark:border-zinc-700' }} hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
+                                :class="active === 'paragraf-{{ $paragraph->id }}' ? 'ring-2 ring-inset ring-sky-500 dark:ring-sky-400 bg-sky-50/30 dark:bg-sky-950/20' : ''"
                                 x-on:click="sorot('paragraf-{{ $paragraph->id }}', @js($seqs))"
                                 x-on:keydown.enter="sorot('paragraf-{{ $paragraph->id }}', @js($seqs))">
                                 <div class="flex gap-3">
@@ -198,8 +198,8 @@
                                     @php($seqs = array_column($item->evidence ?? [], 'segment_seq'))
                                     <article id="butir-{{ $item->id }}" wire:key="butir-{{ $item->id }}" tabindex="0"
                                         @if ($canEdit) wire:sort:item="{{ $item->id }}" @endif
-                                        class="cursor-pointer rounded-lg border p-4 {{ $item->isUnresolvedFlag() ? 'border-amber-300 dark:border-amber-700' : 'border-zinc-200 dark:border-zinc-700' }}"
-                                        :class="active === 'butir-{{ $item->id }}' ? 'ring-2 ring-inset ring-sky-500 dark:ring-sky-400' : ''"
+                                        class="cursor-pointer rounded-lg border p-4 transition-colors {{ $item->isUnresolvedFlag() ? 'border-amber-300 dark:border-amber-700' : 'border-zinc-200 dark:border-zinc-700' }} hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
+                                        :class="active === 'butir-{{ $item->id }}' ? 'ring-2 ring-inset ring-sky-500 dark:ring-sky-400 bg-sky-50/30 dark:bg-sky-950/20' : ''"
                                         x-on:click="sorot('butir-{{ $item->id }}', @js($seqs))"
                                         x-on:keydown.enter="sorot('butir-{{ $item->id }}', @js($seqs))">
                                         @if ($canEdit && $editingId === $item->id)
