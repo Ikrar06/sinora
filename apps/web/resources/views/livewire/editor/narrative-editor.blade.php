@@ -1,6 +1,40 @@
 @use('App\Domain\Notulensi\Formatters\MeetingTimeFormatter')
 @use('App\Enums\MinuteSection')
 
+{{-- Gaya sorotan kartu notula & tombol kontrol di mode terang maupun gelap --}}
+<style>
+/* Kartu paragraf & butir di kolom kiri */
+.notula-card {
+    transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.notula-card:hover:not(.notula-card-active) {
+    background-color: rgba(0, 0, 0, 0.03);
+}
+.dark .notula-card:hover:not(.notula-card-active) {
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.notula-card-active {
+    background-color: rgba(2, 132, 199, 0.08) !important;
+    box-shadow: inset 0 0 0 2px #0284c7 !important;
+}
+.dark .notula-card-active {
+    background-color: rgba(2, 132, 199, 0.18) !important;
+    box-shadow: inset 0 0 0 2px #38bdf8 !important;
+}
+
+/* Tombol pengatur kecepatan audio */
+.rate-btn {
+    transition: background-color 0.15s ease;
+}
+.rate-btn:hover {
+    background-color: rgba(0, 0, 0, 0.05);
+}
+.dark .rate-btn:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+</style>
+
 <section class="w-full space-y-6"
     x-data="{
         tab: 'jalannya',
@@ -137,8 +171,8 @@
                             @php($seqs = array_column($paragraph->evidence ?? [], 'segment_seq'))
                             <article id="paragraf-{{ $paragraph->id }}" wire:key="paragraf-{{ $paragraph->id }}" tabindex="0"
                                 @if ($canEdit) wire:sort:item="{{ $paragraph->id }}" @endif
-                                class="cursor-pointer rounded-lg border p-4 transition-colors {{ $paragraph->isUnresolvedFlag() ? 'border-amber-300 dark:border-amber-700' : 'border-zinc-200 dark:border-zinc-700' }} hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
-                                :class="active === 'paragraf-{{ $paragraph->id }}' ? 'ring-2 ring-inset ring-sky-500 dark:ring-sky-400 bg-sky-50/30 dark:bg-sky-950/20' : ''"
+                                class="notula-card cursor-pointer rounded-lg border p-4 {{ $paragraph->isUnresolvedFlag() ? 'border-amber-300 dark:border-amber-700' : 'border-zinc-200 dark:border-zinc-700' }}"
+                                :class="active === 'paragraf-{{ $paragraph->id }}' ? 'notula-card-active' : ''"
                                 x-on:click="sorot('paragraf-{{ $paragraph->id }}', @js($seqs))"
                                 x-on:keydown.enter="sorot('paragraf-{{ $paragraph->id }}', @js($seqs))">
                                 <div class="flex gap-3">
@@ -198,8 +232,8 @@
                                     @php($seqs = array_column($item->evidence ?? [], 'segment_seq'))
                                     <article id="butir-{{ $item->id }}" wire:key="butir-{{ $item->id }}" tabindex="0"
                                         @if ($canEdit) wire:sort:item="{{ $item->id }}" @endif
-                                        class="cursor-pointer rounded-lg border p-4 transition-colors {{ $item->isUnresolvedFlag() ? 'border-amber-300 dark:border-amber-700' : 'border-zinc-200 dark:border-zinc-700' }} hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
-                                        :class="active === 'butir-{{ $item->id }}' ? 'ring-2 ring-inset ring-sky-500 dark:ring-sky-400 bg-sky-50/30 dark:bg-sky-950/20' : ''"
+                                        class="notula-card cursor-pointer rounded-lg border p-4 {{ $item->isUnresolvedFlag() ? 'border-amber-300 dark:border-amber-700' : 'border-zinc-200 dark:border-zinc-700' }}"
+                                        :class="active === 'butir-{{ $item->id }}' ? 'notula-card-active' : ''"
                                         x-on:click="sorot('butir-{{ $item->id }}', @js($seqs))"
                                         x-on:keydown.enter="sorot('butir-{{ $item->id }}', @js($seqs))">
                                         @if ($canEdit && $editingId === $item->id)
@@ -283,9 +317,9 @@
                             </div>
                             <div class="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
                                 <span>Kecepatan:</span>
-                                <button type="button" @click="setRate(1)" :class="rate === 1 ? 'font-bold text-sky-600 dark:text-sky-400 underline' : ''" class="px-1.5 py-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700">1x</button>
-                                <button type="button" @click="setRate(1.25)" :class="rate === 1.25 ? 'font-bold text-sky-600 dark:text-sky-400 underline' : ''" class="px-1.5 py-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700">1.25x</button>
-                                <button type="button" @click="setRate(1.5)" :class="rate === 1.5 ? 'font-bold text-sky-600 dark:text-sky-400 underline' : ''" class="px-1.5 py-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700">1.5x</button>
+                                <button type="button" @click="setRate(1)" :class="rate === 1 ? 'font-bold text-sky-600 dark:text-sky-400 underline' : ''" class="rate-btn px-1.5 py-0.5 rounded">1x</button>
+                                <button type="button" @click="setRate(1.25)" :class="rate === 1.25 ? 'font-bold text-sky-600 dark:text-sky-400 underline' : ''" class="rate-btn px-1.5 py-0.5 rounded">1.25x</button>
+                                <button type="button" @click="setRate(1.5)" :class="rate === 1.5 ? 'font-bold text-sky-600 dark:text-sky-400 underline' : ''" class="rate-btn px-1.5 py-0.5 rounded">1.5x</button>
                             </div>
                         </div>
                         <audio x-ref="player"
