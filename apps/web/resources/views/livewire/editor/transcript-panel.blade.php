@@ -61,12 +61,23 @@
     color: #ffffff !important;
 }
 
-/* Kontainer scroll mandiri kolom transkrip */
+/* Kontainer scroll mandiri kolom transkrip dengan efek memudar di tepi bawah */
 .transcript-scroll-panel {
     max-height: calc(72vh - 120px) !important;
     min-height: 280px !important;
     overflow-y: auto !important;
     overscroll-behavior: contain;
+    padding-bottom: 1.5rem !important;
+    mask-image: linear-gradient(to bottom,
+        black 0px,
+        black calc(100% - 32px),
+        transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(to bottom,
+        black 0px,
+        black calc(100% - 32px),
+        transparent 100%
+    );
 }
 .transcript-scroll-panel::-webkit-scrollbar {
     width: 6px;
@@ -84,7 +95,7 @@
 </style>
 
 {{-- Sorotan bukti dari klik teks & pelacakan audio real-time saat diputar. --}}
-<div class="rounded-lg border border-zinc-200 dark:border-zinc-700"
+<div class="rounded-lg border border-zinc-200 overflow-hidden dark:border-zinc-700"
     x-data="{
         marked: [],
         activePlayingSeq: null,

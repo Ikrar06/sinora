@@ -34,11 +34,22 @@
     background-color: rgba(255, 255, 255, 0.1);
 }
 
-/* Kontainer scroll mandiri kolom notula */
+/* Kontainer scroll mandiri kolom notula dengan efek gradien memudar di tepi bawah */
 .editor-scroll-panel {
     max-height: 72vh !important;
     overflow-y: auto !important;
     overscroll-behavior: contain;
+    padding-bottom: 2.5rem !important;
+    mask-image: linear-gradient(to bottom,
+        black 0px,
+        black calc(100% - 40px),
+        transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(to bottom,
+        black 0px,
+        black calc(100% - 40px),
+        transparent 100%
+    );
 }
 .editor-scroll-panel::-webkit-scrollbar {
     width: 6px;
@@ -180,7 +191,7 @@
         @endif
 
         <div class="grid gap-6 lg:grid-cols-2">
-            <div class="rounded-lg border border-zinc-200 dark:border-zinc-700">
+            <div class="rounded-lg border border-zinc-200 overflow-hidden dark:border-zinc-700">
                 <div class="flex items-center justify-between border-b border-zinc-200 px-4 pt-1.5 dark:border-zinc-700">
                     <div class="flex gap-2" role="tablist">
                         <button type="button" role="tab" x-on:click="tab = 'jalannya'" :aria-selected="tab === 'jalannya'"
