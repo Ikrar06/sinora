@@ -117,7 +117,7 @@ services:
     environment: *web-env
     # Volume web_storage dibuat Docker milik root; serahkan ke www-data sebelum Apache jalan.
     command: ["sh", "-c", "chown www-data:www-data storage/app/private && exec apache2-foreground"]
-    ports: ["127.0.0.1:${WEB_FORWARD_PORT:-8000}:80"]
+    ports: ["${WEB_BIND_IP:-0.0.0.0}:${WEB_FORWARD_PORT:-8000}:80"]
     volumes:
       - ../apps/web:/var/www/html
       - web_storage:/var/www/html/storage/app/private
