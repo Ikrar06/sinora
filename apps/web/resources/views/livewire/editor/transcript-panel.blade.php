@@ -60,6 +60,27 @@
 .dark .segmen-playing .segmen-body {
     color: #ffffff !important;
 }
+
+/* Kontainer scroll mandiri kolom transkrip */
+.transcript-scroll-panel {
+    max-height: calc(72vh - 120px) !important;
+    min-height: 280px !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+}
+.transcript-scroll-panel::-webkit-scrollbar {
+    width: 6px;
+}
+.transcript-scroll-panel::-webkit-scrollbar-track {
+    background: transparent;
+}
+.transcript-scroll-panel::-webkit-scrollbar-thumb {
+    background-color: rgba(156, 163, 175, 0.4);
+    border-radius: 9999px;
+}
+.dark .transcript-scroll-panel::-webkit-scrollbar-thumb {
+    background-color: rgba(113, 113, 122, 0.5);
+}
 </style>
 
 {{-- Sorotan bukti dari klik teks & pelacakan audio real-time saat diputar. --}}
@@ -124,7 +145,7 @@
             <span x-text="autoFollow ? '● Ikuti audio' : '○ Manual'"></span>
         </button>
     </div>
-    <ol class="max-h-[calc(75vh-140px)] min-h-[300px] divide-y divide-zinc-100 overflow-y-auto text-sm dark:divide-zinc-800">
+    <ol class="transcript-scroll-panel divide-y divide-zinc-100 text-sm dark:divide-zinc-800">
         @forelse ($segments as $segment)
             <li id="segmen-{{ $segment->seq }}" wire:key="segmen-{{ $segment->seq }}"
                 x-on:click="selectAndSeek({{ $segment->seq }}, {{ $segment->start_ms }})"

@@ -33,6 +33,26 @@
 .dark .rate-btn:hover {
     background-color: rgba(255, 255, 255, 0.1);
 }
+
+/* Kontainer scroll mandiri kolom notula */
+.editor-scroll-panel {
+    max-height: 72vh !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+}
+.editor-scroll-panel::-webkit-scrollbar {
+    width: 6px;
+}
+.editor-scroll-panel::-webkit-scrollbar-track {
+    background: transparent;
+}
+.editor-scroll-panel::-webkit-scrollbar-thumb {
+    background-color: rgba(156, 163, 175, 0.4);
+    border-radius: 9999px;
+}
+.dark .editor-scroll-panel::-webkit-scrollbar-thumb {
+    background-color: rgba(113, 113, 122, 0.5);
+}
 </style>
 
 <section class="w-full space-y-6"
@@ -170,7 +190,7 @@
                         :class="tab === 'rincian' ? 'border-zinc-800 dark:border-white' : 'border-transparent text-zinc-500 dark:text-zinc-400'">Rincian</button>
                 </div>
 
-                <div x-show="tab === 'jalannya'" class="max-h-[75vh] overflow-y-auto p-1 pr-2 space-y-3" role="tabpanel" x-on:click.self="unselect()">
+                <div x-show="tab === 'jalannya'" class="editor-scroll-panel p-1 pr-2 space-y-3" role="tabpanel" x-on:click.self="unselect()">
                     @if ($canEdit && $newSection === MinuteSection::JalannyaRapat->value && $newAfter === 0)
                         @include('livewire.editor.partials.new-item', ['label' => 'Paragraf baru'])
                     @endif
@@ -230,7 +250,7 @@
                     @endif
                 </div>
 
-                <div x-show="tab === 'rincian'" x-cloak class="max-h-[75vh] overflow-y-auto p-1 pr-2 space-y-6" role="tabpanel" x-on:click.self="unselect()">
+                <div x-show="tab === 'rincian'" x-cloak class="editor-scroll-panel p-1 pr-2 space-y-6" role="tabpanel" x-on:click.self="unselect()">
                     @foreach ($sections as $group)
                         @continue(! $canEdit && $group['items']->isEmpty())
                         @php($section = $group['section'])
