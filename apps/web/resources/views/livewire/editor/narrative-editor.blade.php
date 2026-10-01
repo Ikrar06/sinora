@@ -116,55 +116,6 @@
             </div>
         @endif
 
-        @if ($playbackUrl)
-            <div class="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-800"
-                x-data="{
-                    rate: 1,
-                    seek(seconds) {
-                        const player = this.$refs.player;
-                        if (player) {
-                            player.currentTime = seconds;
-                            player.play();
-                        }
-                    },
-                    setRate(r) {
-                        this.rate = r;
-                        if (this.$refs.player) {
-                            this.$refs.player.playbackRate = r;
-                        }
-                    }
-                }"
-                x-on:seek-audio.window="seek($event.detail.time)">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex items-center gap-2">
-                        <flux:icon icon="speaker-wave" class="size-5 text-zinc-500 dark:text-zinc-400" />
-                        <div>
-                            <flux:heading size="sm">Rekaman Audio Rapat</flux:heading>
-                            <flux:text class="text-xs">Klik paragraf atau butir untuk memutar audio langsung dari segmen tersebut.</flux:text>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
-                        <span>Kecepatan:</span>
-                        <button type="button" @click="setRate(1)" :class="rate === 1 ? 'font-bold text-sky-600 dark:text-sky-400 underline' : ''" class="px-1.5 py-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700">1x</button>
-                        <button type="button" @click="setRate(1.25)" :class="rate === 1.25 ? 'font-bold text-sky-600 dark:text-sky-400 underline' : ''" class="px-1.5 py-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700">1.25x</button>
-                        <button type="button" @click="setRate(1.5)" :class="rate === 1.5 ? 'font-bold text-sky-600 dark:text-sky-400 underline' : ''" class="px-1.5 py-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700">1.5x</button>
-                    </div>
-                </div>
-                <audio x-ref="player"
-                    id="meeting-audio-player"
-                    src="{{ $playbackUrl }}"
-                    controls
-                    preload="metadata"
-                    class="mt-3 w-full">
-                </audio>
-            </div>
-        @else
-            {{-- Pemutar menunggu rekaman yang siap diputar atau pekerjaan AI yang berhasil. --}}
-            <div class="rounded-lg border border-dashed border-zinc-300 p-4 text-sm text-zinc-500 dark:border-zinc-600 dark:text-zinc-400">
-                Pemutar audio belum tersedia untuk rapat ini.
-            </div>
-        @endif
-
         <div class="grid gap-6 lg:grid-cols-2">
             <div class="space-y-4">
                 <div class="flex gap-2 border-b border-zinc-200 dark:border-zinc-700" role="tablist">
@@ -176,7 +127,7 @@
                         :class="tab === 'rincian' ? 'border-zinc-800 dark:border-white' : 'border-transparent text-zinc-500 dark:text-zinc-400'">Rincian</button>
                 </div>
 
-                <div x-show="tab === 'jalannya'" class="max-h-[70vh] overflow-y-auto pr-2 space-y-3" role="tabpanel">
+                <div x-show="tab === 'jalannya'" class="max-h-[75vh] overflow-y-auto p-1 pr-2 space-y-3" role="tabpanel">
                     @if ($canEdit && $newSection === MinuteSection::JalannyaRapat->value && $newAfter === 0)
                         @include('livewire.editor.partials.new-item', ['label' => 'Paragraf baru'])
                     @endif
@@ -187,7 +138,7 @@
                             <article id="paragraf-{{ $paragraph->id }}" wire:key="paragraf-{{ $paragraph->id }}" tabindex="0"
                                 @if ($canEdit) wire:sort:item="{{ $paragraph->id }}" @endif
                                 class="cursor-pointer rounded-lg border p-4 {{ $paragraph->isUnresolvedFlag() ? 'border-amber-300 dark:border-amber-700' : 'border-zinc-200 dark:border-zinc-700' }}"
-                                :class="active === 'paragraf-{{ $paragraph->id }}' ? 'ring-2 ring-sky-400' : ''"
+                                :class="active === 'paragraf-{{ $paragraph->id }}' ? 'ring-2 ring-inset ring-sky-500 dark:ring-sky-400' : ''"
                                 x-on:click="sorot('paragraf-{{ $paragraph->id }}', @js($seqs))"
                                 x-on:keydown.enter="sorot('paragraf-{{ $paragraph->id }}', @js($seqs))">
                                 <div class="flex gap-3">
@@ -236,7 +187,7 @@
                     @endif
                 </div>
 
-                <div x-show="tab === 'rincian'" x-cloak class="max-h-[70vh] overflow-y-auto pr-2 space-y-6" role="tabpanel">
+                <div x-show="tab === 'rincian'" x-cloak class="max-h-[75vh] overflow-y-auto p-1 pr-2 space-y-6" role="tabpanel">
                     @foreach ($sections as $group)
                         @continue(! $canEdit && $group['items']->isEmpty())
                         @php($section = $group['section'])
@@ -248,7 +199,7 @@
                                     <article id="butir-{{ $item->id }}" wire:key="butir-{{ $item->id }}" tabindex="0"
                                         @if ($canEdit) wire:sort:item="{{ $item->id }}" @endif
                                         class="cursor-pointer rounded-lg border p-4 {{ $item->isUnresolvedFlag() ? 'border-amber-300 dark:border-amber-700' : 'border-zinc-200 dark:border-zinc-700' }}"
-                                        :class="active === 'butir-{{ $item->id }}' ? 'ring-2 ring-sky-400' : ''"
+                                        :class="active === 'butir-{{ $item->id }}' ? 'ring-2 ring-inset ring-sky-500 dark:ring-sky-400' : ''"
                                         x-on:click="sorot('butir-{{ $item->id }}', @js($seqs))"
                                         x-on:keydown.enter="sorot('butir-{{ $item->id }}', @js($seqs))">
                                         @if ($canEdit && $editingId === $item->id)
@@ -302,7 +253,59 @@
                 </div>
             </div>
 
-            <livewire:editor.transcript-panel :meeting="$meeting" />
+            <div class="space-y-4">
+                @if ($playbackUrl)
+                    <div class="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-800"
+                        x-data="{
+                            rate: 1,
+                            seek(seconds) {
+                                const player = this.$refs.player;
+                                if (player) {
+                                    player.currentTime = seconds;
+                                    player.play();
+                                }
+                            },
+                            setRate(r) {
+                                this.rate = r;
+                                if (this.$refs.player) {
+                                    this.$refs.player.playbackRate = r;
+                                }
+                            }
+                        }"
+                        x-on:seek-audio.window="seek($event.detail.time)">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-2">
+                                <flux:icon icon="speaker-wave" class="size-5 text-zinc-500 dark:text-zinc-400" />
+                                <div>
+                                    <flux:heading size="sm">Rekaman Audio Rapat</flux:heading>
+                                    <flux:text class="text-xs">Klik kalimat untuk melompat ke detik pembicara berbicara.</flux:text>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
+                                <span>Kecepatan:</span>
+                                <button type="button" @click="setRate(1)" :class="rate === 1 ? 'font-bold text-sky-600 dark:text-sky-400 underline' : ''" class="px-1.5 py-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700">1x</button>
+                                <button type="button" @click="setRate(1.25)" :class="rate === 1.25 ? 'font-bold text-sky-600 dark:text-sky-400 underline' : ''" class="px-1.5 py-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700">1.25x</button>
+                                <button type="button" @click="setRate(1.5)" :class="rate === 1.5 ? 'font-bold text-sky-600 dark:text-sky-400 underline' : ''" class="px-1.5 py-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700">1.5x</button>
+                            </div>
+                        </div>
+                        <audio x-ref="player"
+                            id="meeting-audio-player"
+                            src="{{ $playbackUrl }}"
+                            controls
+                            preload="metadata"
+                            class="mt-3 w-full"
+                            x-on:timeupdate="$dispatch('audio-waktu', { ms: $el.currentTime * 1000 })">
+                        </audio>
+                    </div>
+                @else
+                    {{-- Pemutar menunggu rekaman yang siap diputar atau pekerjaan AI yang berhasil. --}}
+                    <div class="rounded-lg border border-dashed border-zinc-300 p-4 text-sm text-zinc-500 dark:border-zinc-600 dark:text-zinc-400">
+                        Pemutar audio belum tersedia untuk rapat ini.
+                    </div>
+                @endif
+
+                <livewire:editor.transcript-panel :meeting="$meeting" />
+            </div>
         </div>
     @endif
 </section>
