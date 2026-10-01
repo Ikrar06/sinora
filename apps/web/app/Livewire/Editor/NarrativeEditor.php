@@ -2,13 +2,16 @@
 
 namespace App\Livewire\Editor;
 
+use App\Domain\Notulensi\Ai\AiTokenIssuer;
 use App\Domain\Notulensi\Exceptions\MinuteItemChanged;
 use App\Domain\Notulensi\Exceptions\MinuteNotEditable;
 use App\Domain\Notulensi\Formatters\SpeakerNames;
 use App\Domain\Notulensi\Services\MinuteEditing;
 use App\Domain\Notulensi\Services\MinuteReview;
 use App\Domain\Notulensi\Services\MinuteVersions;
+use App\Enums\AiJobStatus;
 use App\Enums\MinuteSection;
+use App\Enums\UploadStatus;
 use App\Models\Meeting;
 use App\Models\MinuteItem;
 use App\Models\User;
@@ -20,6 +23,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Throwable;
 
 /**
  * Editor Jalannya Rapat (UC-07, ROLE_A_WEB.md A6.4): paragraf bernomor dan
@@ -293,7 +297,45 @@ class NarrativeEditor extends Component
             'canEdit' => Gate::allows('editMinute', $this->meeting),
             // reorder(): relasi minutes() sudah mengurutkan naik.
             'savedVersions' => $this->meeting->minutes()->whereNotNull('saved_at')->with('creator:id,name')->reorder('version', 'desc')->get(),
+            'playbackUrl' => $this->playbackUrl(),
         ])->title('Editor Notula');
+    }
+
+    private function playbackUrl(): ?string
+    {
+        try {
+            $tokenIssuer = app(AiTokenIssuer::class);
+            $baseUrl = rtrim((string) config('sinora.ai_public_url'), '/');
+
+            // 1. Pekerjaan AI yang selesai dan memiliki external_job_id
+            $aiJob = $this->meeting->aiJobs()
+                ->where('status', AiJobStatus::Succeeded)
+                ->whereNotNull('external_job_id')
+                ->latest()
+                ->first();
+
+            if ($aiJob !== null && is_string($aiJob->external_job_id) && $aiJob->external_job_id !== '') {
+                $token = $tokenIssuer->issue($this->meeting->id, 'playback');
+
+                return "{$baseUrl}/v1/jobs/".rawurlencode($aiJob->external_job_id)."/playback?token={$token}";
+            }
+
+            // 2. Rekaman yang siap diputar
+            $recording = $this->meeting->recordings()
+                ->where('upload_status', UploadStatus::Ready)
+                ->where('playback_ready', true)
+                ->first();
+
+            if ($recording !== null && $recording->ai_upload_id !== '') {
+                $token = $tokenIssuer->issue($this->meeting->id, 'playback');
+
+                return "{$baseUrl}/v1/uploads/".rawurlencode($recording->ai_upload_id)."/playback?token={$token}";
+            }
+        } catch (Throwable) {
+            return null;
+        }
+
+        return null;
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Editor;
 
 use App\Domain\Notulensi\Services\AiResultImporter;
+use App\Enums\AiJobStatus;
 use App\Enums\MinuteStatus;
 use App\Enums\UserRole;
 use App\Livewire\Editor\NarrativeEditor;
@@ -48,6 +49,23 @@ class NarrativeEditorTest extends TestCase
             ->assertSee('id="segmen-28"', escape: false)
             ->assertSee('Baik, assalamualaikum. Kita mulai saja rapatnya.')
             ->assertSee('Pemutar audio belum tersedia untuk rapat ini.');
+    }
+
+    public function test_audio_player_is_displayed_when_playback_is_available(): void
+    {
+        $meeting = $this->importedMeeting();
+        config(['sinora.ai_jwt_secret' => 'rahasia-uji-jwt-hs256-panjang-dan-kuat-12345']);
+
+        $meeting->aiJobs()->create([
+            'external_job_id' => 'job_test_playback_01',
+            'status' => AiJobStatus::Succeeded,
+        ]);
+
+        $this->actingAs($meeting->secretary)->get(route('meetings.editor', $meeting))
+            ->assertOk()
+            ->assertSee('meeting-audio-player', escape: false)
+            ->assertSee('/v1/jobs/job_test_playback_01/playback?token=', escape: false)
+            ->assertDontSee('Pemutar audio belum tersedia untuk rapat ini.');
     }
 
     public function test_flagged_parts_lock_sigap_text_until_confirmed(): void
