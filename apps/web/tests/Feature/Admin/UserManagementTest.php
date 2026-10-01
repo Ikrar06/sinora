@@ -53,9 +53,9 @@ class UserManagementTest extends TestCase
     public function test_list_can_be_filtered_by_search_role_and_status(): void
     {
         $this->actingAs($this->admin());
-        User::factory()->create(['name' => 'Ani Notulis']);
-        User::factory()->role(UserRole::Pimpinan)->create(['name' => 'Kepala Bidang']);
-        User::factory()->inactive()->create(['name' => 'Staf Lama']);
+        User::factory()->create(['name' => 'Ani Notulis', 'email' => 'ani@sinora.test']);
+        User::factory()->role(UserRole::Pimpinan)->create(['name' => 'Kepala Bidang', 'email' => 'pimpinan@sinora.test']);
+        User::factory()->inactive()->create(['name' => 'Staf Lama', 'email' => 'lama@sinora.test']);
 
         Livewire::test(UserIndex::class)
             ->set('search', 'Ani')
