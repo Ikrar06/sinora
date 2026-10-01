@@ -127,6 +127,20 @@ class Settings(BaseSettings):
         """Origin CORS dari APP_URL (tanpa garis miring akhir atau path)."""
         return self.app_url.rstrip("/")
 
+    @property
+    def allowed_origins(self) -> list[str]:
+        """Daftar origin yang diizinkan untuk CORS dan WebSocket (termasuk Funnel)."""
+        origins = [self.allowed_origin]
+        for extra in [
+            "https://sinora-gpu.tail243a8b.ts.net",
+            "http://localhost:8000",
+            "http://127.0.0.1:8000",
+            "http://100.100.104.44:8000",
+        ]:
+            if extra not in origins:
+                origins.append(extra)
+        return origins
+
 
 @lru_cache
 def get_settings() -> Settings:

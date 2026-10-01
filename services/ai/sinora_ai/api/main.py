@@ -154,7 +154,7 @@ def create_app(
     app.state.live_runtime = routes_live.build_live_runtime(cfg)
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[cfg.allowed_origin],
+        allow_origins=cfg.allowed_origins,
         allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
         allow_headers=[
             "Authorization",

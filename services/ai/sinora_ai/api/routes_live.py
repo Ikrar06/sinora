@@ -202,7 +202,7 @@ async def _real_session(ws: WebSocket, runtime: LiveRuntime) -> bool:
 @router.websocket("/v1/live")
 async def live(ws: WebSocket) -> None:
     settings: Settings = ws.app.state.settings
-    if ws.headers.get("origin", "").rstrip("/") != settings.allowed_origin:
+    if ws.headers.get("origin", "").rstrip("/") not in settings.allowed_origins:
         await ws.close(code=CLOSE_POLICY)
         return
     await ws.accept()
