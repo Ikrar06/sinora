@@ -40,6 +40,21 @@ class SpeakerMappingTest extends TestCase
             ->assertSee('#t=160,175', escape: false);
     }
 
+    public function test_pages_render_without_audio_when_the_jwt_secret_is_missing(): void
+    {
+        $meeting = $this->importedMeeting();
+        config(['sinora.ai_jwt_secret' => null, 'sinora.ai_public_url' => 'http://ai-publik.test']);
+        $meeting->aiJobs()->create(['external_job_id' => 'job_pembicara_02', 'status' => AiJobStatus::Succeeded]);
+
+        $this->actingAs($meeting->secretary)->get(route('meetings.speakers', $meeting))
+            ->assertOk()
+            ->assertSee('Cuplikan audio belum tersedia untuk rapat ini.');
+
+        $this->actingAs($meeting->secretary)->get(route('meetings.editor', $meeting))
+            ->assertOk()
+            ->assertSee('Pemutar audio belum tersedia untuk rapat ini.');
+    }
+
     public function test_mapping_shows_the_title_in_the_narrative_and_the_full_name_in_the_transcript(): void
     {
         $meeting = $this->importedMeeting();

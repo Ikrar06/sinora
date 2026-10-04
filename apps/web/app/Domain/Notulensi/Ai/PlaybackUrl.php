@@ -15,8 +15,6 @@ use Throwable;
  */
 final class PlaybackUrl
 {
-    public function __construct(private readonly AiTokenIssuer $tokens) {}
-
     /**
      * @param  string  $host  host yang dipakai peramban membuka web (lihat AiPublicUrl)
      */
@@ -28,6 +26,9 @@ final class PlaybackUrl
         }
 
         try {
+            // Di dalam try: penerbit token melempar AiServiceError bila AI_JWT_SECRET kosong.
+            $tokens = app(AiTokenIssuer::class);
+
             $aiJob = $meeting->aiJobs()
                 ->where('status', AiJobStatus::Succeeded)
                 ->whereNotNull('external_job_id')
@@ -35,7 +36,7 @@ final class PlaybackUrl
                 ->first();
 
             if ($aiJob !== null && is_string($aiJob->external_job_id) && $aiJob->external_job_id !== '') {
-                return "{$baseUrl}/v1/jobs/".rawurlencode($aiJob->external_job_id).'/playback?token='.$this->tokens->issue($meeting->id, 'playback');
+                return "{$baseUrl}/v1/jobs/".rawurlencode($aiJob->external_job_id).'/playback?token='.$tokens->issue($meeting->id, 'playback');
             }
 
             $recording = $meeting->recordings()
@@ -44,7 +45,7 @@ final class PlaybackUrl
                 ->first();
 
             if ($recording !== null && $recording->ai_upload_id !== '') {
-                return "{$baseUrl}/v1/uploads/".rawurlencode($recording->ai_upload_id).'/playback?token='.$this->tokens->issue($meeting->id, 'playback');
+                return "{$baseUrl}/v1/uploads/".rawurlencode($recording->ai_upload_id).'/playback?token='.$tokens->issue($meeting->id, 'playback');
             }
         } catch (Throwable) {
             return null;
