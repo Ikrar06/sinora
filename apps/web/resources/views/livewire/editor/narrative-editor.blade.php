@@ -1,61 +1,6 @@
 @use('App\Domain\Notulensi\Formatters\MeetingTimeFormatter')
 @use('App\Enums\MinuteSection')
 
-{{-- Gaya sorotan kartu notula & tombol kontrol di mode terang maupun gelap --}}
-<style>
-/* Kartu paragraf & butir di kolom kiri */
-.notula-card {
-    transition: background-color 0.15s ease, box-shadow 0.15s ease;
-}
-.notula-card:hover:not(.notula-card-active) {
-    background-color: rgba(0, 0, 0, 0.03);
-}
-.dark .notula-card:hover:not(.notula-card-active) {
-    background-color: rgba(255, 255, 255, 0.04);
-}
-
-.notula-card-active {
-    background-color: rgba(2, 132, 199, 0.08) !important;
-    box-shadow: inset 0 0 0 2px #0284c7 !important;
-}
-.dark .notula-card-active {
-    background-color: rgba(2, 132, 199, 0.18) !important;
-    box-shadow: inset 0 0 0 2px #38bdf8 !important;
-}
-
-/* Tombol pengatur kecepatan audio */
-.rate-btn {
-    transition: background-color 0.15s ease;
-}
-.rate-btn:hover {
-    background-color: rgba(0, 0, 0, 0.05);
-}
-.dark .rate-btn:hover {
-    background-color: rgba(255, 255, 255, 0.1);
-}
-
-/* Kontainer scroll mandiri kolom notula */
-.editor-scroll-panel {
-    max-height: calc(100vh - 140px) !important;
-    min-height: 420px !important;
-    overflow-y: auto !important;
-    overscroll-behavior: contain;
-}
-.editor-scroll-panel::-webkit-scrollbar {
-    width: 6px;
-}
-.editor-scroll-panel::-webkit-scrollbar-track {
-    background: transparent;
-}
-.editor-scroll-panel::-webkit-scrollbar-thumb {
-    background-color: rgba(156, 163, 175, 0.4);
-    border-radius: 9999px;
-}
-.dark .editor-scroll-panel::-webkit-scrollbar-thumb {
-    background-color: rgba(113, 113, 122, 0.5);
-}
-</style>
-
 <section class="w-full space-y-6"
     x-data="{
         tab: 'jalannya',
@@ -82,6 +27,60 @@
         },
     }"
     x-on:keydown.escape.window="unselect()">
+    {{-- Gaya sorotan kartu notula & tombol kontrol di mode terang maupun gelap --}}
+    <style>
+    /* Kartu paragraf & butir di kolom kiri */
+    .notula-card {
+        transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .notula-card:hover:not(.notula-card-active) {
+        background-color: rgba(0, 0, 0, 0.03);
+    }
+    .dark .notula-card:hover:not(.notula-card-active) {
+        background-color: rgba(255, 255, 255, 0.04);
+    }
+
+    .notula-card-active {
+        background-color: rgba(2, 132, 199, 0.08) !important;
+        box-shadow: inset 0 0 0 2px #0284c7 !important;
+    }
+    .dark .notula-card-active {
+        background-color: rgba(2, 132, 199, 0.18) !important;
+        box-shadow: inset 0 0 0 2px #38bdf8 !important;
+    }
+
+    /* Tombol pengatur kecepatan audio */
+    .rate-btn {
+        transition: background-color 0.15s ease;
+    }
+    .rate-btn:hover {
+        background-color: rgba(0, 0, 0, 0.05);
+    }
+    .dark .rate-btn:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Kontainer scroll mandiri kolom notula */
+    .editor-scroll-panel {
+        max-height: calc(100vh - 140px) !important;
+        min-height: 420px !important;
+        overflow-y: auto !important;
+        overscroll-behavior: contain;
+    }
+    .editor-scroll-panel::-webkit-scrollbar {
+        width: 6px;
+    }
+    .editor-scroll-panel::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .editor-scroll-panel::-webkit-scrollbar-thumb {
+        background-color: rgba(156, 163, 175, 0.4);
+        border-radius: 9999px;
+    }
+    .dark .editor-scroll-panel::-webkit-scrollbar-thumb {
+        background-color: rgba(113, 113, 122, 0.5);
+    }
+    </style>
     <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="space-y-1">
             <flux:heading size="xl" level="1">{{ $meeting->title }}</flux:heading>
