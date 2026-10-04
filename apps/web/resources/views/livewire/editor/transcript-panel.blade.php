@@ -152,7 +152,7 @@
                 title="Klik untuk putar audio dari segmen ini">
                 <div class="segmen-meta flex gap-2 text-xs text-zinc-500 dark:text-zinc-400">
                     <span class="font-mono">{{ MeetingTimeFormatter::offset($segment->start_ms) }}</span>
-                    <span class="font-medium">{{ $speakers->nameFor($segment->speaker?->label) }}</span>
+                    <span class="font-medium">{{ $speakers->fullNameFor($segment->speaker?->label) }}</span>
                 </div>
                 <p class="segmen-body mt-1 text-zinc-800 dark:text-zinc-200">{{ $segment->text_clean }}</p>
             </li>

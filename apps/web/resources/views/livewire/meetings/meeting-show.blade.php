@@ -10,6 +10,7 @@
         <div class="flex flex-wrap gap-2">
             @if ($meeting->current_minute_id !== null)
                 <flux:button variant="primary" icon="document-text" :href="route('meetings.editor', $meeting)" wire:navigate>Buka Editor Notula</flux:button>
+                <flux:button icon="users" :href="route('meetings.speakers', $meeting)" wire:navigate>Pembicara</flux:button>
             @endif
             @can('update', $meeting)
                 <flux:button icon="pencil-square" :href="route('meetings.edit', $meeting)" wire:navigate>Ubah Data Rapat</flux:button>

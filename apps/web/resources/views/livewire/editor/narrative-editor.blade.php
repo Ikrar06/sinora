@@ -101,7 +101,12 @@
                 @endif
             </flux:text>
         </div>
-        <flux:button icon="arrow-left" :href="route('meetings.show', $meeting)" wire:navigate>Kembali ke rapat</flux:button>
+        <div class="flex flex-wrap gap-2">
+            @if ($minute)
+                <flux:button icon="users" :href="route('meetings.speakers', $meeting)" wire:navigate>Pembicara</flux:button>
+            @endif
+            <flux:button icon="arrow-left" :href="route('meetings.show', $meeting)" wire:navigate>Kembali ke rapat</flux:button>
+        </div>
     </div>
 
     @if ($minute === null)

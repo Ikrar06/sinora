@@ -179,12 +179,14 @@ final class AiResultImporter
         $rows = [];
 
         foreach ($segments as $segment) {
+            $speakerId = $segment['speaker'] === null ? null : $speakerIds[$segment['speaker']];
             $rows[] = [
                 'meeting_id' => $meeting->id,
                 'seq' => $segment['id'],
                 'start_ms' => $segment['start_ms'],
                 'end_ms' => $segment['end_ms'],
-                'speaker_id' => $segment['speaker'] === null ? null : $speakerIds[$segment['speaker']],
+                'speaker_id' => $speakerId,
+                'original_speaker_id' => $speakerId,
                 'text_raw' => $segment['text_raw'],
                 'text_clean' => $segment['text_clean'],
                 'created_at' => $now,

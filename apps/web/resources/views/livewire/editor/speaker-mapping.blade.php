@@ -1,0 +1,154 @@
+@use('App\Domain\Notulensi\Formatters\MeetingTimeFormatter')
+
+<section class="w-full max-w-4xl space-y-6">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+        <div class="space-y-1">
+            <flux:heading size="xl" level="1">Pemetaan Pembicara</flux:heading>
+            <flux:text>{{ $meeting->title }} · {{ MeetingTimeFormatter::hariTanggal($meeting->date) }}</flux:text>
+        </div>
+        <flux:button icon="arrow-left" :href="route('meetings.editor', $meeting)" wire:navigate>Kembali ke editor</flux:button>
+    </div>
+
+    <flux:text>
+        Dengarkan cuplikan setiap label, lalu isi nama dan jabatan pembicaranya. Nama tampil di transkrip;
+        di jalannya rapat dan Salin Teks, pembicara disebut dengan jabatannya bila diisi, selain itu dengan namanya.
+        Teks transkrip tidak diubah.
+    </flux:text>
+
+    @unless ($canEdit)
+        <flux:callout icon="lock-closed" heading="Pemetaan hanya dapat dibaca">
+            <flux:callout.text>Pemetaan pembicara hanya dapat diubah oleh notulis rapat selama notula masih berupa draf.</flux:callout.text>
+        </flux:callout>
+    @endunless
+
+    @if ($playbackUrl === null && $speakers->isNotEmpty())
+        <flux:text class="text-sm">Cuplikan audio belum tersedia untuk rapat ini.</flux:text>
+    @endif
+
+    <div class="space-y-4">
+        @forelse ($speakers as $speaker)
+            <article wire:key="pembicara-{{ $speaker->id }}" data-test="pembicara-{{ $speaker->label }}"
+                class="rounded-lg border p-4 {{ $speaker->merged_into_id ? 'border-dashed border-zinc-300 dark:border-zinc-600' : 'border-zinc-200 dark:border-zinc-700' }}">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <flux:heading size="lg" level="2">{{ $names->fullNameFor($speaker->label) }}</flux:heading>
+                            <span class="rounded bg-zinc-100 px-2 py-0.5 font-mono text-xs dark:bg-zinc-700">{{ $speaker->label }}</span>
+                        </div>
+                        <flux:text class="text-sm">
+                            @if ($speaker->merged_into_id)
+                                Digabungkan ke {{ $speakers->firstWhere('id', $speaker->merged_into_id)?->label }}.
+                            @else
+                                Waktu bicara {{ MeetingTimeFormatter::offset($speaker->talk_time_ms) }} · {{ $speaker->segments_count }} segmen
+                                @if ($speaker->name)
+                                    · Disebut di narasi sebagai “{{ $names->nameFor($speaker->label) }}”
+                                @endif
+                            @endif
+                        </flux:text>
+                    </div>
+
+                    @if ($playbackUrl !== null && $speaker->sample_start_ms !== null && $speaker->sample_end_ms !== null)
+                        {{-- Fragmen media #t=awal,akhir memutar cuplikan saja (dalam detik). --}}
+                        <audio controls preload="none" class="h-9 max-w-full"
+                            aria-label="Cuplikan suara {{ $speaker->label }}"
+                            src="{{ $playbackUrl }}#t={{ $speaker->sample_start_ms / 1000 }},{{ $speaker->sample_end_ms / 1000 }}"></audio>
+                    @endif
+                </div>
+
+                @if ($speaker->merged_into_id)
+                    @if ($canEdit)
+                        <div class="mt-3">
+                            <flux:button size="sm" wire:click="unmerge({{ $speaker->id }})">Batalkan penggabungan</flux:button>
+                        </div>
+                    @endif
+                @else
+                    @if ($speaker->suggested_name && $speaker->suggested_name !== $speaker->name)
+                        <div class="mt-3 flex flex-wrap items-center gap-2 text-sm">
+                            <span>Saran dari AI: <strong>{{ $speaker->suggested_name }}</strong></span>
+                            @if ($canEdit)
+                                <flux:button size="xs" wire:click="useSuggestion({{ $speaker->id }})">Pakai saran</flux:button>
+                            @endif
+                        </div>
+                    @endif
+
+                    @if ($canEdit && $editingId === $speaker->id)
+                        <form wire:submit="save" novalidate class="mt-4 space-y-4">
+                            <flux:select wire:model.live="userId" label="Pengguna terdaftar"
+                                description="Opsional. Memilih pengguna mengisi nama dan jabatannya.">
+                                <flux:select.option value="">Bukan pengguna SINORA</flux:select.option>
+                                @foreach ($users as $option)
+                                    <flux:select.option value="{{ $option->id }}">{{ $option->name }}{{ $option->jabatan ? ' ('.$option->jabatan.')' : '' }}</flux:select.option>
+                                @endforeach
+                            </flux:select>
+                            <div class="grid gap-4 sm:grid-cols-2">
+                                <flux:input wire:model="name" label="Nama" badge="Wajib" required />
+                                <flux:input wire:model="title" label="Jabatan" description="Contoh: Kepala Bidang Inovasi" />
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <flux:button type="submit" variant="primary" size="sm">Simpan</flux:button>
+                                <flux:button size="sm" wire:click="cancel">Batal</flux:button>
+                            </div>
+                        </form>
+                    @elseif ($canEdit)
+                        <div class="mt-3 flex flex-wrap items-center gap-2">
+                            <flux:button size="sm" icon="pencil-square" wire:click="edit({{ $speaker->id }})">{{ $speaker->name ? 'Ubah' : 'Petakan' }}</flux:button>
+                            @if ($speaker->name)
+                                <flux:button size="sm" variant="ghost" wire:click="clear({{ $speaker->id }})"
+                                    wire:confirm="Kosongkan nama dan jabatan {{ $speaker->label }}?">Kosongkan</flux:button>
+                            @endif
+                            @if ($targets->count() > 1)
+                                <div class="flex min-w-0 max-w-full flex-wrap items-center gap-2" x-data="{ tujuan: '' }">
+                                    <select x-model="tujuan" aria-label="Gabungkan {{ $speaker->label }} ke"
+                                        class="min-w-0 max-w-full rounded-md border border-zinc-200 bg-white px-2 py-1 text-sm dark:border-zinc-600 dark:bg-zinc-800">
+                                        <option value="">Gabungkan ke…</option>
+                                        @foreach ($targets as $target)
+                                            @continue($target->id === $speaker->id)
+                                            <option value="{{ $target->id }}">{{ $target->label }} · {{ $names->fullNameFor($target->label) }}</option>
+                                        @endforeach
+                                    </select>
+                                    <flux:button size="sm" x-bind:disabled="tujuan === ''"
+                                        x-on:click="if (tujuan !== '' && confirm('Gabungkan {{ $speaker->label }} ke pembicara yang dipilih? Semua segmennya akan dipindahkan.')) $wire.merge({{ $speaker->id }}, Number(tujuan))">Gabungkan</flux:button>
+                                </div>
+                            @endif
+                        </div>
+                    @endif
+
+                    @if ($speaker->segments_count > 0)
+                        <div class="mt-3">
+                            <button type="button" class="text-sm text-sky-700 hover:underline dark:text-sky-300"
+                                wire:click="toggleSegments({{ $speaker->id }})" aria-expanded="{{ $openId === $speaker->id ? 'true' : 'false' }}">
+                                {{ $openId === $speaker->id ? 'Sembunyikan segmen' : 'Lihat segmen ('.$speaker->segments_count.')' }}
+                            </button>
+
+                            @if ($openId === $speaker->id)
+                                <ol class="mt-2 divide-y divide-zinc-100 rounded-md border border-zinc-200 text-sm dark:divide-zinc-800 dark:border-zinc-700">
+                                    @foreach ($openSegments as $segment)
+                                        <li wire:key="segmen-{{ $segment->id }}" class="flex flex-wrap items-start gap-3 px-3 py-2">
+                                            <span class="font-mono text-xs text-zinc-500 dark:text-zinc-400">{{ MeetingTimeFormatter::offset($segment->start_ms) }}</span>
+                                            <p class="min-w-48 flex-1">{{ $segment->text_clean }}</p>
+                                            @if ($canEdit && $targets->count() > 1)
+                                                <select aria-label="Pindahkan segmen {{ $segment->seq }} ke"
+                                                    x-on:change="if ($event.target.value !== '') $wire.moveSegment({{ $segment->id }}, Number($event.target.value))"
+                                                    class="min-w-0 max-w-full rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs dark:border-zinc-600 dark:bg-zinc-800">
+                                                    <option value="">Pindahkan ke…</option>
+                                                    @foreach ($targets as $target)
+                                                        @continue($target->id === $speaker->id)
+                                                        <option value="{{ $target->id }}">{{ $target->label }} · {{ $names->fullNameFor($target->label) }}</option>
+                                                    @endforeach
+                                                </select>
+                                            @endif
+                                        </li>
+                                    @endforeach
+                                </ol>
+                            @endif
+                        </div>
+                    @endif
+                @endif
+            </article>
+        @empty
+            <flux:callout icon="information-circle" heading="Belum ada pembicara">
+                <flux:callout.text>Label pembicara tersedia setelah rekaman rapat selesai diproses.</flux:callout.text>
+            </flux:callout>
+        @endforelse
+    </div>
+</section>

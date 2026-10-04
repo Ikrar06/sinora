@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $name
  * @property string|null $title
  * @property int|null $user_id
+ * @property int|null $merged_into_id
  * @property int $talk_time_ms
  * @property int|null $sample_start_ms
  * @property int|null $sample_end_ms
@@ -36,6 +37,7 @@ class Speaker extends Model
         'name',
         'title',
         'user_id',
+        'merged_into_id',
         'talk_time_ms',
         'sample_start_ms',
         'sample_end_ms',
@@ -68,6 +70,16 @@ class Speaker extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Pembicara tujuan bila label ini sudah digabungkan (UC-06).
+     *
+     * @return BelongsTo<Speaker, $this>
+     */
+    public function mergedInto(): BelongsTo
+    {
+        return $this->belongsTo(Speaker::class, 'merged_into_id');
     }
 
     /**
