@@ -9,6 +9,15 @@ return [
     // bertipe App\Domain\Notulensi\Pdf\NotulaPdfData dan dirender DomPDF.
     'pdf_view' => 'pdf.notula',
 
+    // Penerbitan PDF (A6.8, KF-15). Kota pada baris "Makassar, 21 September 2026"
+    // di atas tanda tangan.
+    'kota_ttd' => env('SINORA_KOTA_TTD', 'Makassar'),
+
+    // Verifikasi QR (KF-16): kode verifikasi dan QR ke APP_URL/v/{kode} hanya
+    // dibuat bila aktif (A4: verification_code null bila QR tidak aktif).
+    // Nyalakan setelah halaman verifikasi C (C8) siap.
+    'verifikasi_qr' => (bool) env('SINORA_VERIFIKASI_QR', false),
+
     // Dipanggil dari server (unggah, job status, hasil).
     'ai_service_url' => env('AI_SERVICE_URL'),
 

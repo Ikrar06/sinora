@@ -1,0 +1,281 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sinora.local/schemas/notula_pdf_data.schema.json",
+  "title": "NotulaPdfData",
+  "description": "Representasi JSON dari DTO NotulaPdfData 2.2 (B6.5) untuk PDF mandiri yang meniru halaman notula SIGAP: kop, NOTULA RAPAT + nama acara, A. KEGIATAN RAPAT, B. PELAKSANAAN KEGIATAN (bernomor), blok tanda tangan, dan footer QR + ID dokumen. Templat dirender DomPDF, sehingga gambar dikirim sebagai data URI PNG/JPEG.",
+  "type": "object",
+  "required": [
+    "instansi",
+    "rapat",
+    "jalannya_rapat",
+    "tanda_tangan",
+    "tempat_tanggal_ttd",
+    "verifikasi",
+    "meta"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "instansi": {
+      "type": "object",
+      "required": [
+        "nama",
+        "alamat",
+        "kop_baris",
+        "logo_kiri_data_uri",
+        "logo_kanan_data_uri"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "nama": {
+          "type": "string"
+        },
+        "alamat": {
+          "type": "string"
+        },
+        "kop_baris": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Contoh: [\"PEMERINTAH KOTA MAKASSAR\", \"BADAN RISET DAN INOVASI DAERAH\"]"
+        },
+        "logo_kiri_data_uri": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^data:image/(png|jpeg);base64,",
+          "description": "Logo pemerintah kota."
+        },
+        "logo_kanan_data_uri": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^data:image/(png|jpeg);base64,",
+          "description": "Logo instansi (BRIDA)."
+        }
+      }
+    },
+    "rapat": {
+      "type": "object",
+      "description": "Isi bagian A. KEGIATAN RAPAT. Nama field mengikuti formulir SIGAP Notulensi.",
+      "required": [
+        "judul",
+        "hari_tanggal",
+        "waktu",
+        "tempat",
+        "pimpinan",
+        "peserta",
+        "notulis"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "judul": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Nama acara / pembahasan rapat; dipakai di judul dan baris Acara/Pembahasan. Minimal satu karakter bukan spasi (2.2).",
+          "pattern": "\\S"
+        },
+        "hari_tanggal": {
+          "type": "string",
+          "description": "Contoh: Rabu, 23 September 2026"
+        },
+        "waktu": {
+          "type": "string",
+          "description": "Contoh: 08.30 WITA - Selesai"
+        },
+        "tempat": {
+          "type": "string"
+        },
+        "pimpinan": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "peserta": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Keterangan ringkas peserta (meetings.participants_summary)."
+        },
+        "notulis": {
+          "type": "string"
+        }
+      }
+    },
+    "jalannya_rapat": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Isi B. PELAKSANAAN KEGIATAN, satu string per paragraf, urut kronologis. Tanpa nomor (templat yang menomori) dan label SPK_n sudah diganti nama. Setiap paragraf minimal memuat satu karakter bukan spasi (2.2).",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S"
+      }
+    },
+    "tindak_lanjut": {
+      "type": "array",
+      "description": "Opsional. Jika ada dan tidak kosong, templat menampilkannya sebagai daftar setelah jalannya rapat.",
+      "items": {
+        "type": "object",
+        "required": [
+          "teks",
+          "penanggung_jawab",
+          "tenggat"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "teks": {
+            "type": "string"
+          },
+          "penanggung_jawab": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tenggat": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "tanda_tangan": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "description": "Notulis wajib tepat satu; pimpinan opsional. Karena peran hanya notulis atau pimpinan dan paling banyak 2 butir, pimpinan otomatis paling banyak satu (setiap peran unik, 2.2). Urutan tampil mengikuti urutan array.",
+      "contains": {
+        "type": "object",
+        "required": [
+          "peran"
+        ],
+        "properties": {
+          "peran": {
+            "const": "notulis"
+          }
+        }
+      },
+      "minContains": 1,
+      "maxContains": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "peran",
+          "label",
+          "nama",
+          "jabatan",
+          "nip",
+          "gambar_data_uri",
+          "waktu"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "peran": {
+            "enum": [
+              "notulis",
+              "pimpinan"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "description": "Contoh: \"Notulis Kegiatan,\" atau \"Pimpinan Rapat,\""
+          },
+          "nama": {
+            "type": "string"
+          },
+          "jabatan": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nip": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "gambar_data_uri": {
+            "type": "string",
+            "pattern": "^data:image/png;base64,"
+          },
+          "waktu": {
+            "type": "string",
+            "description": "Waktu penandatanganan, untuk jejak audit (tidak wajib tampil)."
+          }
+        }
+      }
+    },
+    "tempat_tanggal_ttd": {
+      "type": "string",
+      "description": "Contoh: Makassar, 25 September 2026"
+    },
+    "verifikasi": {
+      "description": "null jika verifikasi QR belum aktif (prioritas Sedang). QR dikirim sebagai PNG karena DomPDF tidak andal merender SVG.",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "kode",
+            "url",
+            "qr_png_data_uri"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kode": {
+              "type": "string",
+              "pattern": "^[A-Z0-9]{10}$"
+            },
+            "url": {
+              "type": "string"
+            },
+            "qr_png_data_uri": {
+              "type": "string",
+              "pattern": "^data:image/png;base64,"
+            }
+          }
+        }
+      ]
+    },
+    "meta": {
+      "type": "object",
+      "required": [
+        "id_dokumen",
+        "versi",
+        "dicetak_pada",
+        "halaman_total"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id_dokumen": {
+          "type": "string",
+          "description": "ID yang tampil di footer, contoh: NTL-000123"
+        },
+        "versi": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "dicetak_pada": {
+          "type": "string",
+          "description": "Contoh: 25/09/2026 20.15 WITA"
+        },
+        "halaman_total": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -4,12 +4,15 @@ namespace App\Livewire\Signing;
 
 use App\Domain\Notulensi\Exceptions\SigningNotAllowed;
 use App\Domain\Notulensi\Formatters\SpeakerNames;
+use App\Domain\Notulensi\Services\MinutePublishing;
 use App\Domain\Notulensi\Services\MinuteSigning;
 use App\Domain\Notulensi\Signing\SignatureImage;
 use App\Enums\MinuteSection;
 use App\Enums\MinuteStatus;
 use App\Enums\SignerRole;
+use App\Http\Controllers\MeetingDocumentController;
 use App\Http\Controllers\SignatureImageController;
+use App\Jobs\PublishMinute;
 use App\Models\Meeting;
 use App\Models\MinuteItem;
 use App\Models\User;
@@ -152,6 +155,24 @@ class SignMinute extends Component
         }
     }
 
+    /**
+     * Mengantrekan ulang penerbitan PDF setelah penerbitan otomatis gagal (UC-09).
+     */
+    public function republish(MinuteSigning $signing): void
+    {
+        $this->authorize('publish', $this->meeting);
+
+        $minute = $this->meeting->currentMinute()->first();
+        abort_unless($minute !== null && $signing->isComplete($minute, $this->meeting), 403);
+
+        activity()->performedOn($this->meeting)->causedBy($this->user())->event('minute_publish_requested')
+            ->withProperties(['minute_id' => $minute->id, 'version' => $minute->version])
+            ->log('Penerbitan PDF notula diminta ulang');
+        PublishMinute::dispatch($minute->id);
+
+        Flux::toast(variant: 'success', text: 'Penerbitan PDF diantrekan ulang.');
+    }
+
     public function render(MinuteSigning $signing): View
     {
         $meeting = $this->meeting->load('currentMinute', 'secretary', 'chair');
@@ -197,6 +218,10 @@ class SignMinute extends Component
                 : null,
             'canRequestRevision' => Gate::allows('requestRevision', $meeting),
             'canWithdraw' => Gate::allows('withdrawSubmission', $meeting),
+            'document' => $document = MeetingDocumentController::documentFor($meeting),
+            'documentUrl' => $document !== null ? MeetingDocumentController::urlFor($meeting) : null,
+            'publishFailure' => MinutePublishing::lastFailure($meeting),
+            'canRepublish' => Gate::allows('publish', $meeting),
         ])->title('Tanda Tangan Notula');
     }
 

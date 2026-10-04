@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Meetings;
 
+use App\Http\Controllers\MeetingDocumentController;
 use App\Models\Meeting;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\On;
@@ -32,6 +33,11 @@ class MeetingShow extends Component
 
     public function render(): View
     {
-        return view('livewire.meetings.meeting-show')->title($this->meeting->title);
+        $document = MeetingDocumentController::documentFor($this->meeting);
+
+        return view('livewire.meetings.meeting-show', [
+            'document' => $document,
+            'documentUrl' => $document !== null ? MeetingDocumentController::urlFor($this->meeting) : null,
+        ])->title($this->meeting->title);
     }
 }
