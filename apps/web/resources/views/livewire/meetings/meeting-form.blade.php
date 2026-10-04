@@ -37,6 +37,16 @@
             placeholder="Contoh: Kepala BRIDA Kota Makassar" required
             description="Tertulis di notula seperti di SIGAP. Terisi otomatis dari akun yang dipilih dan dapat diubah." />
 
+        {{-- Penanda tangan notula (KF-14): notulis selalu; pimpinan bila dicentang dan punya akun SINORA. --}}
+        @if ($this->signersLocked())
+            <flux:callout icon="lock-closed" heading="Penanda tangan dikunci">
+                <flux:callout.text>Notula rapat ini sedang menunggu tanda tangan, jadi akun pimpinan, notulis, dan tanda tangan pimpinan tidak dapat diubah.</flux:callout.text>
+            </flux:callout>
+        @else
+            <flux:checkbox wire:model="requireChairSignature" label="Pimpinan ikut menandatangani notula"
+                description="Notulis selalu menandatangani. Pimpinan hanya dapat menandatangani bila akunnya dipilih di atas." />
+        @endif
+
         @if ($this->choosesSecretary())
             <flux:select wire:model="secretaryUserId" label="Nama Notulis" badge="Wajib" required>
                 <flux:select.option value="">Pilih notulis</flux:select.option>

@@ -3,10 +3,12 @@
 namespace Tests\Feature\Meetings;
 
 use App\Enums\MeetingStatus;
+use App\Enums\MinuteStatus;
 use App\Enums\UserRole;
 use App\Livewire\Meetings\MeetingForm;
 use App\Models\Meeting;
 use App\Models\User;
+use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -224,6 +226,49 @@ class MeetingFormTest extends TestCase
 
         $component->set('title', 'Perubahan setelah final')->call('save')->assertForbidden();
         $this->assertNotSame('Perubahan setelah final', $meeting->fresh()->title);
+    }
+
+    public function test_chair_signature_defaults_from_settings_and_needs_a_chair_account(): void
+    {
+        $notulis = User::factory()->create();
+        $pimpinan = User::factory()->role(UserRole::Pimpinan)->create();
+
+        $this->validForm(Livewire::actingAs($notulis)->test(MeetingForm::class))
+            ->assertSet('requireChairSignature', false);
+
+        Settings::set('penandatangan.default', ['notulis', 'pimpinan']);
+
+        $component = $this->validForm(Livewire::actingAs($notulis)->test(MeetingForm::class))
+            ->assertSet('requireChairSignature', true)
+            ->call('save')
+            ->assertHasErrors(['requireChairSignature'])
+            ->assertSee('Pilih akun pimpinan agar pimpinan dapat menandatangani notula.');
+
+        $component->set('chairUserId', (string) $pimpinan->id)->call('save')->assertHasNoErrors();
+
+        $this->assertTrue(Meeting::query()->sole()->require_chair_signature);
+    }
+
+    public function test_signers_are_locked_while_the_minute_awaits_signatures(): void
+    {
+        $pimpinan = User::factory()->role(UserRole::Pimpinan)->create();
+        $other = User::factory()->role(UserRole::Pimpinan)->create();
+        $meeting = Meeting::factory()->create(['chair_user_id' => $pimpinan->id, 'require_chair_signature' => true]);
+        $minute = $meeting->minutes()->create(['version' => 1, 'status' => MinuteStatus::AwaitingSignature, 'saved_at' => now()]);
+        $meeting->update(['current_minute_id' => $minute->id, 'status' => MeetingStatus::AwaitingSignature]);
+
+        Livewire::actingAs($meeting->secretary)->test(MeetingForm::class, ['meeting' => $meeting])
+            ->assertSee('Penanda tangan dikunci')
+            ->set('chairUserId', (string) $other->id)
+            ->set('requireChairSignature', false)
+            ->set('location', 'Ruang Rapat Lantai 2')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $meeting->refresh();
+        $this->assertSame('Ruang Rapat Lantai 2', $meeting->location);
+        $this->assertSame($pimpinan->id, $meeting->chair_user_id);
+        $this->assertTrue($meeting->require_chair_signature);
     }
 
     private function validForm(Testable $component): Testable

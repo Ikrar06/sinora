@@ -5,11 +5,14 @@ namespace App\Livewire\Editor;
 use App\Domain\Notulensi\Ai\PlaybackUrl;
 use App\Domain\Notulensi\Exceptions\MinuteItemChanged;
 use App\Domain\Notulensi\Exceptions\MinuteNotEditable;
+use App\Domain\Notulensi\Exceptions\SigningNotAllowed;
 use App\Domain\Notulensi\Formatters\SpeakerNames;
 use App\Domain\Notulensi\Services\MinuteEditing;
 use App\Domain\Notulensi\Services\MinuteReview;
+use App\Domain\Notulensi\Services\MinuteSigning;
 use App\Domain\Notulensi\Services\MinuteVersions;
 use App\Enums\MinuteSection;
+use App\Enums\MinuteStatus;
 use App\Models\Meeting;
 use App\Models\MinuteItem;
 use App\Models\User;
@@ -260,6 +263,31 @@ class NarrativeEditor extends Component
     }
 
     /**
+     * Mengajukan versi kerja untuk ditandatangani (UC-08, KF-14). Isian yang
+     * terbuka disimpan dulu; syarat isi diperiksa `MinuteSigning::submit()`.
+     */
+    public function submitForSignature(MinuteSigning $signing): void
+    {
+        $this->authorize('submitForSignature', $this->meeting);
+
+        if (! $this->saveOpenDraft()) {
+            return;
+        }
+        $this->closeEditor();
+
+        try {
+            $minute = $signing->submit($this->meeting, $this->user());
+        } catch (SigningNotAllowed $e) {
+            Flux::toast(variant: 'danger', text: $e->getMessage());
+
+            return;
+        }
+
+        Flux::toast(variant: 'success', text: 'Notula versi '.$minute->version.' diajukan untuk tanda tangan.');
+        $this->redirectRoute('meetings.sign', ['meeting' => $this->meeting], navigate: true);
+    }
+
+    /**
      * Dipanggil peramban setelah teks tersalin, untuk log audit (A6.11).
      */
     public function recordCopy(MinuteReview $review): void
@@ -295,6 +323,9 @@ class NarrativeEditor extends Component
             // reorder(): relasi minutes() sudah mengurutkan naik.
             'savedVersions' => $this->meeting->minutes()->whereNotNull('saved_at')->with('creator:id,name')->reorder('version', 'desc')->get(),
             'playbackUrl' => $this->playbackUrl(),
+            'revisionRequest' => app(MinuteSigning::class)->pendingRevisionRequest($this->meeting),
+            'awaitingSignature' => $minute?->status === MinuteStatus::AwaitingSignature,
+            'signerRoles' => MinuteSigning::requiredRoles($this->meeting),
         ])->title('Editor Notula');
     }
 

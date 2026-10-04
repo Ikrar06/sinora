@@ -4,9 +4,11 @@ namespace App\Livewire\Meetings;
 
 use App\Domain\Notulensi\Formatters\MeetingTimeFormatter;
 use App\Enums\MeetingStatus;
+use App\Enums\MinuteStatus;
 use App\Enums\UserRole;
 use App\Models\Meeting;
 use App\Models\User;
+use App\Support\Settings;
 use Closure;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
@@ -53,8 +55,13 @@ class MeetingForm extends Component
 
     public string $secretaryUserId = '';
 
+    /** Pimpinan ikut menandatangani notula (KF-14); bawaan dari pengaturan admin. */
+    public bool $requireChairSignature = false;
+
     public function mount(?Meeting $meeting = null): void
     {
+        $this->requireChairSignature = in_array('pimpinan', (array) Settings::get('penandatangan.default', ['notulis']), true);
+
         if ($meeting?->exists) {
             $this->meeting = $meeting;
             $this->title = $meeting->title;
@@ -68,6 +75,7 @@ class MeetingForm extends Component
             $this->participants = implode("\n", $meeting->participants ?? []);
             $this->agenda = (string) $meeting->agenda;
             $this->secretaryUserId = (string) $meeting->secretary_user_id;
+            $this->requireChairSignature = $meeting->require_chair_signature;
         }
     }
 
@@ -120,6 +128,11 @@ class MeetingForm extends Component
             'secretaryUserId' => $this->choosesSecretary()
                 ? ['required', self::activeUserWithRole(UserRole::Notulis)]
                 : ['nullable'],
+            'requireChairSignature' => ['boolean', function (string $attribute, mixed $value, Closure $fail): void {
+                if ($value && $this->chairUserId === '' && ! $this->signersLocked()) {
+                    $fail('Pilih akun pimpinan agar pimpinan dapat menandatangani notula.');
+                }
+            }],
         ];
     }
 
@@ -140,6 +153,7 @@ class MeetingForm extends Component
             'participants' => 'daftar peserta',
             'agenda' => 'agenda',
             'secretaryUserId' => 'notulis',
+            'requireChairSignature' => 'tanda tangan pimpinan',
         ];
     }
 
@@ -183,6 +197,13 @@ class MeetingForm extends Component
             $attributes['secretary_user_id'] = (int) $this->secretaryUserId;
         }
 
+        // Penanda tangan tidak berubah selama notula menunggu tanda tangan (UC-08).
+        if ($this->signersLocked()) {
+            unset($attributes['chair_user_id'], $attributes['secretary_user_id']);
+        } else {
+            $attributes['require_chair_signature'] = $this->requireChairSignature;
+        }
+
         if ($this->meeting === null) {
             $meeting = Meeting::query()->create($attributes + [
                 'secretary_user_id' => Auth::id(),
@@ -205,6 +226,15 @@ class MeetingForm extends Component
         }
 
         $this->redirectRoute('meetings.show', ['meeting' => $meeting], navigate: true);
+    }
+
+    /**
+     * Akun notulis, akun pimpinan, dan kewajiban tanda tangan pimpinan dikunci
+     * selama notula menunggu tanda tangan.
+     */
+    public function signersLocked(): bool
+    {
+        return $this->meeting?->currentMinute?->status === MinuteStatus::AwaitingSignature;
     }
 
     /**
