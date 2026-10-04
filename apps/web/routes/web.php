@@ -1,11 +1,13 @@
 <?php
 
 use App\Http\Controllers\Dev\PdfPreviewController;
+use App\Http\Controllers\SignatureImageController;
 use App\Livewire\Dashboard\MeetingList;
 use App\Livewire\Editor\NarrativeEditor;
 use App\Livewire\Editor\SpeakerMapping;
 use App\Livewire\Meetings\MeetingForm;
 use App\Livewire\Meetings\MeetingShow;
+use App\Livewire\Signing\SignMinute;
 use App\Models\Meeting;
 use Illuminate\Support\Facades\Route;
 
@@ -30,6 +32,16 @@ Route::middleware(['auth'])->group(function () {
     // Pemetaan pembicara (A6.6, UC-06). Aksi dicek lewat MeetingPolicy::editMinute.
     Route::livewire('meetings/{meeting}/speakers', SpeakerMapping::class)->name('meetings.speakers')
         ->whereUlid('meeting')->can('view', 'meeting');
+
+    // Tanda tangan (A6.7, UC-08). Aksi dicek lewat MeetingPolicy::sign, requestRevision, withdrawSubmission.
+    Route::livewire('meetings/{meeting}/sign', SignMinute::class)->name('meetings.sign')
+        ->whereUlid('meeting')->can('view', 'meeting');
+
+    // Gambar tanda tangan hanya lewat signed URL 15 menit (KNF-04).
+    Route::get('signatures/{ttd}', [SignatureImageController::class, 'show'])->name('signatures.image')
+        ->middleware('signed')->whereNumber('ttd');
+    Route::get('profile/signature', [SignatureImageController::class, 'profile'])->name('signatures.profile')
+        ->middleware('signed');
 });
 
 // Pratinjau templat PDF dari fixture kontrak, hanya untuk pengembangan lokal (A7 M0).

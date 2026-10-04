@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Enums\AiJobStatus;
+use App\Enums\MinuteStatus;
 use App\Enums\UserRole;
 use App\Models\Meeting;
 use App\Models\User;
@@ -61,6 +62,46 @@ class MeetingPolicy
         return $this->update($user, $meeting)
             && ! $meeting->minutes()->exists()
             && ! $meeting->aiJobs()->whereIn('status', [AiJobStatus::Pending, AiJobStatus::Queued, AiJobStatus::Running])->exists();
+    }
+
+    /**
+     * Mengajukan versi kerja untuk ditandatangani (UC-08): hak ubah notula.
+     * Syarat isi (tidak ada bagian bertanda, akun penanda tangan aktif)
+     * diperiksa `MinuteSigning::submit()` agar alasannya bisa ditampilkan.
+     */
+    public function submitForSignature(User $user, Meeting $meeting): bool
+    {
+        return $this->editMinute($user, $meeting);
+    }
+
+    /**
+     * Membuka halaman tanda tangan dan menandatangani: notulis rapat, atau
+     * pimpinan rapat bila tanda tangannya diwajibkan. Notulis juga menjadi
+     * perantara pimpinan yang menandatangani di perangkatnya.
+     */
+    public function sign(User $user, Meeting $meeting): bool
+    {
+        return $this->awaitingSignature($meeting)
+            && ($meeting->secretary()->is($user)
+                || ($meeting->require_chair_signature && $meeting->chair()->is($user)));
+    }
+
+    public function requestRevision(User $user, Meeting $meeting): bool
+    {
+        return $this->awaitingSignature($meeting)
+            && $meeting->require_chair_signature
+            && $meeting->chair()->is($user);
+    }
+
+    public function withdrawSubmission(User $user, Meeting $meeting): bool
+    {
+        return $this->awaitingSignature($meeting) && $this->update($user, $meeting);
+    }
+
+    private function awaitingSignature(Meeting $meeting): bool
+    {
+        return ! $meeting->status->isFinal()
+            && $meeting->currentMinute?->status === MinuteStatus::AwaitingSignature;
     }
 
     private function isOwnedBy(Meeting $meeting, User $user): bool

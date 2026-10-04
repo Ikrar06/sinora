@@ -114,6 +114,22 @@
             <flux:callout.text>Draf dibuat setelah rekaman rapat selesai diproses.</flux:callout.text>
         </flux:callout>
     @else
+        @if ($revisionRequest)
+            <flux:callout variant="warning" icon="arrow-uturn-left" :heading="'Revisi diminta oleh '.$revisionRequest['by']">
+                <flux:callout.text>{{ $revisionRequest['note'] }}</flux:callout.text>
+                <flux:callout.text class="mt-1 text-xs">{{ MeetingTimeFormatter::stempel($revisionRequest['at']) }}</flux:callout.text>
+            </flux:callout>
+        @endif
+
+        @if ($awaitingSignature)
+            <flux:callout icon="pencil" heading="Notula menunggu tanda tangan">
+                <flux:callout.text>Versi {{ $minute->version }} sudah diajukan dan tidak dapat disunting kecuali pengajuan ditarik atau revisi diminta.</flux:callout.text>
+                <div class="mt-3">
+                    <flux:button size="sm" variant="primary" :href="route('meetings.sign', $meeting)" wire:navigate>Buka halaman tanda tangan</flux:button>
+                </div>
+            </flux:callout>
+        @endif
+
         {{-- Versi (KF-12): Simpan versi membekukan versi kerja; versi 1 berisi draf asli dari AI. --}}
         <div class="rounded-lg border border-zinc-200 p-4 dark:border-zinc-700">
             @if ($canEdit)
@@ -181,6 +197,15 @@
                     <pre class="mt-2 whitespace-pre-wrap break-words rounded bg-zinc-50 p-3 font-sans text-sm dark:bg-zinc-800">{{ $sigapText }}</pre>
                 </details>
                 <textarea x-ref="sigapText" class="sr-only" readonly tabindex="-1" aria-hidden="true">{{ $sigapText }}</textarea>
+            </div>
+        @endif
+
+        @if ($canEdit && $unresolved === 0)
+            {{-- Ajukan Tanda Tangan (UC-08, KF-14): dikunci selama ada bagian bertanda (KNF-21). --}}
+            <div class="flex flex-wrap items-center gap-3 rounded-lg border border-zinc-200 p-4 dark:border-zinc-700">
+                <flux:button icon="pencil-square" wire:click="submitForSignature"
+                    wire:confirm="Ajukan versi kerja ini untuk ditandatangani? Setelah diajukan, notula tidak dapat disunting kecuali pengajuan ditarik atau revisi diminta.">Ajukan Tanda Tangan</flux:button>
+                <flux:text>Penanda tangan: {{ collect($signerRoles)->map(fn ($role) => $role->label())->implode(' dan ') }}.</flux:text>
             </div>
         @endif
 
