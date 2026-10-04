@@ -17,6 +17,11 @@ return [
     // bila di belakang reverse proxy/tunnel yang berbeda dari akses server.
     'ai_public_url' => env('AI_PUBLIC_URL'),
 
+    // Opsional: AI_PUBLIC_URL per host yang dipakai peramban membuka web,
+    // format "host=url,host=url" (host tanpa port, dicocokkan persis). Lihat
+    // App\Domain\Notulensi\Ai\AiPublicUrl.
+    'ai_public_url_by_host' => env('AI_PUBLIC_URL_BY_HOST'),
+
     // Kontrak 2.1: tiga rahasia terpisah (menggantikan AI_SHARED_SECRET) agar
     // satu rahasia yang bocor tidak membuka fungsi lain. Masing-masing string
     // acak 64 karakter hex, sama dengan nilai di layanan AI.

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Editor;
 
+use App\Domain\Notulensi\Ai\AiPublicUrl;
 use App\Domain\Notulensi\Ai\AiTokenIssuer;
 use App\Domain\Notulensi\Exceptions\MinuteItemChanged;
 use App\Domain\Notulensi\Exceptions\MinuteNotEditable;
@@ -304,14 +305,11 @@ class NarrativeEditor extends Component
     private function playbackUrl(): ?string
     {
         try {
-            $tokenIssuer = app(AiTokenIssuer::class);
-            $baseUrl = rtrim((string) config('sinora.ai_public_url'), '/');
-            $host = request()->getHost();
-            if (in_array($host, ['localhost', '127.0.0.1', '::1'], true) && str_contains($baseUrl, 'ts.net')) {
-                $baseUrl = 'http://localhost:8100';
-            } elseif (str_starts_with($host, '100.') && str_contains($baseUrl, 'ts.net')) {
-                $baseUrl = 'http://100.100.104.44:8100';
+            $baseUrl = AiPublicUrl::for(request()->getHost());
+            if ($baseUrl === null) {
+                return null;
             }
+            $tokenIssuer = app(AiTokenIssuer::class);
 
             // 1. Pekerjaan AI yang selesai dan memiliki external_job_id
             $aiJob = $this->meeting->aiJobs()
