@@ -54,7 +54,7 @@ class NarrativeEditorTest extends TestCase
     public function test_audio_player_is_displayed_when_playback_is_available(): void
     {
         $meeting = $this->importedMeeting();
-        config(['sinora.ai_jwt_secret' => 'rahasia-uji-jwt-hs256-panjang-dan-kuat-12345']);
+        config(['sinora.ai_jwt_secret' => 'rahasia-uji-jwt-hs256-panjang-dan-kuat-12345', 'sinora.ai_public_url' => 'http://ai-publik.test/']);
 
         $meeting->aiJobs()->create([
             'external_job_id' => 'job_test_playback_01',
@@ -64,8 +64,43 @@ class NarrativeEditorTest extends TestCase
         $this->actingAs($meeting->secretary)->get(route('meetings.editor', $meeting))
             ->assertOk()
             ->assertSee('meeting-audio-player', escape: false)
-            ->assertSee('/v1/jobs/job_test_playback_01/playback?token=', escape: false)
+            ->assertSee('http://ai-publik.test/v1/jobs/job_test_playback_01/playback?token=', escape: false)
             ->assertDontSee('Pemutar audio belum tersedia untuk rapat ini.');
+    }
+
+    public function test_playback_url_follows_the_host_the_browser_used(): void
+    {
+        $meeting = $this->importedMeeting();
+        config([
+            'sinora.ai_jwt_secret' => 'rahasia-uji-jwt-hs256-panjang-dan-kuat-12345',
+            'sinora.ai_public_url' => 'https://ai.contoh.ts.net:8443',
+            'sinora.ai_public_url_by_host' => '100.64.0.10=http://100.64.0.10:8100',
+        ]);
+        $meeting->aiJobs()->create(['external_job_id' => 'job_test_playback_02', 'status' => AiJobStatus::Succeeded]);
+        $path = route('meetings.editor', $meeting, false);
+
+        $this->actingAs($meeting->secretary)->get('http://100.64.0.10'.$path)
+            ->assertOk()
+            ->assertSee('http://100.64.0.10:8100/v1/jobs/job_test_playback_02/playback?token=', escape: false);
+
+        // Regresi a8ba13c: host yang tidak dipetakan (termasuk localhost) memakai AI_PUBLIC_URL.
+        foreach (['http://localhost', 'http://100.64.0.11'] as $origin) {
+            $this->actingAs($meeting->secretary)->get($origin.$path)
+                ->assertOk()
+                ->assertSee('https://ai.contoh.ts.net:8443/v1/jobs/job_test_playback_02/playback?token=', escape: false);
+        }
+    }
+
+    public function test_audio_player_is_hidden_without_a_public_ai_url(): void
+    {
+        $meeting = $this->importedMeeting();
+        config(['sinora.ai_jwt_secret' => 'rahasia-uji-jwt-hs256-panjang-dan-kuat-12345', 'sinora.ai_public_url' => null]);
+        $meeting->aiJobs()->create(['external_job_id' => 'job_test_playback_03', 'status' => AiJobStatus::Succeeded]);
+
+        $this->actingAs($meeting->secretary)->get(route('meetings.editor', $meeting))
+            ->assertOk()
+            ->assertDontSee('/v1/jobs/job_test_playback_03/playback', escape: false)
+            ->assertSee('Pemutar audio belum tersedia untuk rapat ini.');
     }
 
     public function test_flagged_parts_lock_sigap_text_until_confirmed(): void

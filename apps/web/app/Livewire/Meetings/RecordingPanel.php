@@ -4,6 +4,7 @@ namespace App\Livewire\Meetings;
 
 use App\Domain\Notulensi\Ai\AiJobStarter;
 use App\Domain\Notulensi\Ai\AiJobSync;
+use App\Domain\Notulensi\Ai\AiPublicUrl;
 use App\Domain\Notulensi\Ai\AiServiceClient;
 use App\Domain\Notulensi\Ai\AiServiceError;
 use App\Domain\Notulensi\Ai\AiTokenIssuer;
@@ -67,18 +68,9 @@ class RecordingPanel extends Component
         }
         RateLimiter::hit($key, 60);
 
-        $aiUrl = config('sinora.ai_public_url');
-        if (! is_string($aiUrl) || $aiUrl === '') {
+        $aiUrl = AiPublicUrl::for(request()->getHost());
+        if ($aiUrl === null) {
             return ['error' => self::NOT_CONFIGURED];
-        }
-
-        // Jika peramban mengakses dari localhost atau Tailnet privat, utamakan koneksi lokal langsung
-        // agar tidak memutar lewat relay publik Tailscale Funnel yang lambat.
-        $host = request()->getHost();
-        if (in_array($host, ['localhost', '127.0.0.1', '::1'], true) && str_contains($aiUrl, 'ts.net')) {
-            $aiUrl = 'http://localhost:8100';
-        } elseif (str_starts_with($host, '100.') && str_contains($aiUrl, 'ts.net')) {
-            $aiUrl = 'http://100.100.104.44:8100';
         }
 
         try {
@@ -90,7 +82,7 @@ class RecordingPanel extends Component
         return [
             'token' => $token,
             'expires_at' => now()->getTimestamp() + AiTokenIssuer::MAX_TTL_SECONDS,
-            'ai_url' => rtrim($aiUrl, '/'),
+            'ai_url' => $aiUrl,
         ];
     }
 

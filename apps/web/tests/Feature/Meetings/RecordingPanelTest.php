@@ -101,6 +101,24 @@ class RecordingPanelTest extends TestCase
         }
     }
 
+    public function test_upload_url_follows_the_host_map_only_for_mapped_hosts(): void
+    {
+        $meeting = Meeting::factory()->create();
+        $aiUrl = fn () => Livewire::actingAs($meeting->secretary)->test(RecordingPanel::class, ['meeting' => $meeting])
+            ->call('tokenUnggah')
+            ->effects['returns'][0]['ai_url'] ?? null;
+
+        // Regresi a8ba13c: AI lewat Funnel diakses dari localhost tidak boleh dibelokkan ke localhost:8100.
+        config(['sinora.ai_public_url' => 'https://ai.contoh.ts.net:8443', 'sinora.ai_public_url_by_host' => null]);
+        $this->assertSame('https://ai.contoh.ts.net:8443', $aiUrl());
+
+        config(['sinora.ai_public_url_by_host' => 'localhost=http://ai-lokal.test:8100/']);
+        $this->assertSame('http://ai-lokal.test:8100', $aiUrl());
+
+        config(['sinora.ai_public_url_by_host' => '100.64.0.10=http://100.64.0.10:8100']);
+        $this->assertSame('https://ai.contoh.ts.net:8443', $aiUrl());
+    }
+
     public function test_upload_token_is_rate_limited(): void
     {
         $meeting = Meeting::factory()->create();
