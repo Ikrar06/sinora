@@ -2,87 +2,6 @@
 
 @php($segmentList = $segments->map(fn ($s) => ['seq' => $s->seq, 'start_ms' => $s->start_ms])->values()->all())
 
-{{-- Gaya sorotan transkrip dengan kontras tinggi di mode terang maupun gelap --}}
-<style>
-/* Hover segmen transkrip biasa */
-.segmen-item {
-    transition: background-color 0.15s ease;
-}
-.segmen-item:hover:not(.segmen-playing):not(.segmen-evidence) {
-    background-color: rgba(0, 0, 0, 0.04);
-}
-.dark .segmen-item:hover:not(.segmen-playing):not(.segmen-evidence) {
-    background-color: rgba(255, 255, 255, 0.06);
-}
-
-/* Sorotan bukti (klik dari butir notula di kolom kiri) */
-.segmen-evidence {
-    background-color: #fefce8 !important;
-    box-shadow: inset 3px 0 0 0 #d97706 !important;
-}
-.segmen-evidence .segmen-meta {
-    color: #92400e !important;
-}
-.segmen-evidence .segmen-body {
-    color: #451a03 !important;
-}
-
-.dark .segmen-evidence {
-    background-color: rgba(217, 119, 6, 0.18) !important;
-    box-shadow: inset 3px 0 0 0 #f59e0b !important;
-}
-.dark .segmen-evidence .segmen-meta {
-    color: #fcd34d !important;
-}
-.dark .segmen-evidence .segmen-body {
-    color: #fef3c7 !important;
-}
-
-/* Sorotan audio aktif saat diputar / diklik */
-.segmen-playing {
-    background-color: #f0f9ff !important;
-    box-shadow: inset 3px 0 0 0 #0284c7 !important;
-}
-.segmen-playing .segmen-meta {
-    color: #0369a1 !important;
-}
-.segmen-playing .segmen-body {
-    color: #0c4a6e !important;
-}
-
-.dark .segmen-playing {
-    background-color: rgba(2, 132, 199, 0.22) !important;
-    box-shadow: inset 3px 0 0 0 #38bdf8 !important;
-}
-.dark .segmen-playing .segmen-meta {
-    color: #7dd3fc !important;
-}
-.dark .segmen-playing .segmen-body {
-    color: #ffffff !important;
-}
-
-/* Kontainer scroll mandiri kolom transkrip */
-.transcript-scroll-panel {
-    max-height: calc(100vh - 280px) !important;
-    min-height: 350px !important;
-    overflow-y: auto !important;
-    overscroll-behavior: contain;
-}
-.transcript-scroll-panel::-webkit-scrollbar {
-    width: 6px;
-}
-.transcript-scroll-panel::-webkit-scrollbar-track {
-    background: transparent;
-}
-.transcript-scroll-panel::-webkit-scrollbar-thumb {
-    background-color: rgba(156, 163, 175, 0.4);
-    border-radius: 9999px;
-}
-.dark .transcript-scroll-panel::-webkit-scrollbar-thumb {
-    background-color: rgba(113, 113, 122, 0.5);
-}
-</style>
-
 {{-- Sorotan bukti dari klik teks & pelacakan audio real-time saat diputar. --}}
 <div class="rounded-lg border border-zinc-200 overflow-hidden dark:border-zinc-700"
     x-data="{
@@ -136,6 +55,86 @@
     }"
     x-on:sorot-segmen.window="mark($event.detail.seqs)"
     x-on:audio-waktu.window="onAudioTime($event.detail.ms)">
+    {{-- Gaya sorotan transkrip dengan kontras tinggi di mode terang maupun gelap --}}
+    <style>
+    /* Hover segmen transkrip biasa */
+    .segmen-item {
+        transition: background-color 0.15s ease;
+    }
+    .segmen-item:hover:not(.segmen-playing):not(.segmen-evidence) {
+        background-color: rgba(0, 0, 0, 0.04);
+    }
+    .dark .segmen-item:hover:not(.segmen-playing):not(.segmen-evidence) {
+        background-color: rgba(255, 255, 255, 0.06);
+    }
+
+    /* Sorotan bukti (klik dari butir notula di kolom kiri) */
+    .segmen-evidence {
+        background-color: #fefce8 !important;
+        box-shadow: inset 3px 0 0 0 #d97706 !important;
+    }
+    .segmen-evidence .segmen-meta {
+        color: #92400e !important;
+    }
+    .segmen-evidence .segmen-body {
+        color: #451a03 !important;
+    }
+
+    .dark .segmen-evidence {
+        background-color: rgba(217, 119, 6, 0.18) !important;
+        box-shadow: inset 3px 0 0 0 #f59e0b !important;
+    }
+    .dark .segmen-evidence .segmen-meta {
+        color: #fcd34d !important;
+    }
+    .dark .segmen-evidence .segmen-body {
+        color: #fef3c7 !important;
+    }
+
+    /* Sorotan audio aktif saat diputar / diklik */
+    .segmen-playing {
+        background-color: #f0f9ff !important;
+        box-shadow: inset 3px 0 0 0 #0284c7 !important;
+    }
+    .segmen-playing .segmen-meta {
+        color: #0369a1 !important;
+    }
+    .segmen-playing .segmen-body {
+        color: #0c4a6e !important;
+    }
+
+    .dark .segmen-playing {
+        background-color: rgba(2, 132, 199, 0.22) !important;
+        box-shadow: inset 3px 0 0 0 #38bdf8 !important;
+    }
+    .dark .segmen-playing .segmen-meta {
+        color: #7dd3fc !important;
+    }
+    .dark .segmen-playing .segmen-body {
+        color: #ffffff !important;
+    }
+
+    /* Kontainer scroll mandiri kolom transkrip */
+    .transcript-scroll-panel {
+        max-height: calc(100vh - 280px) !important;
+        min-height: 350px !important;
+        overflow-y: auto !important;
+        overscroll-behavior: contain;
+    }
+    .transcript-scroll-panel::-webkit-scrollbar {
+        width: 6px;
+    }
+    .transcript-scroll-panel::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .transcript-scroll-panel::-webkit-scrollbar-thumb {
+        background-color: rgba(156, 163, 175, 0.4);
+        border-radius: 9999px;
+    }
+    .dark .transcript-scroll-panel::-webkit-scrollbar-thumb {
+        background-color: rgba(113, 113, 122, 0.5);
+    }
+    </style>
     <div class="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-zinc-700">
         <flux:heading size="lg" level="2">Transkrip</flux:heading>
         <button type="button" @click="autoFollow = !autoFollow"
