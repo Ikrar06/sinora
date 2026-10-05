@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -115,6 +116,21 @@ class Settings(BaseSettings):
         default=600.0, gt=0, validation_alias=_env("SINORA_AI_LLM_TIMEOUT_SECONDS")
     )
 
+    cors_origins: str = Field(default="", validation_alias=_env("AI_CORS_ORIGINS"))
+    """Origin web tambahan selain `APP_URL`, dipisah koma, masing-masing `skema://host[:port]`
+    tanpa path (contoh: web dibuka dari `localhost` dan dari nama Funnel). `*` ditolak."""
+
+    @field_validator("cors_origins")
+    @classmethod
+    def _cors_origins_valid(cls, value: str) -> str:
+        for item in (v.strip() for v in value.split(",")):
+            if item and not re.fullmatch(r"https?://[^/\s*]+/?", item):
+                raise ValueError(
+                    f"AI_CORS_ORIGINS: '{item}' bukan origin (bentuk: https://host[:port], "
+                    "tanpa path dan tanpa '*')"
+                )
+        return value
+
     @field_validator("ollama_url")
     @classmethod
     def _ollama_scheme(cls, value: str) -> str:
@@ -129,17 +145,17 @@ class Settings(BaseSettings):
 
     @property
     def allowed_origins(self) -> list[str]:
-        """Daftar origin yang diizinkan untuk CORS dan WebSocket (termasuk Funnel)."""
+        """Origin yang diizinkan untuk CORS dan `Origin` WebSocket: `APP_URL` ditambah
+        `AI_CORS_ORIGINS` (tanpa duplikat, urutan terjaga). Tidak ada daftar bawaan di kode."""
         origins = [self.allowed_origin]
-        for extra in [
-            "https://sinora-gpu.tail243a8b.ts.net",
-            "http://localhost:8000",
-            "http://127.0.0.1:8000",
-            "http://100.100.104.44:8000",
-        ]:
+        for extra in self.cors_origins_list:
             if extra not in origins:
                 origins.append(extra)
         return origins
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
 
 
 @lru_cache

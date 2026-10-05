@@ -70,7 +70,7 @@ Nama pastinya dicetak oleh `funnel.sh url`. Alamat ini tetap selama nama mesin d
 
 | Pasangan | AI (`~/.config/sinora-ai/ai.env`) | Web (`.env`) |
 |---|---|---|
-| Asal web | `APP_URL` = origin web yang **dibuka di browser**, persis (skema, host, port). Dipakai untuk CORS dan cek `Origin` WebSocket | – |
+| Asal web | `APP_URL` = origin web yang **dibuka di browser**, persis (skema, host, port). Dipakai untuk CORS dan cek `Origin` WebSocket. Web yang dibuka dari lebih dari satu alamat (misalnya `localhost` dan nama Funnel) menambahkan sisanya di `AI_CORS_ORIGINS`, dipisah koma | – |
 | Alamat AI untuk browser | – | `AI_PUBLIC_URL=https://sinora-gpu.<tailnet>.ts.net:8443` (unggah langsung, pemutar, `wss://` live) |
 | Alamat AI untuk server web | – | `AI_SERVICE_URL`: `http://127.0.0.1:8100` bila web di PC yang sama (native), `http://host.docker.internal:8100` bila web di container, atau URL Funnel bila web di mesin lain |
 | Callback AI → web | `callback_url` dikirim web per job | Web di PC yang sama: alamat lokal (tidak lewat internet). Web di mesin lain tanpa alamat publik: **callback tidak sampai, web memakai polling** |
@@ -90,7 +90,7 @@ Pilihan paling sederhana:
 
 - **Autentikasi:** semua endpoint selain `GET /v1/health` wajib `Authorization: Bearer <AI_API_KEY>` (server web) atau JWT HS256 `AI_JWT_SECRET` berumur paling lama 15 menit (browser). Playback dan live memakai `?token=`. Tes otomatis ada di `tests/unit/test_auth.py`, dan uji dari luar ada di bagian 7.
 - **Rahasia:** tiga rahasia terpisah, masing-masing 256 bit acak (`openssl rand -hex 32` oleh `install.sh`). Ganti ketiganya setelah masa integrasi atau bila bocor, lalu restart API dan worker.
-- **Batas yang tetap berlaku:** bagian unggahan paling besar 8 MiB (`413 part_too_large`), durasi paling lama 4 jam (`422 audio_too_long`), ukuran harus cocok dengan `size_bytes` (`422 size_mismatch`), dan CORS hanya `APP_URL`.
+- **Batas yang tetap berlaku:** bagian unggahan paling besar 8 MiB (`413 part_too_large`), durasi paling lama 4 jam (`422 audio_too_long`), ukuran harus cocok dengan `size_bytes` (`422 size_mismatch`), dan CORS hanya `APP_URL` ditambah `AI_CORS_ORIGINS` (kosong bila tidak diisi).
 - **Permukaan:** Redis, Ollama, dan port 8100 hanya `127.0.0.1`. Hanya Funnel 8443 yang publik.
 - **Mematikan:** `services/ai/deploy/funnel.sh off` menutup akses publik seketika; layanan lokal tetap berjalan.
 - Data rapat asli Brida tidak diproses lewat Funnel publik tanpa persetujuan tim. Untuk data asli, pakai jaringan lokal atau tailnet privat.
