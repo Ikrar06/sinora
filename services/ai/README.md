@@ -73,6 +73,7 @@ docker run ... --gpus all sinora-ai:gpu python -m sinora_ai.worker.run     # wor
 |---|---|---|
 | `SINORA_AI_MODE` | `mock` | `mock` atau `real` (unggahan asli dengan ffmpeg) |
 | `SINORA_AI_JOBS_BACKEND` | `mock` | `mock` (fixture) atau `pipeline` (job sungguhan; wajib mode `real` dan `REDIS_URL`) |
+| `AI_CORS_ORIGINS` | kosong | Origin web tambahan selain `APP_URL`, dipisah koma, masing-masing `skema://host[:port]` tanpa path (contoh `http://localhost:8000,https://sinora-gpu.<tailnet>.ts.net`). Dipakai CORS dan cek `Origin` WebSocket. `*` dan entri tidak valid ditolak saat start. Tanpa daftar bawaan di kode |
 | `AI_API_KEY` | (wajib) | Bearer server web → AI (kontrak 2.1) |
 | `AI_JWT_SECRET` | (wajib) | Kunci HS256 token browser (upload, playback, live) |
 | `AI_CALLBACK_SECRET` | (wajib) | Kunci HMAC callback AI → web |

@@ -21,6 +21,8 @@ AI_JWT_SECRET=$(openssl rand -hex 32)
 AI_CALLBACK_SECRET=$(openssl rand -hex 32)
 # Origin web yang memakai AI (CORS dan Origin WebSocket). Satu nilai, persis (skema + host + port).
 APP_URL=http://localhost:8000
+# Origin web tambahan (opsional, dipisah koma), misalnya web yang juga dibuka lewat nama Funnel/tailnet:
+# AI_CORS_ORIGINS=https://sinora-gpu.<tailnet>.ts.net,http://localhost:8000
 SINORA_AI_MODE=real
 SINORA_AI_JOBS_BACKEND=pipeline
 SINORA_AI_REAL_ENGINES=all
