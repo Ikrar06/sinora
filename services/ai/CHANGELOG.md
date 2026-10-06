@@ -4,6 +4,7 @@ Mencatat versi prompt, konfigurasi bawaan, dan model per rilis layanan AI. Perub
 
 ## Belum dirilis
 
+- `doctor`: pemeriksaan `paket_qwen_asr` kini mencoba mengimpor `qwen_asr`, bukan hanya mengecek paket terpasang. `qwen-asr` 0.0.6 terpasang tetapi gagal diimpor di transformers 5.x, dan sebelumnya dilaporkan OK. Pesan galat memuat penyebab dan menunjuk ke venv terpisah.
 - `AI_CORS_ORIGINS`: origin web tambahan untuk CORS dan `Origin` WebSocket lewat variabel lingkungan (dipisah koma; `*` dan entri tidak valid ditolak saat start). Daftar origin yang sebelumnya tertulis di kode (host Funnel dan IP tailnet PC GPU) dihapus; instalasi yang membutuhkannya mengisi `AI_CORS_ORIGINS` di `ai.env`. Bawaan kini hanya `APP_URL`.
 - `scripts/bench/asr_bench.py`: benchmark ASR lokal untuk PC GPU (`run` dan `report`). Membandingkan `fw`, `fw_hot`, `fw_merge`, `qwen`, dan varian lain pada berkas yang diberikan, dengan diarisasi bersama per berkas. Mencatat WER/CER terhadap pembanding, sub/hapus/sisip, istilah tepat, waktu tahap ASR, RTF, puncak VRAM (NVML), dan teks yang dibuang filter, lalu menerapkan aturan ganti ADR-002. Keluaran wajib di luar repo.
 - `segment` tanpa agenda: topik bersebelahan yang mirip (≥ `segment.merge_threshold`) atau berjudul sama digabung selama tetap ≤ `max_topic_min` (R5.5); sebelumnya diberi "(lanjutan)" atau judul kembar. "(lanjutan)" tidak lagi terpotong batas 8 kata, judul kembar yang berjauhan ikut diberi "(lanjutan)", dan butir pseudo-agenda kembar dihitung sekali. Prompt dan konfigurasi bawaan tidak berubah.
