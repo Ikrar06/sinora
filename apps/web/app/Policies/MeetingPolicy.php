@@ -98,6 +98,15 @@ class MeetingPolicy
         return $this->awaitingSignature($meeting) && $this->update($user, $meeting);
     }
 
+    /**
+     * Menerbitkan ulang PDF setelah penerbitan otomatis gagal (UC-09): hak ubah
+     * rapat selama notula masih menunggu terbit.
+     */
+    public function publish(User $user, Meeting $meeting): bool
+    {
+        return $this->awaitingSignature($meeting) && $this->update($user, $meeting);
+    }
+
     private function awaitingSignature(Meeting $meeting): bool
     {
         return ! $meeting->status->isFinal()

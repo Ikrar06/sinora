@@ -18,6 +18,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
@@ -41,6 +42,8 @@ class SignMinuteTest extends TestCase
         parent::setUp();
 
         Storage::fake('local');
+        // Penerbitan PDF setelah tanda tangan lengkap diuji di PublishMinuteTest.
+        Queue::fake();
     }
 
     public function test_submit_is_blocked_while_flagged_parts_remain(): void

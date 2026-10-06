@@ -14,6 +14,9 @@
                 @if ($meeting->status === App\Enums\MeetingStatus::AwaitingSignature)
                     <flux:button icon="pencil" :href="route('meetings.sign', $meeting)" wire:navigate>Tanda Tangan</flux:button>
                 @endif
+                @if ($documentUrl)
+                    <flux:button variant="primary" icon="arrow-down-tray" :href="$documentUrl">Unduh PDF</flux:button>
+                @endif
             @endif
             @can('update', $meeting)
                 <flux:button icon="pencil-square" :href="route('meetings.edit', $meeting)" wire:navigate>Ubah Data Rapat</flux:button>
