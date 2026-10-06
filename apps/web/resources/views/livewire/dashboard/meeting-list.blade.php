@@ -50,7 +50,12 @@
                             <div>{{ $meeting->chair_name ?? '-' }}</div>
                             <div class="text-zinc-500 dark:text-zinc-400">Notulis: {{ $meeting->secretary->name }}</div>
                         </td>
-                        <td class="px-4 py-3"><x-meeting-status-badge :status="$meeting->status" /></td>
+                        <td class="px-4 py-3">
+                            <x-meeting-status-badge :status="$meeting->status" />
+                            @if ($meeting->published_documents_exists && ! $meeting->status->isFinal())
+                                <flux:badge size="sm" color="amber" class="ms-1">Revisi</flux:badge>
+                            @endif
+                        </td>
                         <td class="px-4 py-3">
                             <div class="flex justify-end gap-2">
                                 <flux:button size="sm" :href="route('meetings.show', $meeting)" wire:navigate>Lihat</flux:button>

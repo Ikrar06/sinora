@@ -107,6 +107,16 @@ class MeetingPolicy
         return $this->awaitingSignature($meeting) && $this->update($user, $meeting);
     }
 
+    /**
+     * Membuat versi revisi dari notula final (KNF-06: final tidak diubah,
+     * perubahan lewat versi baru): notulis pemilik rapat atau administrator.
+     */
+    public function revise(User $user, Meeting $meeting): bool
+    {
+        return $meeting->status->isFinal()
+            && ($user->isAdmin() || ($user->hasRole(UserRole::Notulis) && $this->isOwnedBy($meeting, $user)));
+    }
+
     private function awaitingSignature(Meeting $meeting): bool
     {
         return ! $meeting->status->isFinal()
