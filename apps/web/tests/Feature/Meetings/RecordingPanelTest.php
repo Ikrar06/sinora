@@ -290,12 +290,15 @@ class RecordingPanelTest extends TestCase
     {
         $meeting = Meeting::factory()->status(MeetingStatus::Failed)->create();
         Recording::factory()->for($meeting)->create();
-        AiJob::factory()->for($meeting)->create(['status' => AiJobStatus::Failed, 'error_code' => 'ASR_FAILED', 'error_message' => 'Transkripsi gagal.']);
+        AiJob::factory()->for($meeting)->create(['status' => AiJobStatus::Failed, 'stage' => 'transcribe', 'error_code' => 'STT_FAILED', 'error_message' => 'CUDA error.']);
 
         Livewire::actingAs($meeting->secretary)->test(RecordingPanel::class, ['meeting' => $meeting])
-            ->assertSee('Pemrosesan AI gagal (ASR_FAILED).')
-            ->assertSee('Transkripsi gagal.')
-            ->assertSee('klik Proses untuk mencoba lagi')
+            ->assertSee('Pemrosesan AI gagal saat mentranskripsi. Transkripsi suara gagal.')
+            ->assertSee('CUDA error.')
+            ->assertSee('Kode galat: STT_FAILED')
+            ->assertSee('Lanjutkan pemrosesan')
+            ->assertSee('Proses dari awal')
+            ->assertDontSee('Proses menjadi draf notula')
             ->assertDontSee('wire:poll', escape: false);
 
         $imported = $this->importedMeeting();
@@ -309,5 +312,73 @@ class RecordingPanelTest extends TestCase
         Livewire::actingAs($imported->secretary)->test(RecordingPanel::class, ['meeting' => $imported])
             ->assertSee('Sudah diproses')
             ->assertDontSee('Siap diproses');
+    }
+
+    public function test_failures_that_cannot_be_resumed_offer_only_processing_from_the_start(): void
+    {
+        $rejected = Meeting::factory()->status(MeetingStatus::Failed)->create();
+        Recording::factory()->for($rejected)->create();
+        AiJob::factory()->for($rejected)->create(['status' => AiJobStatus::Failed, 'stage' => 'done', 'error_code' => 'LLM_INVALID_OUTPUT', 'error_message' => 'Hasil AI ditolak: x']);
+
+        Livewire::actingAs($rejected->secretary)->test(RecordingPanel::class, ['meeting' => $rejected])
+            ->assertSee('Pemrosesan AI gagal. Hasil model bahasa tidak valid.')
+            ->assertSee('proses dari awal untuk mencoba lagi')
+            ->assertSee('Proses dari awal')
+            ->assertDontSee('Lanjutkan pemrosesan');
+
+        $audio = Meeting::factory()->status(MeetingStatus::Failed)->create();
+        Recording::factory()->for($audio)->create();
+        AiJob::factory()->for($audio)->create(['status' => AiJobStatus::Failed, 'stage' => 'normalize', 'error_code' => 'AUDIO_DECODE_FAILED']);
+
+        Livewire::actingAs($audio->secretary)->test(RecordingPanel::class, ['meeting' => $audio])
+            ->assertSee('Berkas rekaman tidak dapat dibaca.')
+            ->assertSee('Unggah rekaman lain, lalu proses dari awal.')
+            ->assertDontSee('Lanjutkan pemrosesan');
+    }
+
+    public function test_resume_continues_the_failed_job_and_refreshes_the_page(): void
+    {
+        $meeting = Meeting::factory()->status(MeetingStatus::Failed)->create();
+        Recording::factory()->for($meeting)->create();
+        $job = AiJob::factory()->for($meeting)->create(['external_job_id' => 'job_x', 'status' => AiJobStatus::Failed, 'stage' => 'extract', 'last_seq' => 5, 'error_code' => 'LLM_UNAVAILABLE']);
+        $this->fakeAi(['ai.test/v1/jobs/job_x/retry' => Http::response($this->jobStatus($meeting, 'job_x', ['status' => 'queued', 'stage' => 'extract', 'seq' => 6]), 202)]);
+
+        Livewire::actingAs($meeting->secretary)->test(RecordingPanel::class, ['meeting' => $meeting])
+            ->call('lanjutkan')
+            ->assertDispatched('rapat-diperbarui')
+            ->assertSee('Dalam antrean layanan AI')
+            ->assertSee('wire:poll', escape: false)
+            ->assertDontSee('Lanjutkan pemrosesan');
+
+        $this->assertSame(AiJobStatus::Queued, $job->refresh()->status);
+        $this->assertSame(MeetingStatus::Processing, $meeting->refresh()->status);
+        $this->assertSame(1, $meeting->aiJobs()->count());
+    }
+
+    public function test_resume_reports_a_job_the_ai_service_cannot_continue(): void
+    {
+        $meeting = Meeting::factory()->status(MeetingStatus::Failed)->create();
+        Recording::factory()->for($meeting)->create();
+        $job = AiJob::factory()->for($meeting)->create(['external_job_id' => 'job_x', 'status' => AiJobStatus::Failed, 'stage' => 'extract', 'error_code' => 'LLM_UNAVAILABLE']);
+        $this->fakeAi(['ai.test/v1/jobs/job_x/retry' => Http::response(['error' => ['code' => 'job_not_failed', 'message' => 'x']], 409)]);
+
+        Livewire::actingAs($meeting->secretary)->test(RecordingPanel::class, ['meeting' => $meeting])
+            ->call('lanjutkan')
+            ->assertNotDispatched('rapat-diperbarui');
+
+        $this->assertSame(AiJobStatus::Failed, $job->refresh()->status);
+    }
+
+    public function test_resume_is_forbidden_without_the_right_to_manage_recordings(): void
+    {
+        $chair = User::factory()->role(UserRole::Pimpinan)->create();
+        $meeting = Meeting::factory()->status(MeetingStatus::Failed)->create(['chair_user_id' => $chair->id]);
+        AiJob::factory()->for($meeting)->create(['status' => AiJobStatus::Failed, 'stage' => 'extract']);
+        $this->fakeAi([]);
+
+        Livewire::actingAs($chair)->test(RecordingPanel::class, ['meeting' => $meeting])
+            ->assertDontSee('Lanjutkan pemrosesan')
+            ->call('lanjutkan')
+            ->assertForbidden();
     }
 }
