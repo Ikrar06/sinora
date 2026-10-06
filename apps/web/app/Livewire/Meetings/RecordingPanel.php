@@ -2,12 +2,14 @@
 
 namespace App\Livewire\Meetings;
 
+use App\Domain\Notulensi\Ai\AiJobRetry;
 use App\Domain\Notulensi\Ai\AiJobStarter;
 use App\Domain\Notulensi\Ai\AiJobSync;
 use App\Domain\Notulensi\Ai\AiPublicUrl;
 use App\Domain\Notulensi\Ai\AiServiceClient;
 use App\Domain\Notulensi\Ai\AiServiceError;
 use App\Domain\Notulensi\Ai\AiTokenIssuer;
+use App\Domain\Notulensi\Exceptions\CannotRetryAiJob;
 use App\Domain\Notulensi\Exceptions\CannotStartAiJob;
 use App\Enums\AiJobStatus;
 use App\Enums\RecordingSource;
@@ -16,6 +18,7 @@ use App\Jobs\ProcessRecording;
 use App\Models\AiJob;
 use App\Models\Meeting;
 use App\Models\Recording;
+use App\Models\User;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -34,6 +37,8 @@ use Throwable;
  * dengan token `upload` dari `tokenUnggah()`; web hanya mencatat `upload_id`
  * dan memeriksa status `ready` dengan kunci server. "Proses" membuat pekerjaan
  * AI dari rekaman yang siap, dan progresnya dipantau lewat `wire:poll`.
+ * Pekerjaan yang gagal di layanan AI bisa dilanjutkan dari tahap terakhir
+ * (`lanjutkan()`, KF-21) atau diproses dari awal.
  */
 class RecordingPanel extends Component
 {
@@ -219,6 +224,39 @@ class RecordingPanel extends Component
     }
 
     /**
+     * Melanjutkan pekerjaan terakhir yang gagal dari tahap terakhir yang
+     * berhasil (KF-21), tanpa membuat pekerjaan baru.
+     */
+    public function lanjutkan(): void
+    {
+        $this->authorize('manageRecordings', $this->meeting);
+
+        $job = $this->latestJob();
+        $user = Auth::user();
+        if (! $job instanceof AiJob || ! $user instanceof User) {
+            Flux::toast(variant: 'danger', text: 'Belum ada pemrosesan untuk dilanjutkan.');
+
+            return;
+        }
+
+        try {
+            app(AiJobRetry::class)->retry($job, $user);
+        } catch (CannotRetryAiJob $e) {
+            Flux::toast(variant: 'danger', text: $e->getMessage());
+
+            return;
+        } catch (AiServiceError $e) {
+            Log::warning('Pekerjaan AI tidak dapat dilanjutkan.', ['ai_job_id' => $job->id, 'code' => $e->errorCode]);
+            Flux::toast(variant: 'danger', text: $e->errorCode === 'not_configured' ? self::NOT_CONFIGURED : 'Layanan AI tidak dapat dihubungi. Coba lagi.');
+
+            return;
+        }
+
+        Flux::toast(variant: 'success', text: 'Pemrosesan dilanjutkan dari tahap terakhir.');
+        $this->dispatch('rapat-diperbarui');
+    }
+
+    /**
      * Dipanggil `wire:poll` selama pekerjaan terakhir belum selesai. Status
      * diambil dari layanan AI paling sering sekali per 5 detik per pekerjaan,
      * dan hanya satu permintaan yang berjalan pada satu waktu.
@@ -262,6 +300,7 @@ class RecordingPanel extends Component
             'canManage' => $canManage,
             'canProcess' => $canManage && $recordings->contains(fn (Recording $r): bool => $r->upload_status === UploadStatus::Ready && $r->purged_at === null),
             'polling' => $job instanceof AiJob && $this->needsPolling($job),
+            'canResume' => $canManage && $job instanceof AiJob && AiJobRetry::resumable($job),
             'visible' => $canManage || $recordings->isNotEmpty() || $job instanceof AiJob,
         ]);
     }

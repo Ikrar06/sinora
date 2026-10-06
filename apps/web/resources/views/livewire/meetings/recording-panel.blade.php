@@ -1,3 +1,5 @@
+@use('App\Domain\Notulensi\Ai\AiErrorLabel')
+@use('App\Domain\Notulensi\Ai\AiJobRetry')
 @use('App\Domain\Notulensi\Ai\StageLabel')
 @use('App\Enums\AiJobStatus')
 @use('App\Enums\UploadStatus')
@@ -60,7 +62,8 @@
                     <p x-show="galat" x-cloak x-text="galat" role="alert" class="text-sm font-medium text-red-700 dark:text-red-400"></p>
                 </div>
 
-                @if ($canProcess)
+                {{-- Setelah pemrosesan gagal, tombolnya ada di kotak status (Lanjutkan atau Proses dari awal). --}}
+                @if ($canProcess && $job?->status !== AiJobStatus::Failed)
                     <flux:button variant="primary" icon="sparkles" wire:click="proses" wire:loading.attr="disabled">Proses menjadi draf notula</flux:button>
                 @endif
             @endif
@@ -91,12 +94,30 @@
                             @endif
                             @break
                         @case (AiJobStatus::Failed)
-                            <div class="font-medium text-red-700 dark:text-red-400">Pemrosesan AI gagal ({{ $job->error_code ?? 'tidak diketahui' }}).</div>
+                            <div class="font-medium text-red-700 dark:text-red-400">
+                                Pemrosesan AI gagal{{ $job->stage && $job->stage !== 'done' ? ' saat '.mb_strtolower(StageLabel::for($job->stage)) : '' }}. {{ AiErrorLabel::for($job->error_code) }}
+                            </div>
                             @if ($job->error_message)
                                 <div class="text-zinc-600 dark:text-zinc-400">{{ $job->error_message }}</div>
                             @endif
-                            @if ($canProcess)
-                                <div class="text-zinc-600 dark:text-zinc-400">Rekaman tetap tersimpan; klik Proses untuk mencoba lagi.</div>
+                            <div class="text-xs text-zinc-500 dark:text-zinc-400">Kode galat: {{ $job->error_code ?? 'tidak diketahui' }}</div>
+                            @if ($canResume)
+                                <div class="text-zinc-600 dark:text-zinc-400">Rekaman tetap tersimpan. Lanjutkan untuk memproses ulang mulai dari tahap yang gagal; tahap yang sudah selesai tidak diulang.</div>
+                            @elseif ($canProcess && AiJobRetry::isAudioError($job))
+                                <div class="text-zinc-600 dark:text-zinc-400">Unggah rekaman lain, lalu proses dari awal.</div>
+                            @elseif ($canProcess)
+                                <div class="text-zinc-600 dark:text-zinc-400">Rekaman tetap tersimpan; proses dari awal untuk mencoba lagi.</div>
+                            @endif
+                            @if ($canResume || $canProcess)
+                                <div class="flex flex-wrap gap-2 pt-1">
+                                    @if ($canResume)
+                                        <flux:button size="sm" variant="primary" icon="arrow-path" wire:click="lanjutkan" wire:loading.attr="disabled">Lanjutkan pemrosesan</flux:button>
+                                    @endif
+                                    @if ($canProcess)
+                                        <flux:button size="sm" :variant="$canResume ? 'ghost' : 'primary'" icon="sparkles" wire:click="proses" wire:loading.attr="disabled"
+                                            :wire:confirm="$canResume ? 'Proses dari awal mengulang semua tahap dan memakan waktu lebih lama. Lanjutkan?' : null">Proses dari awal</flux:button>
+                                    @endif
+                                </div>
                             @endif
                             @break
                     @endswitch
