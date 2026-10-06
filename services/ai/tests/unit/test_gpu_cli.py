@@ -192,3 +192,69 @@ def test_alamat_ollama_dari_env(
     for key, value in env.items():
         monkeypatch.setenv(key, value)
     assert cli._settings_for_doctor().ollama_url == expected
+
+
+# ---------- paket qwen-asr: terpasang belum berarti dapat diimpor ----------
+
+
+def _qwen_cfg() -> Any:
+    from sinora_ai.config import DEFAULT_CONFIG_DIR
+    from sinora_ai.pipeline.config import load_pipeline_config
+
+    return load_pipeline_config(
+        DEFAULT_CONFIG_DIR, DEFAULT_CONFIG_DIR / "candidates" / "asr_qwen3.yaml", environ={}
+    )
+
+
+def _fake_qwen(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, init: str) -> None:
+    pkg = tmp_path / "qwen_asr"
+    pkg.mkdir()
+    (pkg / "__init__.py").write_text(init)
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.delitem(sys.modules, "qwen_asr", raising=False)
+
+
+@pytest.mark.parametrize(
+    ("init", "ok", "needle"),
+    [
+        ("VALUE = 1\n", True, "dapat diimpor"),
+        # kasus nyata: transformers 5.x mengubah check_model_inputs() sehingga impor gagal
+        ("raise TypeError('check_model_inputs() missing 1 required positional argument')\n",
+         False, "TypeError: check_model_inputs()"),
+    ],
+)  # fmt: skip
+def test_doctor_paket_qwen_harus_dapat_diimpor(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, init: str, ok: bool, needle: str
+) -> None:
+    _fake_qwen(monkeypatch, tmp_path, init)
+    monkeypatch.setattr(cli, "_hf_cached", lambda *a, **k: None)
+    checks = {c.name: c for c in cli._model_checks(cli._settings_for_doctor(), _qwen_cfg(),
+                                                   frozenset({"asr"}))}  # fmt: skip
+    check = checks["paket_qwen_asr"]
+    assert check.ok is ok and needle in check.detail
+    assert check.required  # penantang dipilih → pemeriksaan wajib
+    if not ok:
+        assert "venv terpisah" in check.detail
+
+
+def test_doctor_paket_qwen_tidak_terpasang(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(cli.importlib.util, "find_spec", lambda name, *a: None)
+    monkeypatch.setattr(cli, "_hf_cached", lambda *a, **k: None)
+    checks = {c.name: c for c in cli._model_checks(cli._settings_for_doctor(), _qwen_cfg(),
+                                                   frozenset({"asr"}))}  # fmt: skip
+    assert not checks["paket_qwen_asr"].ok
+    assert "belum terpasang" in checks["paket_qwen_asr"].detail
+
+
+def test_doctor_tanpa_penantang_qwen_tidak_memeriksa_paket(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from sinora_ai.config import DEFAULT_CONFIG_DIR
+    from sinora_ai.pipeline.config import load_pipeline_config
+
+    monkeypatch.setattr(cli, "_hf_cached", lambda *a, **k: None)
+    cfg = load_pipeline_config(DEFAULT_CONFIG_DIR, environ={})
+    names = {c.name for c in cli._model_checks(cli._settings_for_doctor(), cfg, frozenset({"asr"}))}
+    assert "paket_qwen_asr" not in names

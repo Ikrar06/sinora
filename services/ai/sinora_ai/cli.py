@@ -225,6 +225,26 @@ def _whisper_repo(model: str) -> str:
     return known.get(model, fallback)
 
 
+def _qwen_package_check() -> Check:
+    """`qwen-asr` harus terpasang **dan** dapat diimpor. Paket 0.0.6 mem-pin transformers 4.57.6
+    dan gagal diimpor di venv layanan (transformers 5.x), padahal metadatanya terpasang."""
+    if importlib.util.find_spec("qwen_asr") is None:
+        return Check(
+            "paket_qwen_asr", False, "qwen-asr belum terpasang (lihat services/ai/docs/model.md)"
+        )
+    try:
+        importlib.import_module("qwen_asr")
+    except Exception as exc:
+        reason = " ".join(f"{type(exc).__name__}: {exc}".split())[:140]
+        return Check(
+            "paket_qwen_asr",
+            False,
+            f"qwen-asr terpasang tetapi gagal diimpor ({reason}); biasanya versi transformers "
+            "tidak cocok, pakai venv terpisah (services/ai/docs/model.md)",
+        )
+    return Check("paket_qwen_asr", True, "qwen-asr terpasang dan dapat diimpor")
+
+
 def _model_checks(settings: Settings, cfg: PipelineConfig, real: frozenset[str]) -> list[Check]:
     """Model mesin nyata yang dipilih sudah ada di cache lokal (layanan berjalan offline)."""
     wanted: list[tuple[str, str, Path | None, list[str] | None]] = []
@@ -247,9 +267,7 @@ def _model_checks(settings: Settings, cfg: PipelineConfig, real: frozenset[str])
         wanted.append(("model_embedding", cfg.embedding.model, None, None))
     checks = []
     if "asr" in real and "qwen3_asr" in (cfg.asr.engine, cfg.live.engine):
-        found = importlib.util.find_spec("qwen_asr") is not None
-        detail = "terpasang" if found else "belum terpasang (lihat services/ai/docs/model.md)"
-        checks.append(Check("paket_qwen_asr", found, f"qwen-asr {detail}"))
+        checks.append(_qwen_package_check())
     for name, repo, cache_dir, patterns in wanted:
         if Path(repo).is_dir():
             checks.append(Check(name, True, f"{repo} (direktori lokal)"))

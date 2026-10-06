@@ -46,7 +46,7 @@ Penantang menggantikan default hanya bila **WER ≥ 10% relatif lebih rendah** d
      ~/sinora-lab/venv-qwen/bin/python services/ai/scripts/bench/asr_bench.py run ... --variants qwen --out <DIR>
      ```
      Hasilnya digabung dengan varian faster-whisper dari venv layanan di `--out` yang sama.
-- **Tanpa paket:** job dengan `asr.engine: qwen3_asr` gagal `STT_FAILED` dengan pesan pemasangan, dan `doctor` melaporkan `paket_qwen_asr`.
+- **Tanpa paket:** job dengan `asr.engine: qwen3_asr` gagal `STT_FAILED` dengan pesan pemasangan, dan `doctor` melaporkan `paket_qwen_asr` (terpasang **dan** dapat diimpor; paket terpasang yang gagal diimpor karena transformers 5.x juga dilaporkan gagal).
 - **Model:** unduh sekali ke cache Hugging Face biasa (`HF_HOME`), misalnya `HF_HUB_OFFLINE=0 uv run hf download Qwen/Qwen3-ASR-1.7B`. Periksa ukurannya dulu di halaman model; 1.7B bf16 sekitar 4 sampai 5 GB.
 
 ## Opsi uji ASR (M4)
