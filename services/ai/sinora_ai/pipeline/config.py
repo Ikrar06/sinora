@@ -5,6 +5,8 @@ Urutan timpaan, dari rendah ke tinggi:
 2. berkas kandidat (`SINORA_AI_PIPELINE_CONFIG` atau argumen `--config`), digabung dalam;
 3. env `SINORA_AI_CFG__<bagian>__<kunci>=<nilai YAML>`, misalnya `SINORA_AI_CFG__asr__model=small`.
 Kunci yang tidak dikenal ditolak (`extra="forbid"`) agar salah ketik tidak diam-diam diabaikan.
+Galat validasi dibungkus `ConfigError` berbahasa Indonesia yang menyebut kunci bermasalah dan cara
+memulihkan ketidakcocokan kode dan konfigurasi (deploy tanpa restart).
 """
 
 from __future__ import annotations
@@ -15,7 +17,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 ENV_PREFIX = "SINORA_AI_CFG__"
 
@@ -213,6 +215,34 @@ def env_overrides(environ: Mapping[str, str]) -> dict[str, Any]:
     return out
 
 
+class ConfigError(ValueError):
+    """Konfigurasi di disk tidak cocok dengan kode yang berjalan (atau salah isi)."""
+
+
+RESTART_HINT = (
+    "Biasanya kode layanan dan konfigurasi di disk berbeda versi (git pull tanpa restart, atau "
+    "restart sebelum pull). Perbarui dengan deploy/update.sh atau restart: "
+    "systemctl --user restart sinora-ai-api sinora-ai-worker."
+)
+
+
+def explain_validation_error(exc: ValidationError) -> str:
+    unknown: list[str] = []
+    other: list[str] = []
+    for err in exc.errors():
+        where = ".".join(str(part) for part in err["loc"])
+        if err["type"] == "extra_forbidden":
+            unknown.append(where)
+        else:
+            other.append(f"{where}: {err['msg']}")
+    parts = []
+    if unknown:
+        parts.append("kunci tidak dikenal kode ini: " + ", ".join(sorted(set(unknown))))
+    if other:
+        parts.append("isian tidak valid: " + "; ".join(other[:5]))
+    return f"Konfigurasi tidak cocok dengan kode ({' | '.join(parts)}). {RESTART_HINT}"
+
+
 def load_pipeline_config(
     config_dir: Path,
     candidate: Path | None = None,
@@ -222,4 +252,7 @@ def load_pipeline_config(
     if candidate is not None:
         data = deep_merge(data, _read_yaml(candidate))
     data = deep_merge(data, env_overrides(os.environ if environ is None else environ))
-    return PipelineConfig.model_validate(data)
+    try:
+        return PipelineConfig.model_validate(data)
+    except ValidationError as exc:
+        raise ConfigError(explain_validation_error(exc)) from exc

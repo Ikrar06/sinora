@@ -25,6 +25,7 @@ from sinora_ai.callback import CallbackSender
 from sinora_ai.config import Settings, get_settings
 from sinora_ai.contract import missing_contract_files
 from sinora_ai.jobs.store import JobState, JobStore
+from sinora_ai.pipeline.config import ConfigError, load_pipeline_config
 from sinora_ai.worker.queue import connect, require_redis_url
 from sinora_ai.worker.tasks import mark_failed, status_payload
 
@@ -132,6 +133,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     if missing:
         print(f"Berkas kontrak tidak ditemukan: {', '.join(missing)}", file=sys.stderr)
         return 2
+    try:  # tolak start bila konfigurasi di disk tidak cocok dengan kode (deploy tanpa restart)
+        load_pipeline_config(settings.config_dir, settings.pipeline_config)
+    except ConfigError as exc:
+        print(str(exc), file=sys.stderr)
+        return 4
     redis = connect(require_redis_url(settings))
     lock = WorkerLock(redis, settings.worker_lock_ttl_seconds)
     if not lock.acquire():

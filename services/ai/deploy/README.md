@@ -49,12 +49,35 @@ services/ai/deploy/funnel.sh on                # cetak https://sinora-gpu.<tailn
 |---|---|
 | Status | `systemctl --user status sinora-ai-api sinora-ai-worker sinora-ai-redis` |
 | Log | `journalctl --user -u sinora-ai-worker -f` (juga `-u sinora-ai-api`) |
-| Mulai ulang setelah `git pull` atau ganti `ai.env` | `systemctl --user restart sinora-ai-api sinora-ai-worker` |
+| Mulai ulang setelah ganti `ai.env` | `systemctl --user restart sinora-ai-api sinora-ai-worker` |
+| **Perbarui kode** (setelah ada commit baru di `main`) | `services/ai/deploy/update.sh` (lihat bagian 3b; jangan `git pull` lalu lupa restart) |
 | Matikan layanan | `systemctl --user stop sinora-ai-worker sinora-ai-api sinora-ai-redis` |
 | **Matikan akses publik saja** | `services/ai/deploy/funnel.sh off` |
 | Nyalakan lagi akses publik | `services/ai/deploy/funnel.sh on` |
 
 Ollama tetap memakai service sistemnya sendiri (`ollama.service`) di `127.0.0.1:11434`. Model Hugging Face diambil dari cache pengguna (`HF_HUB_OFFLINE=1`).
+
+## 2b. Memperbarui layanan dengan aman
+
+Layanan membaca kode dari working tree, dan konfigurasi (`configs/*.yaml`) dibaca ulang setiap job. Karena itu `git pull` pada layanan yang sedang berjalan membuat **kode di memori lebih lama dari konfigurasi di disk**. Kasus nyata 30 Sep 2026: `git pull` membawa kunci baru `chunks.short_standalone` (#58) ke `default.yaml`, sedangkan worker lama belum mengenalnya, sehingga satu job gagal di tahap `normalize`.
+
+Gunakan skrip pembaruan, bukan `git pull` manual:
+
+```bash
+services/ai/deploy/update.sh --cek    # hanya periksa: aman diperbarui sekarang?
+services/ai/deploy/update.sh          # pull, sinkronkan venv, doctor, restart, cek health
+```
+
+| Urutan | Yang dikerjakan | Bila gagal |
+|---|---|---|
+| 1 | Menolak bila ada job `running`/`queued`, antrean RQ tidak kosong, atau sesi live aktif | Tunggu kosong lalu ulangi; tidak ada yang berubah |
+| 2 | `git pull --ff-only` dan `uv sync --extra gpu` | Berhenti; tidak ada merge atau penimpaan |
+| 3 | `sinora-ai doctor` dengan kode baru, **sebelum** restart | Berhenti dengan petunjuk kembali (`git checkout <commit lama>`); layanan belum di-restart |
+| 4 | Restart API dan worker, tunggu `/v1/health` | Petunjuk membaca `journalctl` |
+
+Pengaman tambahan di kode: bila konfigurasi di disk tidak cocok dengan kode, worker **menolak start** (kode keluar 4) dan job gagal dengan pesan jelas yang menyebut kunci bermasalah dan perintah restart, bukan teks mentah validasi.
+
+Jika Anda terlanjur `git pull` manual: jalankan `sinora-ai doctor`, lalu `systemctl --user restart sinora-ai-api sinora-ai-worker` saat tidak ada job aktif.
 
 ## 3. Alamat publik
 
