@@ -114,6 +114,13 @@
             <flux:callout.text>Draf dibuat setelah rekaman rapat selesai diproses.</flux:callout.text>
         </flux:callout>
     @else
+        @if ($revision)
+            <flux:callout variant="warning" icon="document-duplicate" :heading="'Revisi dari notula final '.$revision['document_no']">
+                <flux:callout.text>{{ $revision['note'] }}</flux:callout.text>
+                <flux:callout.text class="mt-1 text-xs">Dibuat oleh {{ $revision['by'] }}, {{ MeetingTimeFormatter::stempel($revision['at']) }}. Setelah disunting, ajukan untuk ditandatangani ulang; versi revisi terbit dengan nomor dokumen baru.</flux:callout.text>
+            </flux:callout>
+        @endif
+
         @if ($revisionRequest)
             <flux:callout variant="warning" icon="arrow-uturn-left" :heading="'Revisi diminta oleh '.$revisionRequest['by']">
                 <flux:callout.text>{{ $revisionRequest['note'] }}</flux:callout.text>
@@ -127,6 +134,17 @@
                 <div class="mt-3">
                     <flux:button size="sm" variant="primary" :href="route('meetings.sign', $meeting)" wire:navigate>Buka halaman tanda tangan</flux:button>
                 </div>
+            </flux:callout>
+        @endif
+
+        @if ($minute?->isFinal())
+            <flux:callout icon="check-badge" heading="Notula final">
+                <flux:callout.text>Versi {{ $minute->version }} sudah terbit dan tidak dapat diubah. Perbaikan dilakukan lewat versi revisi yang ditandatangani ulang dan terbit dengan nomor dokumen baru.</flux:callout.text>
+                @can('revise', $meeting)
+                    <div class="mt-3">
+                        <flux:button size="sm" :href="route('meetings.show', $meeting)" wire:navigate>Buat versi revisi di halaman rapat</flux:button>
+                    </div>
+                @endcan
             </flux:callout>
         @endif
 

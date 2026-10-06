@@ -7,7 +7,6 @@ use App\Domain\Notulensi\Pdf\NotulaPdfDataFactory;
 use App\Domain\Notulensi\Pdf\PdfRenderer;
 use App\Domain\Notulensi\Schema\ContractSchemas;
 use App\Domain\Notulensi\Services\MinutePublishing;
-use App\Domain\Notulensi\Services\MinuteReview;
 use App\Domain\Notulensi\Services\MinuteSigning;
 use App\Domain\Notulensi\Signing\SignatureImage;
 use App\Enums\MeetingStatus;
@@ -18,7 +17,6 @@ use App\Jobs\PublishMinute;
 use App\Listeners\QueueMinutePublication;
 use App\Livewire\Editor\NarrativeEditor;
 use App\Livewire\Signing\SignMinute;
-use App\Models\Meeting;
 use App\Models\PublishedDocument;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -28,7 +26,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use RuntimeException;
 use Spatie\Activitylog\Models\Activity;
-use Tests\Support\CreatesImportedMeeting;
+use Tests\Support\CreatesPublishedMeeting;
 use Tests\Support\SignaturePng;
 use Tests\TestCase;
 
@@ -40,7 +38,7 @@ use Tests\TestCase;
  */
 class PublishMinuteTest extends TestCase
 {
-    use CreatesImportedMeeting;
+    use CreatesPublishedMeeting;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -232,39 +230,5 @@ class PublishMinuteTest extends TestCase
 
         $this->actingAs($meeting->secretary)->get(MeetingDocumentController::urlFor($meeting))->assertNotFound();
         $this->actingAs($meeting->secretary)->get(route('meetings.show', $meeting))->assertDontSee('Unduh PDF');
-    }
-
-    /**
-     * Rapat fixture yang diajukan dan ditandatangani lengkap, tanpa diterbitkan.
-     *
-     * @param  array<string, mixed>  $attributes
-     */
-    private function signedMeeting(array $attributes = []): Meeting
-    {
-        Event::fakeFor(function () use (&$meeting, $attributes): void {
-            $meeting = $this->importedMeeting($attributes);
-            app(MinuteReview::class)->confirmAll($meeting->currentMinute, $meeting->secretary);
-            $signing = app(MinuteSigning::class);
-            $signing->submit($meeting, $meeting->secretary);
-
-            foreach (MinuteSigning::requiredRoles($meeting) as $role) {
-                $signer = MinuteSigning::signerFor($meeting, $role);
-                $signing->sign($meeting, $role, $signer, SignatureImage::fromDataUri(SignaturePng::dataUri()), $signer);
-            }
-        }, [MinuteSignaturesCompleted::class]);
-
-        /** @var Meeting $meeting */
-        return $meeting->refresh();
-    }
-
-    /**
-     * @param  array<string, mixed>  $attributes
-     */
-    private function publishedMeeting(array $attributes = []): Meeting
-    {
-        $meeting = $this->signedMeeting($attributes);
-        app(MinutePublishing::class)->publish($meeting->currentMinute);
-
-        return $meeting->refresh();
     }
 }

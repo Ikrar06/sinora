@@ -12,17 +12,26 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Unduh PDF notula final (UC-09 langkah 5), hanya lewat signed URL 15 menit
- * (KNF-04) untuk pengguna yang boleh melihat rapatnya.
+ * (KNF-04) untuk pengguna yang boleh melihat rapatnya. Tanpa nomor dokumen,
+ * yang diunduh dokumen terbit terakhir; dokumen dari versi sebelum revisi
+ * (KNF-06) tetap bisa diunduh lewat nomornya.
  */
 class MeetingDocumentController extends Controller
 {
     public const TTL_MINUTES = 15;
 
-    public static function urlFor(Meeting $meeting): string
+    public static function urlFor(Meeting $meeting, ?PublishedDocument $document = null): string
     {
-        return URL::temporarySignedRoute('meetings.document', now()->addMinutes(self::TTL_MINUTES), ['meeting' => $meeting->id]);
+        return URL::temporarySignedRoute(
+            'meetings.document',
+            now()->addMinutes(self::TTL_MINUTES),
+            ['meeting' => $meeting->id] + ($document !== null ? ['dokumen' => $document->id] : []),
+        );
     }
 
+    /**
+     * Dokumen notula aktif bila notula itu final.
+     */
     public static function documentFor(Meeting $meeting): ?PublishedDocument
     {
         $minute = $meeting->currentMinute;
@@ -30,11 +39,12 @@ class MeetingDocumentController extends Controller
         return $minute?->isFinal() ? $minute->publishedDocument : null;
     }
 
-    public function __invoke(Meeting $meeting): StreamedResponse
+    public function __invoke(Meeting $meeting, ?string $dokumen = null): StreamedResponse
     {
         Gate::authorize('view', $meeting);
 
-        $document = self::documentFor($meeting);
+        $documents = $meeting->publishedDocuments();
+        $document = $dokumen === null ? $documents->latest('id')->first() : $documents->whereKey((int) $dokumen)->first();
         $disk = Storage::disk(MinutePublishing::DISK);
         abort_unless($document !== null && $disk->exists($document->pdf_path), 404);
 

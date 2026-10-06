@@ -39,8 +39,9 @@ Route::middleware(['auth'])->group(function () {
         ->whereUlid('meeting')->can('view', 'meeting');
 
     // Unduh PDF notula final (A6.8, UC-09), hanya lewat signed URL 15 menit (KNF-04).
-    Route::get('meetings/{meeting}/document', MeetingDocumentController::class)->name('meetings.document')
-        ->whereUlid('meeting')->middleware('signed');
+    // Tanpa {dokumen}: dokumen terbit terakhir; dengan {dokumen}: dokumen versi sebelum revisi (KNF-06).
+    Route::get('meetings/{meeting}/document/{dokumen?}', MeetingDocumentController::class)->name('meetings.document')
+        ->whereUlid('meeting')->whereNumber('dokumen')->middleware('signed');
 
     // Gambar tanda tangan hanya lewat signed URL 15 menit (KNF-04).
     Route::get('signatures/{ttd}', [SignatureImageController::class, 'show'])->name('signatures.image')

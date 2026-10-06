@@ -9,6 +9,7 @@ use App\Domain\Notulensi\Exceptions\SigningNotAllowed;
 use App\Domain\Notulensi\Formatters\SpeakerNames;
 use App\Domain\Notulensi\Services\MinuteEditing;
 use App\Domain\Notulensi\Services\MinuteReview;
+use App\Domain\Notulensi\Services\MinuteRevision;
 use App\Domain\Notulensi\Services\MinuteSigning;
 use App\Domain\Notulensi\Services\MinuteVersions;
 use App\Enums\MinuteSection;
@@ -324,6 +325,7 @@ class NarrativeEditor extends Component
             'savedVersions' => $this->meeting->minutes()->whereNotNull('saved_at')->with('creator:id,name')->reorder('version', 'desc')->get(),
             'playbackUrl' => $this->playbackUrl(),
             'revisionRequest' => app(MinuteSigning::class)->pendingRevisionRequest($this->meeting),
+            'revision' => app(MinuteRevision::class)->active($this->meeting),
             'awaitingSignature' => $minute?->status === MinuteStatus::AwaitingSignature,
             'signerRoles' => MinuteSigning::requiredRoles($this->meeting),
         ])->title('Editor Notula');
