@@ -308,56 +308,56 @@ sinora-ai stage compose --input stage_merge.json --out stage_compose.json --conf
 
 ### M0 · Pekan 2 (25 Sep s.d. 1 Okt)
 - [x] Uji asap lingkungan dan model di luar repo (hasil di ADR-002).
-- [ ] Kontrak 2.0 lewat PR `contract-change` (T2); rekam `contracts/fixtures/sample_meeting_30s.wav` (rekaman tim, berizin).
-- [ ] Skeleton `services/ai` + FastAPI `/v1/health` + **mode mock** lengkap dengan `/v1/uploads`, JWT, dan CORS (R5.12).
-- [ ] ruff, mypy, pytest dasar hijau di CI.
+- [x] Kontrak 2.0 lewat PR `contract-change` (T2); rekam `contracts/fixtures/sample_meeting_30s.wav` (rekaman tim, berizin). *(#3, #9; kontrak 2.1 di #26. Fixture berupa potongan rapat terbuka DPR RI, bukan rekaman tim, lihat `contracts/README.md`.)*
+- [x] Skeleton `services/ai` + FastAPI `/v1/health` + **mode mock** lengkap dengan `/v1/uploads`, JWT, dan CORS (R5.12). *(#6)*
+- [x] ruff, mypy, pytest dasar hijau di CI. *(#1, #6; CI `ci-ai`)*
 - **Selesai jika:** A bisa mengunggah ke mock dari browser, menjalankan job, dan menerima callback.
 
 ### M1 · Pekan 3 (2 s.d. 8 Okt)
-- [ ] Modul unggahan asli (R5.0): simpan bagian idempoten, `complete` dengan ffprobe dan batas 4 jam, playback MP3 dengan Range, `DELETE`, pembersihan unggahan basi.
-- [ ] `Dockerfile` (untuk C), `gpu.py`, `config.py`, RQ worker, orchestrator dengan checkpoint dan callback.
+- [x] Modul unggahan asli (R5.0): simpan bagian idempoten, `complete` dengan ffprobe dan batas 4 jam, playback MP3 dengan Range, `DELETE`, pembersihan unggahan basi. *(#10; durasi berkas terpotong diperbaiki di #49)*
+- [x] `Dockerfile` (untuk C), `gpu.py`, `config.py`, RQ worker, orchestrator dengan checkpoint dan callback. *(#10, #27)*
 - **Selesai jika:** berkas 1 jam terunggah, dapat dilanjutkan setelah token kedaluwarsa, dan diputar dengan seek.
 
 ### M1 · Pekan 4 (9 s.d. 15 Okt)
-- [ ] `normalize` + `diarize` + `chunks` + gerbang VAD + `transcribe` lewat `AsrEngine` (`faster_whisper_engine`), tanpa konteks antar-potongan.
-- [ ] CLI hingga `transcribe` untuk C (T8 tahap 1).
-- [ ] Unit test `chunks` (gabung, padding, drop) dan gerbang VAD dengan data sintetis.
+- [x] `normalize` + `diarize` + `chunks` + gerbang VAD + `transcribe` lewat `AsrEngine` (`faster_whisper_engine`), tanpa konteks antar-potongan. *(#17, #29; jeda gabung 3 detik di #40)*
+- [x] CLI hingga `transcribe` untuk C (T8 tahap 1). *(#27, #29, #32)*
+- [x] Unit test `chunks` (gabung, padding, drop) dan gerbang VAD dengan data sintetis. *(#17, #29)*
 
 ### M1 · Pekan 5 (16 s.d. 22 Okt)
-- [ ] `clean` dengan koreksi glosarium, `segment` (dengan agenda dulu), `extract` v0, `merge`, `compose` narasi v0, `validate` paragraf dan butir.
-- [ ] `AiResult` 2.0 lengkap tervalidasi skema; CLI lengkap untuk C (T8 tahap 2).
-- [ ] `timings_ms` terisi. Ukur waktu rekaman 60 menit di RTX 3060.
+- [x] `clean` dengan koreksi glosarium, `segment` (dengan agenda dulu), `extract` v0, `merge`, `compose` narasi v0, `validate` paragraf dan butir. *(#28, #30, #31)*
+- [x] `AiResult` 2.0 lengkap tervalidasi skema; CLI lengkap untuk C (T8 tahap 2). *(#31, #32)*
+- [x] `timings_ms` terisi. Ukur waktu rekaman 60 menit di RTX 3060. *(#27; rapat terbuka DPR RI 59,7 menit selesai 19,1 menit, #49)*
 - **Selesai jika:** rekaman simulasi 30 menit menghasilkan `AiResult` 2.0 valid dengan narasi berbukti.
 
 ### M2 · Pekan 6 (23 s.d. 29 Okt)
-- [ ] REST asli (non-mock) di balik antrean; Hari Integrasi bersama A (T7); tunnel HTTPS dari PC GPU ke web uji.
-- [ ] Retry dari tahap terakhir (KF-21); kode galat B6.2.
-- [ ] Terima laporan benchmark C (T9) dan finalkan ADR-002 bersama C.
+- [x] REST asli (non-mock) di balik antrean; Hari Integrasi bersama A (T7); tunnel HTTPS dari PC GPU ke web uji. *(REST asli di balik antrean #27; tunnel HTTPS (Tailscale Funnel) teruji dari luar #49 dan #51. Hari Integrasi terbukti dari data job di PC GPU per 6 Okt 2026: 11 dari 13 job masuk lewat callback web, 10 sukses (4 sampel pendek, 1 rapat 12 menit, 2 rapat 15 menit, 3 rapat 106 menit yang selesai dalam 30 sampai 36 menit), 1 gagal pada 30 Sep karena konfigurasi di disk tidak cocok dengan kode worker saat deploy #58.)*
+- [x] Retry dari tahap terakhir (KF-21); kode galat B6.2. *(#27; diuji dengan mesin mati mendadak, Ollama tak terjangkau, dan API restart, #49)*
+- [ ] Terima laporan benchmark C (T9) dan finalkan ADR-002 bersama C. *(Menunggu dataset evaluasi C; angka awal ada di #40, #42, #49. Skrip benchmark ASR lokal dengan aturan ganti siap di #59.)*
 
 ### M2 · Pekan 7 (30 Okt s.d. 5 Nov)
-- [ ] `compose` bertahap per topik untuk rapat panjang + cek fakta baru; pembukaan dan penutupan hanya bila terekam.
-- [ ] `qwen3_asr_engine` sebagai penantang; ganti default hanya jika memenuhi aturan ADR-002.
-- [ ] Perbaikan kualitas dari umpan balik integrasi pertama.
+- [x] `compose` bertahap per topik untuk rapat panjang + cek fakta baru; pembukaan dan penutupan hanya bila terekam. *(#31, #40; cek konsistensi dan pemetaan istilah #42)*
+- [ ] `qwen3_asr_engine` sebagai penantang; ganti default hanya jika memenuhi aturan ADR-002. *(Kode siap, verifikasi GPU menunggu: mesin #57, benchmark #59; pemasangan `qwen-asr` dan pengukuran di PC GPU.)*
+- [ ] Perbaikan kualitas dari umpan balik integrasi pertama. *(Sebagian: perbaikan dari uji rapat mitra di #40 dan #42; umpan balik integrasi web belum ada.)*
 
 ### M3 · Pekan 8 (6 s.d. 12 Nov): MVP + gladi uji mitra
-- [ ] Stabilitas: 5 rekaman berturut-turut tanpa OOM; waktu proses dicatat.
-- [ ] Gladi uji mitra: rekaman 60 menit lewat tunnel, selesai ≤ 20 menit (KNF-13), narasi layak disalin.
-- [ ] Siapkan rekaman demo yang sudah diproses sebagai cadangan.
+- [x] Stabilitas: 5 rekaman berturut-turut tanpa OOM; waktu proses dicatat. *(#49: 5/5 sukses, puncak VRAM 10,2 GB)*
+- [ ] Gladi uji mitra: rekaman 60 menit lewat tunnel, selesai ≤ 20 menit (KNF-13), narasi layak disalin. *(Sebagian: 60 menit ≤ 20 menit terbukti lokal, tunnel teruji; gladi dengan mitra belum.)*
+- [x] Siapkan rekaman demo yang sudah diproses sebagai cadangan. *(lokal di PC GPU: sampel, rapat mitra, rapat DPR 60 menit; tidak di-commit)*
 
 ### M4 · Pekan 9 s.d. 11 (13 Nov s.d. 3 Des)
-- [ ] Segmentasi tanpa agenda (KF-22) lengkap: pseudo-agenda dari pembukaan, TextTiling, judul topik.
-- [ ] Server live WebSocket asli (KF-05, KNF-12): faster-whisper small + Silero VAD; uji penantang Qwen3-ASR-0.6B.
-- [ ] Uji `hotwords` faster-whisper dan filter halusinasi untuk `short_segments: merge` bersama C.
-- [ ] Saran nama pembicara (R5.11).
-- [ ] Optimasi menuju KNF-13 (≤ 20 menit untuk 60 menit rekaman).
+- [x] Segmentasi tanpa agenda (KF-22) lengkap: pseudo-agenda dari pembukaan, TextTiling, judul topik. *(#22, #30; celah topik terpecah dan judul kembar diperbaiki di #56)*
+- [ ] Server live WebSocket asli (KF-05, KNF-12): faster-whisper small + Silero VAD; uji penantang Qwen3-ASR-0.6B. *(Sebagian: server live asli #32, teruji nyata dengan jeda final ≤ 1,2 detik juga lewat tunnel #49; penantang Qwen3-ASR-0.6B: kode siap, verifikasi GPU menunggu (#57).)*
+- [ ] Uji `hotwords` faster-whisper dan filter halusinasi untuk `short_segments: merge` bersama C. *(Kode siap, verifikasi GPU menunggu: filter halusinasi #23, opsi `hotwords_from_glossary` dan `short_standalone` #58, benchmark #59; pengukuran dan kalibrasi bersama C belum.)*
+- [x] Saran nama pembicara (R5.11). *(#32)*
+- [x] Optimasi menuju KNF-13 (≤ 20 menit untuk 60 menit rekaman). *(19,1 menit untuk 59,7 menit, #40, #49)*
 
 ### M5 · Pekan 12 s.d. 13 (4 s.d. 17 Des)
-- [ ] Perbaikan berbasis hasil evaluasi C (WER, DER, recall keputusan, kualitas narasi, halusinasi) dan uji mitra dengan rekaman contoh.
-- [ ] Bekukan prompt dan konfigurasi versi rilis; catat di `contracts/CHANGELOG.md` dan ADR.
+- [ ] Perbaikan berbasis hasil evaluasi C (WER, DER, recall keputusan, kualitas narasi, halusinasi) dan uji mitra dengan rekaman contoh. *(Menunggu evaluasi C.)*
+- [ ] Bekukan prompt dan konfigurasi versi rilis; catat di `contracts/CHANGELOG.md` dan ADR. *(Sebagian: kandidat beku 0.2.0 dicatat di `services/ai/CHANGELOG.md` (#49); pencatatan di `contracts/CHANGELOG.md` dan ADR menunggu evaluasi C.)*
 
 ### M6 · Pekan 14 (18 s.d. 24 Des)
-- [ ] Dokumentasi teknis layanan AI (arsitektur, konfigurasi, cara ganti model, setup WSL2, tunnel) untuk `docs/` lewat PR ke C.
-- [ ] Siapkan demo Expo **dengan internet dimatikan** (web dan AI lokal).
+- [x] Dokumentasi teknis layanan AI (arsitektur, konfigurasi, cara ganti model, setup WSL2, tunnel) untuk `docs/` lewat PR ke C. *(#60, di `services/ai/docs/`; runbook #49. Salinan ke `docs/` bila C menghendaki.)*
+- [ ] Siapkan demo Expo **dengan internet dimatikan** (web dan AI lokal). *(Langkah siap di `services/ai/docs/demo.md` (#60, runbook #49); uji di PC GPU bersama web menunggu.)*
 
 ## R9. Pengujian
 
