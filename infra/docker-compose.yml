@@ -15,6 +15,7 @@ x-web-env: &web-env
   APP_ENV: ${APP_ENV:-local}
   APP_KEY: ${APP_KEY:?APP_KEY kosong, jalankan infra/scripts/gen-secrets.sh}
   APP_URL: ${APP_URL:-http://localhost:8000}
+  APP_LOCALE: ${APP_LOCALE:-id}
   DB_CONNECTION: mysql
   DB_HOST: mysql
   DB_PORT: "3306"
@@ -30,11 +31,16 @@ x-web-env: &web-env
   # dan WEB_AI_CALLBACK_URL=http://127.0.0.1:${WEB_FORWARD_PORT}/api/internal/ai/callback.
   AI_SERVICE_URL: ${WEB_AI_SERVICE_URL:-http://ai-mock:8100}
   AI_PUBLIC_URL: ${AI_PUBLIC_URL:-http://localhost:8100}
+  # Opsional: URL AI per host yang dipakai peramban membuka web (PR #76), "host=url,host=url".
+  AI_PUBLIC_URL_BY_HOST: ${AI_PUBLIC_URL_BY_HOST:-}
   AI_CALLBACK_URL: ${WEB_AI_CALLBACK_URL:-http://web/api/internal/ai/callback}
   # Kontrak 2.1: tiga rahasia terpisah.
   AI_API_KEY: ${AI_API_KEY}
   AI_JWT_SECRET: ${AI_JWT_SECRET}
   AI_CALLBACK_SECRET: ${AI_CALLBACK_SECRET}
+  # Penerbitan PDF (KF-15, KF-16): kota di atas tanda tangan dan QR ke halaman /v/{code}.
+  SINORA_KOTA_TTD: ${SINORA_KOTA_TTD:-Makassar}
+  SINORA_VERIFIKASI_QR: ${SINORA_VERIFIKASI_QR:-false}
 
 services:
   mysql:
@@ -74,6 +80,8 @@ services:
       AI_JWT_SECRET: ${AI_JWT_SECRET:?AI_JWT_SECRET kosong, jalankan infra/scripts/gen-secrets.sh}
       AI_CALLBACK_SECRET: ${AI_CALLBACK_SECRET:?AI_CALLBACK_SECRET kosong, jalankan infra/scripts/gen-secrets.sh}
       APP_URL: ${APP_URL:-http://localhost:8000}
+      # Origin web tambahan selain APP_URL (dipisah koma), misalnya web dibuka lewat IP tailnet.
+      AI_CORS_ORIGINS: ${AI_CORS_ORIGINS:-}
       SINORA_AI_DATA_DIR: /var/lib/sinora-ai
       SINORA_AI_CONTRACTS_DIR: /contracts
     ports: ["127.0.0.1:${AI_FORWARD_PORT:-8100}:8100"]
@@ -117,7 +125,12 @@ services:
     environment: *web-env
     # Volume web_storage dibuat Docker milik root; serahkan ke www-data sebelum Apache jalan.
     command: ["sh", "-c", "chown www-data:www-data storage/app/private && exec apache2-foreground"]
-    ports: ["${WEB_BIND_IP:-0.0.0.0}:${WEB_FORWARD_PORT:-8000}:80"]
+    # Selalu 127.0.0.1 (localhost, Funnel, callback AI di host). WEB_BIND_IP menambah satu alamat,
+    # misalnya IP tailnet PC demo; jangan 0.0.0.0 (membuka web ke seluruh jaringan). Bila kosong,
+    # entri kedua sama dengan yang pertama dan compose menggabungkannya.
+    ports:
+      - "127.0.0.1:${WEB_FORWARD_PORT:-8000}:80"
+      - "${WEB_BIND_IP:-127.0.0.1}:${WEB_FORWARD_PORT:-8000}:80"
     volumes:
       - ../apps/web:/var/www/html
       - web_storage:/var/www/html/storage/app/private

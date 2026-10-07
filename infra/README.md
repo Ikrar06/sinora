@@ -57,6 +57,10 @@ docker compose -f infra/docker-compose.yml --profile shared-hosting-like exec we
 docker compose -f infra/docker-compose.yml --profile shared-hosting-like up -d --build mysql web cron
 ```
 
+**Membuka web dari laptop lain di tailnet:** web selalu terbit di `127.0.0.1` (localhost, Funnel, callback AI). Isi `WEB_BIND_IP` dengan IP tailnet PC demo (`tailscale ip -4`) untuk menambah satu alamat; **jangan `0.0.0.0`**, karena web uji beserta akun contohnya akan terbuka ke seluruh jaringan. Tambahkan juga alamat itu ke `AI_CORS_ORIGINS` (origin web yang diterima AI) dan, agar unggahan tidak memutar lewat Funnel publik, ke `AI_PUBLIC_URL_BY_HOST`, misalnya `localhost=http://localhost:8100,<ip-tailnet>=http://<ip-tailnet>:8100`.
+
+**Web 404 setelah WSL atau Docker Desktop dinyalakan ulang:** bind mount `apps/web` kadang belum tersambung. Buat ulang container web dengan `docker compose -f infra/docker-compose.yml --profile shared-hosting-like up -d --force-recreate web` (`infra/scripts/start.sh` melakukannya otomatis).
+
 `host.docker.internal` menjangkau AI yang mendengar `127.0.0.1:8100` hanya di Docker Desktop (Windows, macOS, WSL dengan Docker Desktop). Di Docker Engine Linux asli, port loopback host tidak terjangkau dari container; pakai URL Funnel AI untuk `WEB_AI_SERVICE_URL`.
 
 ## Image rilis web
