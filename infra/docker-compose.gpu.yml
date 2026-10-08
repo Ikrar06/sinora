@@ -18,6 +18,8 @@ x-ai-env: &ai-env
   AI_JWT_SECRET: ${AI_JWT_SECRET:?AI_JWT_SECRET kosong, jalankan infra/scripts/gen-secrets.sh}
   AI_CALLBACK_SECRET: ${AI_CALLBACK_SECRET:?AI_CALLBACK_SECRET kosong, jalankan infra/scripts/gen-secrets.sh}
   APP_URL: ${APP_URL:?APP_URL wajib diisi (origin CORS)}
+  # Origin web tambahan selain APP_URL (dipisah koma), misalnya localhost dan IP tailnet.
+  AI_CORS_ORIGINS: ${AI_CORS_ORIGINS:-}
   SINORA_AI_DATA_DIR: /var/lib/sinora-ai
   SINORA_AI_CONTRACTS_DIR: /contracts
   SINORA_MODEL_DIR: /models

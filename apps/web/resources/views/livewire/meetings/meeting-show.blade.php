@@ -14,12 +14,46 @@
                 @if ($meeting->status === App\Enums\MeetingStatus::AwaitingSignature)
                     <flux:button icon="pencil" :href="route('meetings.sign', $meeting)" wire:navigate>Tanda Tangan</flux:button>
                 @endif
+                @if ($documentUrl)
+                    <flux:button variant="primary" icon="arrow-down-tray" :href="$documentUrl">Unduh PDF</flux:button>
+                @endif
             @endif
+            @can('revise', $meeting)
+                <flux:modal.trigger name="buat-revisi">
+                    <flux:button icon="document-duplicate">Buat Versi Revisi</flux:button>
+                </flux:modal.trigger>
+            @endcan
             @can('update', $meeting)
                 <flux:button icon="pencil-square" :href="route('meetings.edit', $meeting)" wire:navigate>Ubah Data Rapat</flux:button>
             @endcan
         </div>
     </div>
+
+    @if ($revision)
+        <flux:callout variant="warning" icon="document-duplicate" :heading="'Revisi dari notula final '.$revision['document_no']">
+            <flux:callout.text>{{ $revision['note'] }}</flux:callout.text>
+            <flux:callout.text class="mt-1 text-xs">Dibuat oleh {{ $revision['by'] }}, {{ MeetingTimeFormatter::stempel($revision['at']) }}. Dokumen {{ $revision['document_no'] }} tetap berlaku sampai versi revisi ditandatangani dan terbit.</flux:callout.text>
+        </flux:callout>
+    @endif
+
+    @can('revise', $meeting)
+        <flux:modal name="buat-revisi" class="md:w-lg">
+            <form wire:submit="buatRevisi" novalidate class="space-y-5">
+                <div class="space-y-2">
+                    <flux:heading size="lg">Buat versi revisi</flux:heading>
+                    <flux:text>Notula final {{ $document?->document_no }} tidak diubah. Isinya disalin ke versi baru untuk disunting, lalu ditandatangani ulang oleh semua penanda tangan dan diterbitkan dengan nomor dokumen baru. Dokumen lama tetap tersimpan.</flux:text>
+                </div>
+                <flux:textarea wire:model="alasanRevisi" label="Alasan revisi" badge="Wajib" required rows="3"
+                    description="Contoh: salah ketik nama peserta pada paragraf 3." />
+                <div class="flex justify-end gap-2">
+                    <flux:modal.close>
+                        <flux:button variant="ghost" type="button">Batal</flux:button>
+                    </flux:modal.close>
+                    <flux:button variant="primary" type="submit">Buat versi revisi</flux:button>
+                </div>
+            </form>
+        </flux:modal>
+    @endcan
 
     @can('update', $meeting)
         @if ($meeting->chair_user_id === null)
@@ -59,6 +93,30 @@
             <dd>{{ $meeting->secretary->name }}</dd>
         </dl>
     </div>
+
+    @if ($documents->isNotEmpty())
+        <div class="rounded-lg border border-zinc-200 p-6 dark:border-zinc-700" data-test="dokumen-terbit">
+            <flux:heading size="lg" level="2">Dokumen terbit</flux:heading>
+            <ul class="mt-4 divide-y divide-zinc-200 rounded-md border border-zinc-200 text-sm dark:divide-zinc-700 dark:border-zinc-700">
+                @foreach ($documents as $doc)
+                    <li wire:key="dokumen-{{ $doc->id }}" class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                        <div class="min-w-0">
+                            <div class="font-medium">{{ $doc->document_no }} · versi {{ $doc->minute->version }}</div>
+                            <div class="text-zinc-500 dark:text-zinc-400">Terbit {{ MeetingTimeFormatter::stempel($doc->published_at) }}</div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            @if ($loop->first)
+                                <flux:badge size="sm" color="green">{{ $revision ? 'Berlaku, sedang direvisi' : 'Berlaku' }}</flux:badge>
+                            @else
+                                <flux:badge size="sm" color="zinc">Digantikan {{ $documents[$loop->index - 1]->document_no }}</flux:badge>
+                            @endif
+                            <flux:button size="sm" variant="ghost" icon="arrow-down-tray" :href="$documentUrls[$doc->id]">Unduh</flux:button>
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
     <livewire:meetings.recording-panel :meeting="$meeting" />
 

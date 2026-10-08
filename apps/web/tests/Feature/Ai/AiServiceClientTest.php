@@ -35,6 +35,31 @@ class AiServiceClientTest extends TestCase
             && $r->hasHeader('Idempotency-Key', 'kunci-1'));
     }
 
+    public function test_retry_posts_to_the_same_job_with_the_api_key(): void
+    {
+        $this->fakeAi(['ai.test/v1/jobs/job_1/retry' => Http::response(['job_id' => 'job_1', 'status' => 'queued', 'seq' => 9], 202)]);
+
+        $status = AiServiceClient::fromConfig()->retryJob('job_1');
+
+        $this->assertSame(['job_id' => 'job_1', 'status' => 'queued', 'seq' => 9], $status);
+        Http::assertSent(fn (Request $r): bool => $r->method() === 'POST'
+            && $r->url() === 'http://ai.test/v1/jobs/job_1/retry'
+            && $r->hasHeader('Authorization', 'Bearer kunci-uji'));
+    }
+
+    public function test_retry_of_a_job_that_is_not_failed_is_a_409_error(): void
+    {
+        $this->fakeAi(['ai.test/v1/jobs/job_1/retry' => Http::response(['error' => ['code' => 'job_not_failed', 'message' => 'Pekerjaan tidak dalam status failed.']], 409)]);
+
+        try {
+            AiServiceClient::fromConfig()->retryJob('job_1');
+            $this->fail('AiServiceError seharusnya dilempar.');
+        } catch (AiServiceError $e) {
+            $this->assertSame(409, $e->httpStatus);
+            $this->assertSame('job_not_failed', $e->errorCode);
+        }
+    }
+
     public function test_create_job_accepts_both_202_and_200(): void
     {
         $this->fakeAi(['ai.test/v1/jobs' => Http::sequence()

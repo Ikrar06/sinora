@@ -37,6 +37,22 @@ jobs:
           docker compose -f infra/docker-compose.gpu.yml --profile worker config -q
           # Tidak ada volume bersama web-AI dan tidak ada Redis untuk web.
           if $DC --profile dev --profile shared-hosting-like config | grep -E 'redis|/data([^a-z]|$)'; then exit 1; fi
+      - name: Port web hanya 127.0.0.1 (+ WEB_BIND_IP) dan variabel web/AI diteruskan
+        run: |
+          cek() { $DC --profile shared-hosting-like config --format json | python3 -c "$1"; }
+          # Bawaan: web hanya terbit di 127.0.0.1, bukan 0.0.0.0.
+          cek 'import sys,json; d=json.load(sys.stdin)["services"]; ips={p["host_ip"] for p in d["web"]["ports"]}; assert ips=={"127.0.0.1"}, ips'
+          # WEB_BIND_IP menambah satu alamat, 127.0.0.1 tetap ada.
+          WEB_BIND_IP=100.64.0.10 cek 'import sys,json; d=json.load(sys.stdin)["services"]; ips={p["host_ip"] for p in d["web"]["ports"]}; assert ips=={"127.0.0.1","100.64.0.10"}, ips'
+          AI_PUBLIC_URL_BY_HOST=localhost=http://localhost:8100 AI_CORS_ORIGINS=http://localhost:8000 cek '
+          import sys,json; d=json.load(sys.stdin)["services"]
+          w=d["web"]["environment"]; a=d["ai-mock"]["environment"]
+          assert w["APP_LOCALE"]=="id", w["APP_LOCALE"]
+          assert w["AI_PUBLIC_URL_BY_HOST"]=="localhost=http://localhost:8100"
+          assert a["AI_CORS_ORIGINS"]=="http://localhost:8000"
+          for k in ("SINORA_KOTA_TTD","SINORA_VERIFIKASI_QR"): assert k in w, k'
+          AI_CORS_ORIGINS=http://localhost:8000 docker compose -f infra/docker-compose.gpu.yml config --format json \
+            | python3 -c 'import sys,json; assert json.load(sys.stdin)["services"]["ai-api"]["environment"]["AI_CORS_ORIGINS"]=="http://localhost:8000"'
       - name: Profil dev sehat dan mock AI menjawab
         run: |
           $DC --profile dev up -d --build --wait --wait-timeout 240

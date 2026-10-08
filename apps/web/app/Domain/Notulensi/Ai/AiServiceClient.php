@@ -78,6 +78,20 @@ final class AiServiceClient
     }
 
     /**
+     * Melanjutkan pekerjaan gagal dari tahap terakhir yang berhasil (KF-21).
+     * `job_id` tetap sama dan `seq` terus naik; `409 job_not_failed` bila
+     * pekerjaan tidak berstatus failed di layanan AI.
+     *
+     * @return array<string, mixed> isi `ai_job_status.schema.json`
+     *
+     * @throws AiServiceError
+     */
+    public function retryJob(string $jobId): array
+    {
+        return $this->object($this->send(fn (PendingRequest $r): Response => $r->post('/v1/jobs/'.rawurlencode($jobId).'/retry')));
+    }
+
+    /**
      * Hasil AiResult sebagai string mentah; divalidasi oleh `AiResultImporter::importJson`.
      *
      * @throws AiServiceError

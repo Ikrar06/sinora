@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Dev\PdfPreviewController;
+use App\Http\Controllers\MeetingDocumentController;
 use App\Http\Controllers\SignatureImageController;
 use App\Livewire\Dashboard\MeetingList;
 use App\Livewire\Editor\NarrativeEditor;
@@ -36,6 +37,11 @@ Route::middleware(['auth'])->group(function () {
     // Tanda tangan (A6.7, UC-08). Aksi dicek lewat MeetingPolicy::sign, requestRevision, withdrawSubmission.
     Route::livewire('meetings/{meeting}/sign', SignMinute::class)->name('meetings.sign')
         ->whereUlid('meeting')->can('view', 'meeting');
+
+    // Unduh PDF notula final (A6.8, UC-09), hanya lewat signed URL 15 menit (KNF-04).
+    // Tanpa {dokumen}: dokumen terbit terakhir; dengan {dokumen}: dokumen versi sebelum revisi (KNF-06).
+    Route::get('meetings/{meeting}/document/{dokumen?}', MeetingDocumentController::class)->name('meetings.document')
+        ->whereUlid('meeting')->whereNumber('dokumen')->middleware('signed');
 
     // Gambar tanda tangan hanya lewat signed URL 15 menit (KNF-04).
     Route::get('signatures/{ttd}', [SignatureImageController::class, 'show'])->name('signatures.image')

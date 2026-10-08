@@ -15,7 +15,12 @@
         <flux:button icon="arrow-left" :href="route('meetings.show', $meeting)" wire:navigate>Kembali ke rapat</flux:button>
     </div>
 
-    @unless ($awaiting)
+    @if ($document)
+        <flux:callout variant="success" icon="check-badge" heading="Notula final telah terbit">
+            <flux:callout.text>Nomor dokumen {{ $document->document_no }}, versi {{ $minute->version }}, terbit {{ MeetingTimeFormatter::stempel($document->published_at) }}. Notula final tidak dapat diubah.</flux:callout.text>
+        </flux:callout>
+        <flux:button variant="primary" icon="arrow-down-tray" :href="$documentUrl">Unduh PDF</flux:button>
+    @elseif (! $awaiting)
         <flux:callout icon="information-circle" heading="Notula belum diajukan untuk tanda tangan">
             <flux:callout.text>Notulis mengajukan notula dari editor setelah semua bagian bertanda dikonfirmasi.</flux:callout.text>
         </flux:callout>
@@ -23,10 +28,22 @@
             <flux:button size="sm" :href="route('meetings.editor', $meeting)" wire:navigate>Buka editor</flux:button>
         @endif
     @else
-        @if ($complete)
-            <flux:callout variant="success" icon="check-circle" heading="Tanda tangan lengkap">
-                <flux:callout.text>Semua penanda tangan sudah menandatangani versi {{ $minute->version }}. PDF notula diterbitkan pada tahap penerbitan.</flux:callout.text>
+        @if ($complete && $publishFailure)
+            <flux:callout variant="danger" icon="exclamation-triangle" heading="Penerbitan PDF gagal">
+                <flux:callout.text>{{ $publishFailure }}</flux:callout.text>
+                @if ($canRepublish)
+                    <div class="mt-3">
+                        <flux:button size="sm" variant="primary" wire:click="republish">Terbitkan ulang</flux:button>
+                    </div>
+                @endif
             </flux:callout>
+        @elseif ($complete)
+            {{-- PDF diterbitkan job antrean; halaman diperbarui sampai notula final. --}}
+            <div wire:poll.5s>
+                <flux:callout variant="success" icon="check-circle" heading="Tanda tangan lengkap">
+                    <flux:callout.text>Semua penanda tangan sudah menandatangani versi {{ $minute->version }}. PDF notula sedang diterbitkan.</flux:callout.text>
+                </flux:callout>
+            </div>
         @endif
 
         {{-- Penanda tangan (UC-08): notulis wajib, pimpinan bila diwajibkan untuk rapat ini. --}}
@@ -149,5 +166,5 @@
                 </div>
             @endforeach
         </article>
-    @endunless
+    @endif
 </section>

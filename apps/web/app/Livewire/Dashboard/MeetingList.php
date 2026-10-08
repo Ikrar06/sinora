@@ -43,6 +43,8 @@ class MeetingList extends Component
         $meetings = Meeting::query()
             ->visibleTo($user)
             ->with(['secretary:id,name', 'creator:id,name'])
+            // Penanda revisi: rapat yang pernah terbit tetapi belum final kembali (KNF-06).
+            ->withExists('publishedDocuments')
             ->when($this->search !== '', function (Builder $query): void {
                 $term = '%'.$this->search.'%';
                 $query->where(fn (Builder $q) => $q->where('title', 'like', $term)
