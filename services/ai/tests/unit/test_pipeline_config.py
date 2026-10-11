@@ -1,10 +1,9 @@
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
 
 from sinora_ai.config import DEFAULT_CONFIG_DIR
-from sinora_ai.pipeline.config import load_pipeline_config
+from sinora_ai.pipeline.config import ConfigError, load_pipeline_config
 
 
 def test_default_sesuai_adr002() -> None:
@@ -36,9 +35,9 @@ def test_kandidat_dan_env_menimpa() -> None:
 def test_kunci_salah_ketik_ditolak(tmp_path: Path) -> None:
     candidate = tmp_path / "salah.yaml"
     candidate.write_text("asr:\n  modle: small\n")
-    with pytest.raises(ValidationError):
+    with pytest.raises(ConfigError):
         load_pipeline_config(DEFAULT_CONFIG_DIR, candidate, {})
-    with pytest.raises(ValidationError):
+    with pytest.raises(ConfigError):
         load_pipeline_config(DEFAULT_CONFIG_DIR, environ={"SINORA_AI_CFG__asr__engine": "whisperx"})
 
 
@@ -57,3 +56,45 @@ def test_perbaikan_e2e_bawaan_dan_nama_lama_llm_polish(tmp_path: Path) -> None:
     assert load_pipeline_config(DEFAULT_CONFIG_DIR, lama, environ={}).clean.llm is True
     env = {"SINORA_AI_CFG__clean__llm": "true"}
     assert load_pipeline_config(DEFAULT_CONFIG_DIR, environ=env).clean.llm is True
+
+
+# ---------- ketidakcocokan kode dan konfigurasi (deploy tanpa restart) ----------
+
+
+def test_kunci_baru_di_disk_dijelaskan_dan_ada_langkah_pemulihan(tmp_path: Path) -> None:
+    # Kasus nyata 30 Sep: default.yaml sudah memuat kunci baru, kode worker lama belum mengenalnya.
+    candidate = tmp_path / "baru.yaml"
+    candidate.write_text("chunks:\n  kunci_dari_versi_baru: transcribe\n")
+    with pytest.raises(ConfigError) as exc:
+        load_pipeline_config(DEFAULT_CONFIG_DIR, candidate, {})
+    message = str(exc.value)
+    assert "Konfigurasi tidak cocok dengan kode" in message
+    assert "kunci tidak dikenal kode ini: chunks.kunci_dari_versi_baru" in message
+    assert "systemctl --user restart sinora-ai-api sinora-ai-worker" in message
+    assert "deploy/update.sh" in message
+    assert "validation error" not in message  # bukan teks mentah pydantic
+
+
+def test_isian_tidak_valid_disebut_per_kunci(tmp_path: Path) -> None:
+    with pytest.raises(ConfigError, match=r"isian tidak valid: asr\.engine"):
+        load_pipeline_config(DEFAULT_CONFIG_DIR, environ={"SINORA_AI_CFG__asr__engine": "x"})
+
+
+def test_worker_menolak_start_bila_konfigurasi_tidak_cocok(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import yaml
+
+    from sinora_ai.worker import run as worker_run
+    from tests.conftest import make_settings
+
+    data = yaml.safe_load((DEFAULT_CONFIG_DIR / "default.yaml").read_text())
+    data["chunks"]["kunci_dari_versi_baru"] = 1
+    cfg_dir = tmp_path / "cfg"
+    cfg_dir.mkdir()
+    (cfg_dir / "default.yaml").write_text(yaml.safe_dump(data))
+    settings = make_settings(tmp_path, config_dir=cfg_dir, redis_url="redis://127.0.0.1:1/0")
+    monkeypatch.setattr(worker_run, "get_settings", lambda: settings)
+    assert worker_run.main([]) == 4  # gagal sebelum menyentuh Redis atau menerima job
+    err = capsys.readouterr().err
+    assert "kunci_dari_versi_baru" in err and "systemctl --user restart" in err

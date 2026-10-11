@@ -5,6 +5,7 @@ Lihat dulu log: `journalctl --user -u sinora-ai-worker -f` (juga `-u sinora-ai-a
 | Gejala | Penyebab umum | Langkah |
 |---|---|---|
 | `doctor` "Belum siap" dengan `model_asr` gagal | Model belum di cache, atau `SINORA_MODEL_DIR`/`HF_HOME` berbeda dari saat unduh | Ulangi unduhan ([setup](setup-wsl2-gpu.md#5-model)) dengan env yang sama |
+| Job gagal `INTERNAL` "Lingkungan worker tidak siap: Konfigurasi tidak cocok dengan kode (kunci tidak dikenal ...)" atau worker keluar dengan kode 4 | Konfigurasi di disk lebih baru atau lebih lama dari kode yang berjalan (`git pull` tanpa restart) | Saat tidak ada job aktif: `deploy/update.sh`, atau `sinora-ai doctor` lalu `systemctl --user restart sinora-ai-api sinora-ai-worker` ([deploy/README.md](../deploy/README.md#2b-memperbarui-layanan-dengan-aman)) |
 | `doctor` "paket_qwen_asr" | Kandidat Qwen dipilih tetapi `qwen-asr` belum terpasang | [model.md](model.md#penantang-qwen3-asr), atau kembali ke `faster_whisper` |
 | Job gagal `LLM_UNAVAILABLE` | Ollama mati atau URL salah (di container: `http://ollama:11434`) | `curl $SINORA_AI_OLLAMA_URL/api/tags`, nyalakan Ollama, lalu retry |
 | Job gagal `OUT_OF_MEMORY` | Proses lain memakai GPU atau model Ollama tertinggal | `nvidia-smi`; `curl localhost:11434/api/generate -d '{"model":"<tag>","keep_alive":0}'`; retry |
