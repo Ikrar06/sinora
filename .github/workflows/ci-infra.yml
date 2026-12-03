@@ -51,6 +51,9 @@ jobs:
           assert w["AI_PUBLIC_URL_BY_HOST"]=="localhost=http://localhost:8100"
           assert a["AI_CORS_ORIGINS"]=="http://localhost:8000"
           for k in ("SINORA_KOTA_TTD","SINORA_VERIFIKASI_QR"): assert k in w, k'
+          # Proksi tepercaya: bawaan gateway bridge Docker, tidak pernah "*" (IP bisa dipalsukan).
+          cek 'import sys,json; w=json.load(sys.stdin)["services"]["web"]["environment"]; assert w["TRUSTED_PROXIES"]=="172.16.0.0/12", w["TRUSTED_PROXIES"]'
+          TRUSTED_PROXIES=127.0.0.1 cek 'import sys,json; w=json.load(sys.stdin)["services"]["web"]["environment"]; assert w["TRUSTED_PROXIES"]=="127.0.0.1"'
           AI_CORS_ORIGINS=http://localhost:8000 docker compose -f infra/docker-compose.gpu.yml config --format json \
             | python3 -c 'import sys,json; assert json.load(sys.stdin)["services"]["ai-api"]["environment"]["AI_CORS_ORIGINS"]=="http://localhost:8000"'
       - name: Profil dev sehat dan mock AI menjawab

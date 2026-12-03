@@ -29,7 +29,8 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->trustProxies(at: '*');
+        // Proksi tepercaya dari config/trustedproxy.php (TRUSTED_PROXIES), bukan '*':
+        // tanpa proksi, X-Forwarded-For dari klien tidak boleh mengubah IP.
 
         $middleware->web(append: [
             EnsureUserIsActive::class,
