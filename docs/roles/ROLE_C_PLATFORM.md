@@ -270,9 +270,11 @@ Jebakan yang ditanam: usulan yang ditolak, obrolan keluar topik, suara tumpang t
 |---|---|---|
 | `manifest.yaml` (root `eval/`) | id, sumber, URL/izin, durasi, perangkat, split (dev/test), catatan | - |
 | `transcript_excerpt.json` | `{ "start_ms", "end_ms", "text" }` transkripsi manual 10 menit per rekaman | Audacity / editor teks |
-| `diarization.rttm` | acuan siapa bicara kapan | Label track Audacity → skrip konversi `eval/scripts/labels_to_rttm.py` |
+| `diarization.rttm` | acuan siapa bicara kapan (seluruh rekaman, karena DER dihitung tanpa UEM) | Label track Audacity → `eval/scripts/pra_anotasi.py selesai` |
 | `topics_ref.json` | batas topik acuan `[{ "start_ms", "end_ms", "title" }]` | Label track Audacity |
 | `reference_notula.json` | `{ "items": [{ "id", "section", "text" }], "narrative": ["..."] }` keputusan, tindak lanjut, usulan penting, dan narasi jalannya rapat acuan | Dari kerangka skenario atau laporan singkat DPR |
+
+Draf semua berkas di atas bisa dibuat dari keluaran AI dengan `eval/scripts/pra_anotasi.py buat` lalu dikoreksi di Audacity (lihat `eval/README.md`); acuan tetap harus didengar ulang seluruhnya.
 
 Pisahkan **dev** (untuk menyetel prompt) dan **test** (hanya untuk laporan akhir, tidak dipakai menyetel). Anotasi dari rekaman mitra atau rapat Brida asli **tidak di-commit** karena repo publik; simpan di drive tim. Yang di-commit hanya anotasi data publik dan simulasi tim yang pesertanya setuju.
 
