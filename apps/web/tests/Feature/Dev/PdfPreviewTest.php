@@ -2,25 +2,41 @@
 
 namespace Tests\Feature\Dev;
 
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
  * Rute pengembangan /dev/pdf-preview (ROLE_A_WEB.md A7 M0): merender templat
- * PDF milik C dari fixture kontrak, hanya saat APP_ENV=local.
+ * PDF milik C dari fixture kontrak, hanya saat APP_ENV=local dan hanya untuk pengguna
+ * yang login (demo lewat Funnel publik tidak boleh membuka render DomPDF tanpa batas).
  */
 class PdfPreviewTest extends TestCase
 {
+    use RefreshDatabase;
+
     /**
      * Memuat ulang routes/web.php seolah aplikasi berjalan di lingkungan local.
      */
-    private function asLocal(): void
+    private function asLocal(bool $login = true): void
     {
         $this->app['env'] = 'local';
 
         Route::middleware('web')->group(base_path('routes/web.php'));
         Route::getRoutes()->refreshNameLookups();
+
+        if ($login) {
+            $this->actingAs(User::factory()->create());
+        }
+    }
+
+    public function test_guest_is_redirected_to_login_even_in_local(): void
+    {
+        $this->asLocal(login: false);
+
+        $this->get('/dev/pdf-preview')->assertRedirect('/login');
     }
 
     public function test_route_is_not_registered_outside_local(): void

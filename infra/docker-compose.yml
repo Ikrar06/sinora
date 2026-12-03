@@ -44,6 +44,11 @@ x-web-env: &web-env
   # Proksi tepercaya: dari dalam container, semua permintaan (localhost, Funnel, tailnet)
   # datang dari gateway bridge Docker, jadi bawaan rentang bridge 172.16.0.0/12.
   TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.16.0.0/12}
+  # Host tambahan selain host APP_URL; berlaku bila APP_ENV bukan local (demo publik: production).
+  TRUSTED_HOSTS: ${TRUSTED_HOSTS:-localhost,127.0.0.1}
+  APP_DEBUG: ${APP_DEBUG:-false}
+  # true bila APP_URL https (Funnel); cookie sesi hanya lewat HTTPS (localhost tetap jalan di peramban modern).
+  SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-}
 
 services:
   mysql:
