@@ -391,7 +391,7 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 - [ ] Laporan evaluasi awal pada split dev untuk dibawa ke demo. *(Belum: `eval/results/` belum ada)*
 
 ### M4 · Pekan 9 s.d. 11 (13 Nov s.d. 3 Des)
-- [ ] Halaman verifikasi `/v/{code}` (KF-16, Sedang) setelah T5. *(Belum: kode verifikasi dan URL QR ada (#46, #79); `routes/verify.php`, `VerificationController`, dan view `verify` belum)*
+- [x] Halaman verifikasi `/v/{code}` (KF-16, Sedang) setelah T5. *(#91; QR dari #79 kini bawaan aktif)*
 - [ ] Evaluasi berkala setiap kali B merilis perubahan pipeline (hasil ke `eval/results/`). *(Belum: `eval/results/` belum ada)*
 - [ ] Evaluasi dengan vs tanpa agenda (KF-22), koreksi glosarium (KF-13), `hotwords`, dan `short_segments: merge`. *(Belum: kode B siap (#56, #58, #59); pengukuran belum)*
 - [ ] Uji kinerja (KNF-11, KNF-13, KNF-15). *(Belum: KNF-13 baru dari data job B (60 menit dalam 19,1 menit, #49))*
