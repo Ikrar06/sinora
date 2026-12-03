@@ -15,8 +15,8 @@ return [
 
     // Verifikasi QR (KF-16): kode verifikasi dan QR ke APP_URL/v/{kode} hanya
     // dibuat bila aktif (A4: verification_code null bila QR tidak aktif).
-    // Nyalakan setelah halaman verifikasi C (C8) siap.
-    'verifikasi_qr' => (bool) env('SINORA_VERIFIKASI_QR', false),
+    // Halaman verifikasi /v/{kode} (C8) tersedia; matikan bila APP_URL tidak publik.
+    'verifikasi_qr' => (bool) env('SINORA_VERIFIKASI_QR', true),
 
     // Dipanggil dari server (unggah, job status, hasil).
     'ai_service_url' => env('AI_SERVICE_URL'),
