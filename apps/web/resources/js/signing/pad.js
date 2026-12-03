@@ -1,6 +1,7 @@
 // Komponen Alpine kanvas tanda tangan (livewire/signing/sign-minute, UC-08).
-// PNG berlatar putih dikirim ke aksi Livewire SignMinute::sign sebagai data URI.
+// PNG berlatar putih, dipotong ke batas coretan, dikirim ke SignMinute::sign sebagai data URI.
 import SignaturePad from 'signature_pad';
+import { dataUriTerpotong } from './crop.js';
 
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('kanvasTandaTangan', () => ({
@@ -63,7 +64,7 @@ document.addEventListener('alpine:init', () => {
 
             this.sibuk = true;
             try {
-                await this.$wire.sign(this.pad.toDataURL('image/png'));
+                await this.$wire.sign(dataUriTerpotong(this.$refs.kanvas));
             } finally {
                 this.sibuk = false;
             }
