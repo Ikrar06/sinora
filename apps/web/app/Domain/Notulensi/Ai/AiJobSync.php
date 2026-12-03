@@ -68,7 +68,7 @@ final class AiJobSync
 
         $error = is_array($status['error'] ?? null) ? $status['error'] : null;
 
-        $job->update([
+        $values = [
             'status' => $new,
             'stage' => is_string($status['stage'] ?? null) ? $status['stage'] : null,
             'progress' => max(0.0, min(1.0, (float) ($status['progress'] ?? 0))),
@@ -77,7 +77,23 @@ final class AiJobSync
             'last_seq' => $seq,
             'error_code' => is_string($error['code'] ?? null) ? $error['code'] : null,
             'error_message' => is_string($error['message'] ?? null) ? $error['message'] : null,
-        ]);
+        ];
+
+        // Pembaruan bersyarat: callback dan polling yang datang bersamaan tidak saling
+        // menimpa; hanya `seq` yang lebih besar dari `last_seq` di basis data yang menang.
+        $job->fill($values);
+        $updated = AiJob::query()
+            ->whereKey($job->getKey())
+            ->where(fn ($query) => $query->whereNull('last_seq')->orWhere('last_seq', '<', $seq))
+            ->update([...$job->getDirty(), 'updated_at' => now()]);
+
+        if ($updated === 0) {
+            $job->refresh();
+
+            return false;
+        }
+
+        $job->syncOriginal();
 
         $meeting = $job->meeting;
         if ($new === AiJobStatus::Queued || $new === AiJobStatus::Running) {

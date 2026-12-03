@@ -35,6 +35,30 @@ class AiServiceClientTest extends TestCase
             && $r->hasHeader('Idempotency-Key', 'kunci-1'));
     }
 
+    public function test_delete_upload_sends_delete_with_the_api_key_and_accepts_204(): void
+    {
+        $this->fakeAi(['ai.test/v1/uploads/upl_1' => Http::response(null, 204)]);
+
+        AiServiceClient::fromConfig()->deleteUpload('upl_1');
+
+        Http::assertSent(fn (Request $r): bool => $r->method() === 'DELETE'
+            && $r->url() === 'http://ai.test/v1/uploads/upl_1'
+            && $r->hasHeader('Authorization', 'Bearer kunci-uji'));
+    }
+
+    public function test_delete_upload_in_use_is_a_409_error(): void
+    {
+        $this->fakeAi(['ai.test/v1/uploads/upl_1' => Http::response(['error' => ['code' => 'upload_in_use', 'message' => 'Masih dipakai']], 409)]);
+
+        try {
+            AiServiceClient::fromConfig()->deleteUpload('upl_1');
+            $this->fail('Seharusnya AiServiceError.');
+        } catch (AiServiceError $e) {
+            $this->assertSame(409, $e->httpStatus);
+            $this->assertSame('upload_in_use', $e->errorCode);
+        }
+    }
+
     public function test_retry_posts_to_the_same_job_with_the_api_key(): void
     {
         $this->fakeAi(['ai.test/v1/jobs/job_1/retry' => Http::response(['job_id' => 'job_1', 'status' => 'queued', 'seq' => 9], 202)]);

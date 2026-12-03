@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function (): void {
@@ -29,7 +30,8 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->trustProxies(at: '*');
+        // Proksi tepercaya dari config/trustedproxy.php (TRUSTED_PROXIES), bukan '*':
+        // tanpa proksi, X-Forwarded-For dari klien tidak boleh mengubah IP.
 
         $middleware->web(append: [
             EnsureUserIsActive::class,

@@ -269,65 +269,65 @@ Mitra ingin bisa mengintegrasikan sendiri ke SIGAP (Laravel). Susun kode supaya 
 ## A7. Rencana kerja per pekan
 
 ### M0 · Pekan 2 (25 Sep s.d. 1 Okt)
-- [ ] Scaffold Laravel di `apps/web` dengan starter kit Livewire, Tailwind, Pest; driver `database` untuk antrean, cache, dan sesi.
-- [ ] Review dan setujui kontrak 2.0 bersama B (T2).
-- [ ] Kerangka `app/Domain/Notulensi/` dan DTO `NotulaPdfData` 2.0 (B6.5).
-- [ ] Daftarkan `routes/admin.php` (middleware `auth` + gate `admin`) dan `routes/verify.php` (publik, throttle) milik C di `bootstrap/app.php`; buat file kosongnya agar C tinggal mengisi.
-- [ ] Rute dev `/dev/pdf-preview` (hanya `APP_ENV=local`) yang me-render view `sinora.pdf_view` dengan DomPDF memakai data dari `resources/views/pdf/_preview_data.php` (file milik C).
-- [ ] Gate `admin` dan middleware peran.
-- [ ] Pasang Pint, Larastan (level 6), Pest; pastikan `ci-web.yml` milik C hijau.
+- [x] Scaffold Laravel di `apps/web` dengan starter kit Livewire, Tailwind, Pest; driver `database` untuk antrean, cache, dan sesi. *(#11; driver `database` untuk antrean, cache, dan sesi)*
+- [x] Review dan setujui kontrak 2.0 bersama B (T2). *(2.0 di #3, 2.1 di #26; tercatat di ADR-001)*
+- [x] Kerangka `app/Domain/Notulensi/` dan DTO `NotulaPdfData` 2.0 (B6.5). *(#33; invarian skema di #47)*
+- [x] Daftarkan `routes/admin.php` (middleware `auth` + gate `admin`) dan `routes/verify.php` (publik, throttle) milik C di `bootstrap/app.php`; buat file kosongnya agar C tinggal mengisi. *(#39)*
+- [x] Rute dev `/dev/pdf-preview` (hanya `APP_ENV=local`) yang me-render view `sinora.pdf_view` dengan DomPDF memakai data dari `resources/views/pdf/_preview_data.php` (file milik C). *(#47)*
+- [x] Gate `admin` dan middleware peran. *(#39; `EnsureUserHasRole`, `EnsureUserIsActive`)*
+- [x] Pasang Pint, Larastan (level 6), Pest; pastikan `ci-web.yml` milik C hijau. *(#11; ci-web hijau)*
 - **Selesai jika:** halaman login jalan, CI hijau, DTO ada di `main`.
 
 ### M1 · Pekan 3 (2 s.d. 8 Okt)
-- [ ] **Hari 1 sampai 3 (prioritas untuk C, T4):** layout aplikasi, navigasi, komponen UI dasar (tombol, kartu, chip, modal, tabel), kolom peran di `users`, policy dasar.
-- [ ] Semua migrasi A4 + factory + seeder demo dari fixture 2.0 (T5 untuk C di akhir pekan).
-- [ ] UC-02 formulir rapat dengan field SIGAP termasuk keterangan ringkas peserta + dasbor daftar rapat (KF-03).
+- [x] **Hari 1 sampai 3 (prioritas untuk C, T4):** layout aplikasi, navigasi, komponen UI dasar (tombol, kartu, chip, modal, tabel), kolom peran di `users`, policy dasar. *(#11, #48, #53; komponen UI memakai Flux)*
+- [x] Semua migrasi A4 + factory + seeder demo dari fixture 2.0 (T5 untuk C di akhir pekan). *(migrasi dan factory #46, seeder demo #52)*
+- [x] UC-02 formulir rapat dengan field SIGAP termasuk keterangan ringkas peserta + dasbor daftar rapat (KF-03). *(#53)*
 - **Selesai jika:** C bisa membangun modul admin di atas layoutmu; data demo tampil di dasbor.
 
 ### M1 · Pekan 4 (9 s.d. 15 Okt)
-- [ ] Penerbit token AI (`POST /meetings/{id}/ai-token`) dengan tes scope, `sub`, dan masa berlaku.
-- [ ] Unggah langsung ke mock AI (KF-06): modul `ai-upload`, lanjut setelah `token_expired`, lapor complete.
-- [ ] `ProcessRecording`, callback HMAC, polling cadangan lewat scheduler, UI progres berdasarkan nilai `stage` (T3).
+- [x] Penerbit token AI (`POST /meetings/{id}/ai-token`) dengan tes scope, `sub`, dan masa berlaku. *(#64, #71; `AiTokenIssuer`, diterbitkan lewat aksi Livewire `RecordingPanel`, bukan rute `POST /meetings/{id}/ai-token`)*
+- [x] Unggah langsung ke mock AI (KF-06): modul `ai-upload`, lanjut setelah `token_expired`, lapor complete. *(#71, #76; `resources/js/ai-upload/uploader.js`)*
+- [ ] `ProcessRecording`, callback HMAC, polling cadangan lewat scheduler, UI progres berdasarkan nilai `stage` (T3). *(Sebagian: `ProcessRecording`, polling `sinora:ai-sinkron` (#63, #65), dan UI progres `StageLabel` (#71) ada; rute callback `/api/internal/ai/callback` dengan verifikasi HMAC belum ada (tanpa `routes/api.php`), issue #83)*
 - **Selesai jika:** berkas 100 MB terunggah ke mock AI, dapat dilanjutkan setelah token diperbarui, dan job berjalan.
 
 ### M1 · Pekan 5 (16 s.d. 22 Okt)
-- [ ] `ImportAiResult` 2.0 + validasi skema; narasi disimpan sebagai `jalannya_rapat`.
-- [ ] Editor Jalannya Rapat v0 dari hasil impor + tab Rincian; grounding klik → sorot segmen.
-- [ ] Salin Teks (KF-24) dengan `SigapTextFormatter`.
-- [ ] Templat placeholder PDF DomPDF.
+- [x] `ImportAiResult` 2.0 + validasi skema; narasi disimpan sebagai `jalannya_rapat`. *(#52; validasi skema runtime #62)*
+- [x] Editor Jalannya Rapat v0 dari hasil impor + tab Rincian; grounding klik → sorot segmen. *(#54; grounding klik → sorot segmen #74)*
+- [x] Salin Teks (KF-24) dengan `SigapTextFormatter`. *(#54)*
+- [x] Templat placeholder PDF DomPDF. *(templat C #44, render DomPDF #47)*
 - **Selesai jika:** alur unggah → mock → narasi tampil di editor → teks tersalin.
 
 ### M2 · Pekan 6 (23 s.d. 29 Okt)
-- [ ] Editor: sunting, tambah, hapus, urutkan, autosave, simpan versi (KF-12, KNF-17).
-- [ ] Paragraf/butir bertanda + kunci salin, tanda tangan, dan ekspor (KNF-21).
-- [ ] Integrasi dengan **AI asli** B (T7) di Hari Integrasi; pemutar audio dari playback AI.
-- [ ] Integrasi templat PDF v0 dari C (T6).
+- [x] Editor: sunting, tambah, hapus, urutkan, autosave, simpan versi (KF-12, KNF-17). *(#61, #66)*
+- [x] Paragraf/butir bertanda + kunci salin, tanda tangan, dan ekspor (KNF-21). *(#54, #73, #78)*
+- [x] Integrasi dengan **AI asli** B (T7) di Hari Integrasi; pemutar audio dari playback AI. *(#63, #64, #65, #71, #76; pemutar playback #74; Hari Integrasi lihat ROLE_B_AI.md R8)*
+- [x] Integrasi templat PDF v0 dari C (T6). *(#47, #79)*
 
 ### M2 · Pekan 7 (30 Okt s.d. 5 Nov)
-- [ ] Tanda tangan notulis (UC-08, KF-14); pimpinan opsional disiapkan tetapi boleh selesai di M4.
-- [ ] `PublishMinute` dengan DomPDF, SHA-256, `document_no` (KF-15). Unduh PDF (UC-09). Kunci notula final (KNF-06).
-- [ ] Klien `DELETE /v1/uploads/{id}` untuk perintah retensi C.
-- [ ] Uji semua alur Wajib di profil `shared-hosting-like` (T13).
+- [x] Tanda tangan notulis (UC-08, KF-14); pimpinan opsional disiapkan tetapi boleh selesai di M4. *(#78; pimpinan juga selesai)*
+- [x] `PublishMinute` dengan DomPDF, SHA-256, `document_no` (KF-15). Unduh PDF (UC-09). Kunci notula final (KNF-06). *(#79; versi revisi setelah final #85)*
+- [ ] Klien `DELETE /v1/uploads/{id}` untuk perintah retensi C. *(Belum: `AiServiceClient` tanpa `DELETE /v1/uploads/{id}`, issue #83)*
+- [ ] Uji semua alur Wajib di profil `shared-hosting-like` (T13). *(Sebagian: ci-web memakai ekstensi setara shared hosting, `ShellCompatibilityTest`, demo gabungan #68; uji manual semua alur Wajib belum tercatat)*
 - **Selesai jika:** rekaman nyata → narasi → salin → PDF bertanda tangan notulis end-to-end, termasuk di profil mirip shared hosting.
 
 ### M3 · Pekan 8 (6 s.d. 12 Nov): MVP + gladi uji mitra
-- [ ] Perbaiki bug dari Hari Integrasi. Uji skenario MVP: KF-01, 02, 03, 06, 07, 10, 12, 14, 15, 19, 24.
-- [ ] Gladi uji mitra bersama B dan C: unggah rekaman 60 menit lewat jaringan setara kantor, selesai ≤ 20 menit, sunting, salin, PDF.
-- [ ] Siapkan contoh teks hasil salin untuk uji tempel mitra ke SIGAP (IS-14); sesuaikan formatter dari hasilnya.
+- [ ] Perbaiki bug dari Hari Integrasi. Uji skenario MVP: KF-01, 02, 03, 06, 07, 10, 12, 14, 15, 19, 24. *(Sebagian: perbaikan pascaintegrasi #65, #75, #76; uji skenario MVP belum tercatat)*
+- [ ] Gladi uji mitra bersama B dan C: unggah rekaman 60 menit lewat jaringan setara kantor, selesai ≤ 20 menit, sunting, salin, PDF. *(Belum: gladi dengan mitra belum dilakukan)*
+- [ ] Siapkan contoh teks hasil salin untuk uji tempel mitra ke SIGAP (IS-14); sesuaikan formatter dari hasilnya. *(Sebagian: formatter bernomor/tanpa nomor #54; contoh teks uji tempel IS-14 belum)*
 
 ### M4 · Pekan 9 s.d. 11 (13 Nov s.d. 3 Des)
-- [ ] Perekaman browser ke AI (KF-04, KNF-16): MediaRecorder, IndexedDB, uji putus koneksi 10 menit tanpa audio hilang.
-- [ ] Grounding lengkap dengan audio, pemetaan pembicara (KF-09), penyuntingan topik (KF-23), perbandingan versi dan pemulihan.
-- [ ] Proses ulang (KF-21), notifikasi, pesan galat ramah.
-- [ ] Tanda tangan pimpinan opsional + minta revisi.
-- [ ] Transkrip live di halaman rekam (KF-05) terhadap WebSocket B.
-- [ ] QR verifikasi (KF-16) bila halaman verifikasi C siap.
-- [ ] Pakai `Settings` milik C untuk kop, logo, dan penanda tangan (KF-20).
-- [ ] Kinerja: pastikan 95% halaman ≤ 2 detik (KNF-11), indeks DB, eager loading.
+- [ ] Perekaman browser ke AI (KF-04, KNF-16): MediaRecorder, IndexedDB, uji putus koneksi 10 menit tanpa audio hilang. *(Belum: tidak ada MediaRecorder/IndexedDB di `resources/js`)*
+- [ ] Grounding lengkap dengan audio, pemetaan pembicara (KF-09), penyuntingan topik (KF-23), perbandingan versi dan pemulihan. *(Sebagian: grounding dengan audio #74, pemetaan pembicara #77; penyuntingan topik (KF-23) serta perbandingan dan pemulihan versi belum)*
+- [ ] Proses ulang (KF-21), notifikasi, pesan galat ramah. *(Sebagian: proses ulang dan pesan galat ramah #84; notifikasi belum)*
+- [x] Tanda tangan pimpinan opsional + minta revisi. *(#78; `requestRevision` di `SignMinute`)*
+- [ ] Transkrip live di halaman rekam (KF-05) terhadap WebSocket B. *(Belum: tidak ada klien WebSocket live di web; server live B siap (#32))*
+- [ ] QR verifikasi (KF-16) bila halaman verifikasi C siap. *(Sebagian: QR di PDF #79 di balik `SINORA_VERIFIKASI_QR`; halaman `/v/{code}` C belum)*
+- [x] Pakai `Settings` milik C untuk kop, logo, dan penanda tangan (KF-20). *(#78, #79)*
+- [ ] Kinerja: pastikan 95% halaman ≤ 2 detik (KNF-11), indeks DB, eager loading. *(Sebagian: indeks #46 dan eager loading; pengukuran KNF-11 dan `preventLazyLoading` belum)*
 
 ### M5 · Pekan 12 s.d. 13 (4 s.d. 17 Des)
-- [ ] API baca-saja `/api/v1/meetings/{id}/minutes` + Sanctum + throttle (KF-17, KNF-09).
-- [ ] Dokumentasi API dengan Scribe → keluaran ke `docs/api/` lewat PR ke C (T11).
+- [ ] API baca-saja `/api/v1/meetings/{id}/minutes` + Sanctum + throttle (KF-17, KNF-09). *(Belum: tanpa `routes/api.php`; prasyarat Sanctum #46 dan halaman token #69 ada)*
+- [ ] Dokumentasi API dengan Scribe → keluaran ke `docs/api/` lewat PR ke C (T11). *(Belum: Scribe belum dipasang, `docs/api/` kosong)*
 - [ ] Perbaiki temuan UAT, uji kegunaan, dan uji mitra dengan rekaman contoh.
 
 ### M6 · Pekan 14 (18 s.d. 24 Des)

@@ -41,6 +41,9 @@ x-web-env: &web-env
   # Penerbitan PDF (KF-15, KF-16): kota di atas tanda tangan dan QR ke halaman /v/{code}.
   SINORA_KOTA_TTD: ${SINORA_KOTA_TTD:-Makassar}
   SINORA_VERIFIKASI_QR: ${SINORA_VERIFIKASI_QR:-true}
+  # Proksi tepercaya: dari dalam container, semua permintaan (localhost, Funnel, tailnet)
+  # datang dari gateway bridge Docker, jadi bawaan rentang bridge 172.16.0.0/12.
+  TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.16.0.0/12}
 
 services:
   mysql:
