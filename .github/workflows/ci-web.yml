@@ -49,6 +49,8 @@ jobs:
         if: steps.check.outputs.ada == 'true'
       - run: npm ci && npm run build
         if: steps.check.outputs.ada == 'true'
+      - run: npm run test:js
+        if: steps.check.outputs.ada == 'true'
       - run: cp .env.example .env && php artisan key:generate
         if: steps.check.outputs.ada == 'true'
       - run: ./vendor/bin/pint --test
