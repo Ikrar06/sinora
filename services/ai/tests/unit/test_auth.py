@@ -1,4 +1,5 @@
 import time
+from collections.abc import Callable
 
 import pytest
 from fastapi.testclient import TestClient
@@ -22,21 +23,23 @@ def test_token_valid() -> None:
     assert claims.scope == "live"
 
 
+# Token dibuat saat tes berjalan, bukan saat koleksi: pada suite panjang, token `ttl-tanpa-iat`
+# (exp 1200 detik) yang dibuat saat koleksi bisa tinggal < 900 detik dan lolos.
 @pytest.mark.parametrize(
-    ("token", "code"),
+    ("make", "code"),
     [
-        (make_token(ttl=-5), "token_expired"),
-        (make_token(secret="kunci-lain"), "token_invalid"),
-        (make_token(ttl=901), "token_invalid"),
-        (make_token(ttl=1200, include_iat=False), "token_invalid"),
-        (make_token(scope="admin"), "token_invalid"),
-        ("bukan.jwt", "token_invalid"),
+        (lambda: make_token(ttl=-5), "token_expired"),
+        (lambda: make_token(secret="kunci-lain"), "token_invalid"),
+        (lambda: make_token(ttl=901), "token_invalid"),
+        (lambda: make_token(ttl=1200, include_iat=False), "token_invalid"),
+        (lambda: make_token(scope="admin"), "token_invalid"),
+        (lambda: "bukan.jwt", "token_invalid"),
     ],
     ids=["kedaluwarsa", "tanda-tangan", "ttl-iat", "ttl-tanpa-iat", "scope-asing", "rusak"],
 )
-def test_token_ditolak(token: str, code: str) -> None:
+def test_token_ditolak(make: Callable[[], str], code: str) -> None:
     with pytest.raises(ApiError) as exc:
-        decode_token(token, JWT_SECRET)
+        decode_token(make(), JWT_SECRET)
     assert exc.value.status == 401
     assert exc.value.code == code
 

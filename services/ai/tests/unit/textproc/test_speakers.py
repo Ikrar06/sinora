@@ -5,6 +5,7 @@ import pytest
 from sinora_ai.textproc.speakers import (
     SampleConfig,
     TranscriptSegment,
+    check_speaker_labels,
     relabel_turns,
     renumber_segments,
     speaker_labels,
@@ -125,3 +126,43 @@ def test_renumber_setelah_pemecahan_id_ganda() -> None:
 
 def test_renumber_kosong() -> None:
     assert renumber_segments([]) == ([], {})
+
+
+KNOWN = {"SPK_1", "SPK_2"}
+
+
+@pytest.mark.parametrize(
+    ("teks", "hasil"),
+    [
+        (
+            "SPK_n: Pemerintah mengusulkan penghapusan DIM 437.",
+            "Pemerintah mengusulkan penghapusan DIM 437.",
+        ),
+        ("SPK_?: pemerintah setuju.", "Pemerintah setuju."),
+        ("  SPK_9 : Rapat ditutup.", "Rapat ditutup."),
+    ],
+)
+def test_awalan_label_asing_dibuang(teks: str, hasil: str) -> None:
+    check = check_speaker_labels(teks, KNOWN)
+    assert check.text == hasil
+    assert check.unknown == ()
+
+
+def test_label_sah_dibiarkan() -> None:
+    teks = "SPK_1: Pimpinan membuka rapat, lalu SPK_2 menanggapi."
+    assert check_speaker_labels(teks, KNOWN) == check_speaker_labels(teks, KNOWN)
+    assert check_speaker_labels(teks, KNOWN).text == teks
+    assert check_speaker_labels(teks, KNOWN).unknown == ()
+
+
+def test_label_asing_di_tengah_dilaporkan_tanpa_mengubah_teks() -> None:
+    teks = "Menanggapi hal itu, SPK_n dan SPK_7 menyampaikan keberatan, SPK_n menambahkan."
+    check = check_speaker_labels(teks, KNOWN)
+    assert check.text == teks
+    assert check.unknown == ("SPK_n", "SPK_7")
+
+
+def test_teks_tanpa_label_tidak_berubah() -> None:
+    check = check_speaker_labels("Forum sepakat dengan reposisi.", KNOWN)
+    assert check.text == "Forum sepakat dengan reposisi."
+    assert check.unknown == ()
