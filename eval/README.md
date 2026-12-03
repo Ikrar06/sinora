@@ -30,9 +30,14 @@ python eval/scripts/manifest.py                       # validasi manifest
 python eval/scripts/download_public.py --dry-run      # rencana unduh data publik
 python eval/scripts/download_public.py                # unduh (butuh yt-dlp dan ffmpeg)
 python -m pytest eval/tests                           # tes skrip
+# pra-anotasi: draf dari keluaran AI -> koreksi di Audacity -> berkas final C9.3
+python eval/scripts/pra_anotasi.py buat --result hasil.json --out eval/annotations/<id> --mulai 05:00 --menit 10
+python eval/scripts/pra_anotasi.py selesai --anotasi eval/annotations/<id> --id <id>
 python eval/scripts/report.py --result hasil.json --annotations eval/annotations/<id> --config default
 # isi kolom "konfirmasi" (ya/tidak) di eval/results/<id>_items.csv, lalu:
 python eval/scripts/report.py ... --confirmed eval/results/<id>_items.csv   # recall final KNF-20
 ```
+
+**Pra-anotasi** (`scripts/pra_anotasi.py`): `buat` mengubah AiResult (atau checkpoint `stage_validate.json` di PC GPU) menjadi label Audacity di `annotations/<id>/draf/` (transkrip jendela 10 menit, pembicara dan topik seluruh rekaman, draf notula). Setelah dikoreksi sambil didengar, `selesai` menulis `transcript_excerpt.json`, `diarization.rttm`, `topics_ref.json`, dan `reference_notula.json`. Draf tidak pernah dibaca `report.py`. Setiap label wajib didengar ulang (bias jangkar), dan laporan mencatat bahwa acuan dibuat dari pra-anotasi. Folder `draf/` rekaman mitra atau Brida ikut aturan tidak di-commit.
 
 Pencocokan butir keputusan sementara memakai kemiripan leksikal; `sentence-transformers` (kemiripan makna, ambang 0,75 di C9.4) ditambahkan saat benchmark dimulai.
