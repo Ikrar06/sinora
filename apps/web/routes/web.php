@@ -52,7 +52,7 @@ Route::middleware(['auth'])->group(function () {
 
 // Pratinjau templat PDF dari fixture kontrak, hanya untuk pengembangan lokal (A7 M0).
 if (app()->environment('local')) {
-    Route::get('dev/pdf-preview', PdfPreviewController::class)->name('dev.pdf-preview');
+    Route::get('dev/pdf-preview', PdfPreviewController::class)->middleware('auth')->name('dev.pdf-preview');
 }
 
 require __DIR__.'/settings.php';

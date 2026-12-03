@@ -16,6 +16,9 @@ return [
     // Verifikasi QR (KF-16): kode verifikasi dan QR ke APP_URL/v/{kode} hanya
     // dibuat bila aktif (A4: verification_code null bila QR tidak aktif).
     // Halaman verifikasi /v/{kode} (C8) tersedia; matikan bila APP_URL tidak publik.
+    // Host tambahan selain host APP_URL (dipisah koma), mis. akses lokal di PC demo.
+    'trusted_hosts' => env('TRUSTED_HOSTS', 'localhost,127.0.0.1'),
+
     'verifikasi_qr' => (bool) env('SINORA_VERIFIKASI_QR', true),
 
     // Dipanggil dari server (unggah, job status, hasil).

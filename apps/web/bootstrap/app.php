@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\EnsureUserIsActive;
+use App\Support\TrustedHosts;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -32,6 +33,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Proksi tepercaya dari config/trustedproxy.php (TRUSTED_PROXIES), bukan '*':
         // tanpa proksi, X-Forwarded-For dari klien tidak boleh mengubah IP.
+
+        // Host tepercaya: host APP_URL beserta subdomainnya + TRUSTED_HOSTS (cegah peracunan Host).
+        $middleware->trustHosts(at: fn (): array => TrustedHosts::patterns(config('sinora.trusted_hosts')));
 
         $middleware->web(append: [
             EnsureUserIsActive::class,
