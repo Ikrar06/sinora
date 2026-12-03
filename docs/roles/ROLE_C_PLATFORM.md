@@ -345,7 +345,7 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 ### M0 · Pekan 2 (25 Sep s.d. 1 Okt)
 > Repo, CODEOWNERS, template, label, dan milestone sudah dibuat oleh @Ikrar06, begitu juga `CLAUDE.md`, `README.md`, `.gitignore`, dan `.editorconfig` dari starter kit. Compose profil `dev` awal (mysql, redis, ai-mock) sudah digabung (PR #2); tugas di bawah menyesuaikannya dengan kontrak 2.0.
 - [x] **Hari 1 pagi:** repo, CODEOWNERS, template, label, milestone (C3), oleh @Ikrar06.
-- [ ] Proteksi `main` dan board GitHub Projects (C3), diatur manual oleh pemilik repo.
+- [ ] Proteksi `main` dan board GitHub Projects (C3), diatur manual oleh pemilik repo. *(repo privat paket Free: API proteksi cabang mengembalikan 403; perlu repo publik atau GitHub Pro)*
 - [x] `CLAUDE.md`, `README.md`, `.gitignore`, `.editorconfig` (C4), dari starter kit.
 - [x] Review kontrak 2.0 (PR `contract-change`) dan catat pengesahannya. *(2.0 di PR #3, 2.1 di PR #26; dicatat di ADR-001 bagian Pengesahan kontrak)*
 - [x] **Perbarui `infra/env/.env.example` (C5.3):** *(PR #13; rahasia 2.1 di PR #26)* hapus `SINORA_DATA_DIR` bersama; ganti `AI_PUBLIC_WS_URL` dengan `AI_PUBLIC_URL`; pastikan `APP_URL` ada dan dipakai sebagai origin CORS AI; set `QUEUE_CONNECTION=database`, `CACHE_STORE=database`, `SESSION_DRIVER=database`; hapus `REDIS_*` dari bagian web; tambah `SINORA_AI_DATA_DIR` untuk AI; perbarui `gen-secrets.sh` bila perlu.
@@ -360,48 +360,48 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 - [x] `web.Dockerfile` tanpa Chromium, Node runtime, dan ffmpeg + compose GPU untuk AI (pakai Dockerfile AI dari B). *(compose GPU PR #13, #38; `web.Dockerfile` PR #44)*
 - [x] Buat ulang SRS `.docx` versi 0.4 (C11). *(PR #37)*
 - [x] Manifest data, skrip unduh data publik, formulir persetujuan, kerangka 5 skenario. *(PR #14)*
-- [ ] Mockup templat PDF DomPDF meniru halaman notula SIGAP (C7) → validasi mitra (IS-02, IS-11). *(templat selesai di PR #44, pratinjau `/dev/pdf-preview` dari A; tinggal validasi mitra)*
-- [x] Setelah T4 (Hari 3): mulai modul admin (pengguna). *(PR #44; log audit aksi admin menyusul setelah activitylog terpasang)*
+- [ ] Mockup templat PDF DomPDF meniru halaman notula SIGAP (C7) → validasi mitra (IS-02, IS-11). *(Sebagian: templat #44, pratinjau #47, penerbitan #79; validasi mitra IS-02/IS-11 belum tercatat)*
+- [x] Setelah T4 (Hari 3): mulai modul admin (pengguna). *(PR #44; log audit aksi admin di PR #67)*
 - [x] Mulai SDD. *(kerangka dan bagian infrastruktur di PR #16)*
 
 ### M1 · Pekan 4 (9 s.d. 15 Okt)
-- [ ] Rekam simulasi skenario 1 sampai 3; anotasi transkrip 10 menit, RTTM, topik, notula dan narasi acuan.
+- [ ] Rekam simulasi skenario 1 sampai 3; anotasi transkrip 10 menit, RTTM, topik, notula dan narasi acuan. *(Belum: kerangka skenario dan formulir persetujuan #14; rekaman dan anotasi belum, `eval/manifest.yaml` sim01 belum direkam)*
 - [ ] Benchmark ASR (whisper turbo vs Qwen3-ASR-1.7B: WER, CER, RTF, VRAM) dan diarisasi community-1. *(skrip `services/ai/scripts/bench/asr_bench.py` dari B tersedia; menunggu rekaman dan anotasi)*
 - [x] `Settings` + `GlossaryTerm` + halaman pengaturan dan glosarium. *(PR #44)*
-- [ ] SDD selesai (target jadwal SRS pekan 3 s.d. 4). *(bagian infrastruktur dan risiko selesai; menunggu bagian data/web dari A dan layanan AI dari B)*
+- [ ] SDD selesai (target jadwal SRS pekan 3 s.d. 4). *(Sebagian: bagian infrastruktur dan risiko selesai (#16, #26, #35); bagian 3 s.d. 6 (A/B) masih kerangka, 8.6 cadangan belum diisi padahal skrip ada di #72, bagian 11 keterlacakan kosong)*
 
 ### M1 · Pekan 5 (16 s.d. 22 Okt)
-- [ ] Rekam skenario 4 dan 5 (termasuk satu rekaman 60 menit untuk gladi); lengkapi anotasi.
+- [ ] Rekam skenario 4 dan 5 (termasuk satu rekaman 60 menit untuk gladi); lengkapi anotasi. *(Belum: skenario 4 (60 menit) dirancang di `eval/scenarios/04_kajian_akademisi.md`, belum direkam)*
 - [x] Templat PDF DomPDF v0 lengkap dengan data pratinjau; serahkan ke A (T6). *(PR #44; dipakai `/dev/pdf-preview` A di PR #47)*
 - [x] Skrip metrik WER/CER, DER, Pk/WindowDiff, recall, kualitas narasi + `report.py`. *(PR #44; pencocokan butir leksikal sementara, sentence-transformers saat benchmark)*
 
 ### M2 · Pekan 6 (23 s.d. 29 Okt)
-- [ ] Benchmark LLM dengan `sinora-ai stage extract` dan `stage compose` (T8) → finalisasi **ADR-002** bersama B (T9).
-- [ ] Halaman token API (ability `minutes:read`).
-- [ ] Hari Integrasi: jalankan web di profil `shared-hosting-like` terhadap AI di PC GPU lewat tunnel.
+- [ ] Benchmark LLM dengan `sinora-ai stage extract` dan `stage compose` (T8) → finalisasi **ADR-002** bersama B (T9). *(Belum: ADR-002 masih berstatus diusulkan)*
+- [x] Halaman token API (ability `minutes:read`). *(#69; menu sidebar Token API dan endpoint KF-17 belum)*
+- [x] Hari Integrasi: jalankan web di profil `shared-hosting-like` terhadap AI di PC GPU lewat tunnel. *(#68, #76, #86; data job lihat ROLE_B_AI.md R8)*
 
 ### M2 · Pekan 7 (30 Okt s.d. 5 Nov)
-- [ ] E2E Playwright skenario utama; `ci-e2e.yml`.
-- [ ] Perintah retensi audio lewat `DELETE /v1/uploads/{id}` (C5.6) + cadangan.
-- [ ] Skenario dan daftar cek gladi uji mitra; contoh teks untuk uji tempel.
+- [ ] E2E Playwright skenario utama; `ci-e2e.yml`. *(Belum: `e2e/` hanya `.gitkeep`, `ci-e2e.yml` belum ada)*
+- [ ] Perintah retensi audio lewat `DELETE /v1/uploads/{id}` (C5.6) + cadangan. *(Sebagian: cadangan dan pemulihan #72 (`backup.sh`, `restore.sh`, uji di ci-infra); `PurgeRecordings` dan klien `DELETE /v1/uploads` belum, issue #83)*
+- [ ] Skenario dan daftar cek gladi uji mitra; contoh teks untuk uji tempel. *(Belum)*
 
 ### M3 · Pekan 8 (6 s.d. 12 Nov): MVP + gladi uji mitra
-- [ ] Pimpin gladi uji mitra (C10): rekaman 60 menit, ≤ 20 menit, sunting, salin, PDF, dan **uji tempel** ke SIGAP oleh mitra (IS-14).
-- [ ] Skenario demo MVP, data demo, rekaman cadangan, daftar cek demo.
-- [ ] Laporan evaluasi awal pada split dev untuk dibawa ke demo.
+- [ ] Pimpin gladi uji mitra (C10): rekaman 60 menit, ≤ 20 menit, sunting, salin, PDF, dan **uji tempel** ke SIGAP oleh mitra (IS-14). *(Belum)*
+- [ ] Skenario demo MVP, data demo, rekaman cadangan, daftar cek demo. *(Sebagian: seeder rapat demo #52 dan `infra/scripts/start.sh`; skenario demo dan daftar cek belum)*
+- [ ] Laporan evaluasi awal pada split dev untuk dibawa ke demo. *(Belum: `eval/results/` belum ada)*
 
 ### M4 · Pekan 9 s.d. 11 (13 Nov s.d. 3 Des)
-- [ ] Halaman verifikasi `/v/{code}` (KF-16, Sedang) setelah T5.
-- [ ] Evaluasi berkala setiap kali B merilis perubahan pipeline (hasil ke `eval/results/`).
-- [ ] Evaluasi dengan vs tanpa agenda (KF-22), koreksi glosarium (KF-13), `hotwords`, dan `short_segments: merge`.
-- [ ] Uji kinerja (KNF-11, KNF-13, KNF-15).
-- [ ] Panduan instalasi (shared hosting + mesin GPU); siapkan protokol uji kegunaan, skenario UAT, dan skenario uji mitra.
+- [ ] Halaman verifikasi `/v/{code}` (KF-16, Sedang) setelah T5. *(Belum: kode verifikasi dan URL QR ada (#46, #79); `routes/verify.php`, `VerificationController`, dan view `verify` belum)*
+- [ ] Evaluasi berkala setiap kali B merilis perubahan pipeline (hasil ke `eval/results/`). *(Belum: `eval/results/` belum ada)*
+- [ ] Evaluasi dengan vs tanpa agenda (KF-22), koreksi glosarium (KF-13), `hotwords`, dan `short_segments: merge`. *(Belum: kode B siap (#56, #58, #59); pengukuran belum)*
+- [ ] Uji kinerja (KNF-11, KNF-13, KNF-15). *(Belum: KNF-13 baru dari data job B (60 menit dalam 19,1 menit, #49))*
+- [ ] Panduan instalasi (shared hosting + mesin GPU); siapkan protokol uji kegunaan, skenario UAT, dan skenario uji mitra. *(Sebagian: bahan instalasi di `infra/README.md` (#68, #86), runbook AI (#49, #51, #60), `docs/manual/pemulihan.md` (#72); `docs/manual/instalasi.md`, protokol uji kegunaan, UAT, dan uji mitra belum)*
 
 ### M5 · Pekan 12 s.d. 13 (4 s.d. 17 Des)
 - [ ] Uji mitra dengan rekaman contoh; demo berakhir dengan mitra menempelkan hasil ke SIGAP di perangkatnya sendiri.
-- [ ] Uji kegunaan, UAT mitra, uji pemulihan cadangan, uji offline.
+- [ ] Uji kegunaan, UAT mitra, uji pemulihan cadangan, uji offline. *(Sebagian: uji pulang-pergi cadangan otomatis di ci-infra (#72); uji kegunaan, UAT, dan uji offline belum)*
 - [ ] Evaluasi akhir pada split test + laporan evaluasi.
-- [ ] Integrasikan dokumentasi API dari A (T11).
+- [ ] Integrasikan dokumentasi API dari A (T11). *(Belum: `docs/api/` kosong)*
 
 ### M6 · Pekan 14 (18 s.d. 24 Des)
 - [ ] Panduan pengguna, video tutorial, paket serah terima (repo, dokumen, kredensial awal, cara instal).

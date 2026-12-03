@@ -330,7 +330,7 @@ sinora-ai stage compose --input stage_merge.json --out stage_compose.json --conf
 - **Selesai jika:** rekaman simulasi 30 menit menghasilkan `AiResult` 2.0 valid dengan narasi berbukti.
 
 ### M2 · Pekan 6 (23 s.d. 29 Okt)
-- [x] REST asli (non-mock) di balik antrean; Hari Integrasi bersama A (T7); tunnel HTTPS dari PC GPU ke web uji. *(REST asli di balik antrean #27; tunnel HTTPS (Tailscale Funnel) teruji dari luar #49 dan #51. Hari Integrasi terbukti dari data job di PC GPU per 6 Okt 2026: 11 dari 13 job masuk lewat callback web, 10 sukses (4 sampel pendek, 1 rapat 12 menit, 2 rapat 15 menit, 3 rapat 106 menit yang selesai dalam 30 sampai 36 menit), 1 gagal pada 30 Sep karena konfigurasi di disk tidak cocok dengan kode worker saat deploy #58.)*
+- [x] REST asli (non-mock) di balik antrean; Hari Integrasi bersama A (T7); tunnel HTTPS dari PC GPU ke web uji. *(REST asli di balik antrean #27; tunnel HTTPS (Tailscale Funnel) teruji dari luar #49 dan #51. Hari Integrasi terbukti dari data job di PC GPU per 6 Okt 2026: 11 dari 13 job dikirim dari web (status masuk lewat polling; rute callback web belum ada, issue #83), 10 sukses (4 sampel pendek, 1 rapat 12 menit, 2 rapat 15 menit, 3 rapat 106 menit yang selesai dalam 30 sampai 36 menit), 1 gagal pada 30 Sep karena konfigurasi di disk tidak cocok dengan kode worker saat deploy #58.)*
 - [x] Retry dari tahap terakhir (KF-21); kode galat B6.2. *(#27; diuji dengan mesin mati mendadak, Ollama tak terjangkau, dan API restart, #49)*
 - [ ] Terima laporan benchmark C (T9) dan finalkan ADR-002 bersama C. *(Menunggu dataset evaluasi C; angka awal ada di #40, #42, #49. Skrip benchmark ASR lokal dengan aturan ganti siap di #59.)*
 
