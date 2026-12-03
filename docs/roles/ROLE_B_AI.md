@@ -336,8 +336,8 @@ sinora-ai stage compose --input stage_merge.json --out stage_compose.json --conf
 
 ### M2 · Pekan 7 (30 Okt s.d. 5 Nov)
 - [x] `compose` bertahap per topik untuk rapat panjang + cek fakta baru; pembukaan dan penutupan hanya bila terekam. *(#31, #40; cek konsistensi dan pemetaan istilah #42)*
-- [ ] `qwen3_asr_engine` sebagai penantang; ganti default hanya jika memenuhi aturan ADR-002. *(Kode siap, verifikasi GPU menunggu: mesin #57, benchmark #59; pemasangan `qwen-asr` dan pengukuran di PC GPU.)*
-- [ ] Perbaikan kualitas dari umpan balik integrasi pertama. *(Sebagian: perbaikan dari uji rapat mitra di #40 dan #42; umpan balik integrasi web belum ada.)*
+- [x] `qwen3_asr_engine` sebagai penantang; ganti default hanya jika memenuhi aturan ADR-002. *(Diverifikasi di PC GPU 4 Des (#57, #59): WER setara, waktu 4,8 kali, VRAM 3,4 GB → TETAP default sesuai aturan ADR-002; angka di ADR-002 bagian Benchmark lanjutan B. Konfirmasi WER pada split dev C masih menunggu (T9))*
+- [x] Perbaikan kualitas dari umpan balik integrasi pertama. *(#40, #42; dari integrasi web: callback HMAC terbukti dengan AI asli (#90) dan label pembicara asing `SPK_n` (#94))*
 
 ### M3 · Pekan 8 (6 s.d. 12 Nov): MVP + gladi uji mitra
 - [x] Stabilitas: 5 rekaman berturut-turut tanpa OOM; waktu proses dicatat. *(#49: 5/5 sukses, puncak VRAM 10,2 GB)*
@@ -346,8 +346,8 @@ sinora-ai stage compose --input stage_merge.json --out stage_compose.json --conf
 
 ### M4 · Pekan 9 s.d. 11 (13 Nov s.d. 3 Des)
 - [x] Segmentasi tanpa agenda (KF-22) lengkap: pseudo-agenda dari pembukaan, TextTiling, judul topik. *(#22, #30; celah topik terpecah dan judul kembar diperbaiki di #56)*
-- [ ] Server live WebSocket asli (KF-05, KNF-12): faster-whisper small + Silero VAD; uji penantang Qwen3-ASR-0.6B. *(Sebagian: server live asli #32, teruji nyata dengan jeda final ≤ 1,2 detik juga lewat tunnel #49; penantang Qwen3-ASR-0.6B: kode siap, verifikasi GPU menunggu (#57).)*
-- [ ] Uji `hotwords` faster-whisper dan filter halusinasi untuk `short_segments: merge` bersama C. *(Kode siap, verifikasi GPU menunggu: filter halusinasi #23, opsi `hotwords_from_glossary` dan `short_standalone` #58, benchmark #59; pengukuran dan kalibrasi bersama C belum.)*
+- [x] Server live WebSocket asli (KF-05, KNF-12): faster-whisper small + Silero VAD; uji penantang Qwen3-ASR-0.6B. *(server live asli #32, jeda final ≤ 1,2 detik lewat tunnel #49; penantang Qwen3-ASR-0.6B diuji 4 Des: jeda p95 1,9 s, mutu tampak lebih baik, tetapi butuh transformers 4.57, jadi default tetap faster-whisper small (ADR-002))*
+- [ ] Uji `hotwords` faster-whisper dan filter halusinasi untuk `short_segments: merge` bersama C. *(Sebagian: diukur B 4 Des, `fw_hot` WER setara dan istilah tepat 34 → 43/55; `fw_merge` WER naik 0,329 → 0,352 sehingga tidak dipakai (ADR-002). Kalibrasi pada split dev C belum)*
 - [x] Saran nama pembicara (R5.11). *(#32)*
 - [x] Optimasi menuju KNF-13 (≤ 20 menit untuk 60 menit rekaman). *(19,1 menit untuk 59,7 menit, #40, #49)*
 

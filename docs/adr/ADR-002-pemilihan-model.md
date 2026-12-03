@@ -60,3 +60,29 @@ Isi `~/sinora-lab/out/ringkasan_adr002.md` (uji asap B, di luar repo), dimuat ap
 - Rekomendasi sementara: Whisper turbo sebagai default (4x lebih cepat, mutu setara), Qwen3-ASR sebagai kandidat banding di benchmark C; tanpa konteks antar-potongan; qwen3.5:9b layak jadi kandidat LLM.
 - Lingkungan: ctranslate2 4.8 butuh nvidia-cublas-cu12 di samping torch cu130; torch 2.14 butuh header Python (pakai Python kelolaan uv atau python3.12-dev).
 - Berikutnya: >= 3 rekaman dengan transkrip manual (anotasi C), verifikasi diarisasi, uji narasi 60 mnt sekali jalan vs bertahap.
+
+# Benchmark lanjutan B (2026-12-04, PC GPU, di luar repo)
+
+Hasil `services/ai/scripts/bench/asr_bench.py` (keluaran `~/sinora-lab/out/bench_20261006/`, dilanjutkan 4 Des). Data: sampel kontrak 33 detik, rapat mitra #2 (12,6 menit; pembanding transkrip mesin, jadi WER hanya relatif), dan rapat terbuka DPR 59,7 menit (tanpa pembanding, hanya waktu). Status ADR tetap **Diusulkan** sampai benchmark C pada split dev.
+
+| Varian | WER | CER | Sub/Hapus/Sisip | Istilah tepat | Waktu ASR total | RTF | Puncak VRAM |
+|---|---|---|---|---|---|---|---|
+| `fw` large-v3-turbo int8_float16 (default) | 0,329 | 0,214 | 135/164/26 | 34/55 | 110 s | 0,025 | 1,2 GB |
+| `fw_hot` + hotwords glosarium | 0,326 | 0,213 | 115/180/27 | 43/55 | 109 s | 0,025 | 1,1 GB |
+| `fw_merge` + `short_segments: merge` | 0,352 | 0,238 | 149/171/28 | 31/55 | 119 s | 0,027 | 1,1 GB |
+| `fw_hot_merge` | 0,335 | 0,218 | 121/182/28 | 43/55 | 117 s | 0,027 | 1,1 GB |
+| `qwen` Qwen3-ASR-1.7B bf16 | 0,332 | 0,182 | 199/94/35 | 31/55 | 535 s | 0,122 | 3,4 GB |
+| `qwen_merge` | 0,325 | 0,188 | 201/83/37 | 31/55 | 528 s | 0,121 | 3,5 GB |
+
+- **Aturan ganti ASR:** `qwen` dan `qwen_merge` **TETAP default** (WER turun -0,9% dan 1,2% relatif, syarat ≥ 10%; waktu 4,8 kali, syarat ≤ 1,5 kali).
+- **`fw_hot` kandidat default:** WER setara, istilah tepat 34 → 43 dari 55, sisipan tidak naik, waktu sama. Perlu dikonfirmasi di split dev C sebelum menjadi bawaan.
+- **`fw_merge` tidak dipakai:** WER naik 0,329 → 0,352.
+
+**ASR live (R5.10, KNF-12):** 5 menit pertama rapat mitra #2 dialirkan per frame 250 ms ke `LiveSegmenter` (skrip lab `uji_live.py`, di luar repo).
+
+| Mesin | Jeda final p50 / p95 / maks | Beban (waktu ASR / durasi) | Tambahan VRAM |
+|---|---|---|---|
+| faster-whisper small int8 (default) | 0,86 / 1,80 / 2,17 s | 0,28 | ~0,5 GB |
+| Qwen3-ASR-0.6B bf16 | 1,08 / 1,88 / 2,22 s | 0,27 | ~1,9 GB |
+
+Keduanya jauh di bawah batas pratinjau 10 detik. Mutu Qwen 0.6B tampak lebih dekat ke ucapan (faster-whisper small mengarang frasa seperti "Selamat tinggal"), tetapi hampir tanpa tanda baca, dan belum ada WER live. Qwen butuh `transformers==4.57.6`, sedangkan venv layanan memakai 5.x, jadi pemakaian di server live perlu proses atau venv terpisah. **Default live tetap faster-whisper small.**
