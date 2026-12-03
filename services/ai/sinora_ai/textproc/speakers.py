@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
@@ -182,3 +183,38 @@ def _center(span: Span, max_ms: int) -> Span:
         return span
     start = span.start_ms + (span.duration_ms - max_ms) // 2
     return Span(start, start + max_ms)
+
+
+# ---------- label pembicara di teks keluaran LLM ----------
+
+_LABEL_IN_TEXT_RE = re.compile(r"SPK_[0-9A-Za-z?]*")
+_LEADING_LABEL_RE = re.compile(r"^\s*(SPK_[0-9A-Za-z?]*)\s*:\s*")
+
+
+@dataclass(frozen=True)
+class LabelCheck:
+    text: str
+    """Teks setelah awalan `SPK_x:` asing di awal dibuang (huruf pertama dikapitalkan)."""
+    unknown: tuple[str, ...]
+    """Label asing yang masih tersisa di teks (misalnya `SPK_n` di tengah kalimat)."""
+
+
+def check_speaker_labels(text: str, known: Iterable[str]) -> LabelCheck:
+    """Label pembicara yang tidak ada di transkrip, misalnya `SPK_n` yang disalin LLM dari
+    contoh prompt, `SPK_?`, atau `SPK_9` padahal pembicara hanya tiga. Web tidak dapat
+    menggantinya dengan nama, jadi label itu tidak boleh lolos diam-diam ke notula.
+
+    Awalan gaya dialog `SPK_n: ...` di awal teks tidak membawa informasi, sehingga dibuang;
+    label asing di tempat lain dilaporkan agar bloknya ditandai untuk ditinjau notulis."""
+    labels = frozenset(known)
+    out = text
+    match = _LEADING_LABEL_RE.match(out)
+    if match and match.group(1) not in labels:
+        rest = out[match.end() :]
+        out = rest[:1].upper() + rest[1:] if rest else rest
+    unknown = tuple(
+        dict.fromkeys(
+            m.group(0) for m in _LABEL_IN_TEXT_RE.finditer(out) if m.group(0) not in labels
+        )
+    )
+    return LabelCheck(out, unknown)

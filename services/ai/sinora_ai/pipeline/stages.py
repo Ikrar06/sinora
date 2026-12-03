@@ -47,6 +47,7 @@ from sinora_ai.textproc.narrative import (
 )
 from sinora_ai.textproc.speakers import (
     TranscriptSegment,
+    check_speaker_labels,
     relabel_turns,
     renumber_segments,
     speaker_labels,
@@ -509,18 +510,24 @@ async def validate(ctx: RunContext) -> dict[str, Any]:
     index = index_segments(segments)
     threshold = ctx.config.validate_.fuzzy_threshold
     facts = _fact_config(ctx)
+    known_labels = {s.speaker for s in segments if s.speaker}
+    unknown_labels: dict[str, None] = {}
     items = []
     # compose menulis ulang rincian ke bahasa baku; stub compose tidak mengubahnya.
     for item in ctx.out("compose").get("items") or ctx.out("extract")["items"]:
+        item, unknown = _with_known_labels(item, known_labels)
+        unknown_labels.update(dict.fromkeys(unknown))
         check = validate_block(
             item["text"], _evidence(item), index, EvidenceConfig(threshold, facts=facts)
         )
-        items.append(_flag(item, check.flagged, check.flag_reason))
+        items.append(_flag(item, check.flagged, check.flag_reason, bool(unknown)))
     narrative = []
     strict = EvidenceConfig(threshold, allow_fuzzy=False, facts=facts)
     for para in ctx.out("compose")["narrative"]:
+        para, unknown = _with_known_labels(para, known_labels)
+        unknown_labels.update(dict.fromkeys(unknown))
         check = validate_block(para["text"], _evidence(para), index, strict)
-        narrative.append(_flag(para, check.flagged, check.flag_reason))
+        narrative.append(_flag(para, check.flagged, check.flag_reason, bool(unknown)))
 
     starts = _starts(segments)
     problems = check_narrative(
@@ -537,6 +544,12 @@ async def validate(ctx: RunContext) -> dict[str, Any]:
         raise StageError("LLM_INVALID_OUTPUT", "Narasi tidak valid: " + "; ".join(problems))
 
     warnings: list[str] = []
+    if unknown_labels:
+        warnings.append(
+            "Label pembicara tidak dikenal di teks notula ("
+            + ", ".join(unknown_labels)
+            + "); blok terkait ditandai untuk ditinjau."
+        )
     for stage in ("normalize", "diarize", "transcribe", "clean", "segment", "extract", "compose"):
         warnings += ctx.out(stage).get("warnings", [])
     result: dict[str, Any] = {
@@ -559,13 +572,28 @@ async def validate(ctx: RunContext) -> dict[str, Any]:
     return {"result": result, "warnings": []}
 
 
-def _flag(block: dict[str, Any], flagged: bool, reason: str | None) -> dict[str, Any]:
-    """Tanda validasi bukti; catatan pemeriksa konsistensi (`review`) juga menandai blok.
+def _with_known_labels(
+    block: dict[str, Any], known: set[str]
+) -> tuple[dict[str, Any], tuple[str, ...]]:
+    """Buang awalan `SPK_x:` asing (mis. `SPK_n` yang disalin LLM dari prompt) dan laporkan
+    label asing yang tersisa; label sah tetap untuk diganti nama oleh web."""
+    check = check_speaker_labels(block["text"], known)
+    if check.text != block["text"]:
+        block = block | {"text": check.text}
+    return block, check.unknown
 
-    Kontrak hanya mengenal tiga alasan, jadi pernyataan yang bertentangan dengan transkrip atau
-    bersumber transkrip yang tidak jelas memakai `new_fact_in_text` (isi di luar bukti)."""
+
+def _flag(
+    block: dict[str, Any], flagged: bool, reason: str | None, unknown_label: bool = False
+) -> dict[str, Any]:
+    """Tanda validasi bukti; catatan pemeriksa konsistensi (`review`) dan label pembicara yang
+    tidak ada di transkrip juga menandai blok.
+
+    Kontrak hanya mengenal tiga alasan, jadi pernyataan yang bertentangan dengan transkrip,
+    bersumber transkrip yang tidak jelas, atau menyebut pembicara yang tidak ada memakai
+    `new_fact_in_text`."""
     out = {k: v for k, v in block.items() if k != "review"}
-    if block.get("review") and not flagged:
+    if (block.get("review") or unknown_label) and not flagged:
         flagged, reason = True, "new_fact_in_text"
     return out | {"flagged": flagged, "flag_reason": reason}
 
