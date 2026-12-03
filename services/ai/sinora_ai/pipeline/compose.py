@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
 from typing import Literal, TypeVar
@@ -329,8 +329,10 @@ async def run_compose(
     titles: Mapping[str, str],
     params: ComposeParams,
     checker: LlmClient | None = None,
+    on_progress: Callable[[float], None] | None = None,
 ) -> ComposeOutcome:
-    """`checker`: LLM pemeriksa konsistensi bila modelnya berbeda (None = `llm`)."""
+    """`checker`: LLM pemeriksa konsistensi bila modelnya berbeda (None = `llm`).
+    `on_progress`: kemajuan 0..1 (tulis ulang butir, lalu per topik, lalu per pemeriksaan)."""
     stats = ComposeStats()
     warnings: list[str] = []
     by_id = {s.id: s for s in segments}
@@ -341,18 +343,33 @@ async def run_compose(
         g.all_segments = by_id
     stats.groups = len(groups)
     item_map = {i.id: i for i in items}
-    parts = [
-        await compose_group(llm, g, params, opening_id, closing_id, stats, warnings) for g in groups
-    ]
+    steps = 1 + len(groups) * (2 if params.consistency else 1)
+    done = 1
+
+    def tick() -> None:
+        nonlocal done
+        done += 1
+        if on_progress is not None:
+            on_progress(min(1.0, done / steps))
+
+    if on_progress is not None:
+        on_progress(done / steps)
+    parts = []
+    for g in groups:
+        parts.append(await compose_group(llm, g, params, opening_id, closing_id, stats, warnings))
+        tick()
     if params.consistency:
         # Semua topik tersusun dulu, baru diperiksa: model pemeriksa lain dimuat sekali saja.
         judge = checker or llm
         if judge is not llm:
             await llm.unload()
-        parts = [
-            await check_consistency(judge, g, part, item_map, params, stats, warnings)
-            for g, part in zip(groups, parts, strict=True)
-        ]
+        checked = []
+        for g, part in zip(groups, parts, strict=True):
+            checked.append(
+                await check_consistency(judge, g, part, item_map, params, stats, warnings)
+            )
+            tick()
+        parts = checked
     items = [item_map[i.id] for i in items]
     if params.map_terms:
         known = params.facts.known_terms
