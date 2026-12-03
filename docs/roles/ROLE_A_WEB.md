@@ -287,7 +287,7 @@ Mitra ingin bisa mengintegrasikan sendiri ke SIGAP (Laravel). Susun kode supaya 
 ### M1 · Pekan 4 (9 s.d. 15 Okt)
 - [x] Penerbit token AI (`POST /meetings/{id}/ai-token`) dengan tes scope, `sub`, dan masa berlaku. *(#64, #71; `AiTokenIssuer`, diterbitkan lewat aksi Livewire `RecordingPanel`, bukan rute `POST /meetings/{id}/ai-token`)*
 - [x] Unggah langsung ke mock AI (KF-06): modul `ai-upload`, lanjut setelah `token_expired`, lapor complete. *(#71, #76; `resources/js/ai-upload/uploader.js`)*
-- [ ] `ProcessRecording`, callback HMAC, polling cadangan lewat scheduler, UI progres berdasarkan nilai `stage` (T3). *(Sebagian: `ProcessRecording`, polling `sinora:ai-sinkron` (#63, #65), dan UI progres `StageLabel` (#71) ada; rute callback `/api/internal/ai/callback` dengan verifikasi HMAC belum ada (tanpa `routes/api.php`), issue #83)*
+- [x] `ProcessRecording`, callback HMAC, polling cadangan lewat scheduler, UI progres berdasarkan nilai `stage` (T3). *(`ProcessRecording` dan polling #63/#65, UI progres #71, callback HMAC #90 (teruji dengan AI asli))*
 - **Selesai jika:** berkas 100 MB terunggah ke mock AI, dapat dilanjutkan setelah token diperbarui, dan job berjalan.
 
 ### M1 · Pekan 5 (16 s.d. 22 Okt)
@@ -306,7 +306,7 @@ Mitra ingin bisa mengintegrasikan sendiri ke SIGAP (Laravel). Susun kode supaya 
 ### M2 · Pekan 7 (30 Okt s.d. 5 Nov)
 - [x] Tanda tangan notulis (UC-08, KF-14); pimpinan opsional disiapkan tetapi boleh selesai di M4. *(#78; pimpinan juga selesai)*
 - [x] `PublishMinute` dengan DomPDF, SHA-256, `document_no` (KF-15). Unduh PDF (UC-09). Kunci notula final (KNF-06). *(#79; versi revisi setelah final #85)*
-- [ ] Klien `DELETE /v1/uploads/{id}` untuk perintah retensi C. *(Belum: `AiServiceClient` tanpa `DELETE /v1/uploads/{id}`, issue #83)*
+- [x] Klien `DELETE /v1/uploads/{id}` untuk perintah retensi C. *(#90 `AiServiceClient::deleteUpload`; perintah retensi `PurgeRecordings` milik C belum)*
 - [ ] Uji semua alur Wajib di profil `shared-hosting-like` (T13). *(Sebagian: ci-web memakai ekstensi setara shared hosting, `ShellCompatibilityTest`, demo gabungan #68; uji manual semua alur Wajib belum tercatat)*
 - **Selesai jika:** rekaman nyata → narasi → salin → PDF bertanda tangan notulis end-to-end, termasuk di profil mirip shared hosting.
 
@@ -321,7 +321,7 @@ Mitra ingin bisa mengintegrasikan sendiri ke SIGAP (Laravel). Susun kode supaya 
 - [ ] Proses ulang (KF-21), notifikasi, pesan galat ramah. *(Sebagian: proses ulang dan pesan galat ramah #84; notifikasi belum)*
 - [x] Tanda tangan pimpinan opsional + minta revisi. *(#78; `requestRevision` di `SignMinute`)*
 - [ ] Transkrip live di halaman rekam (KF-05) terhadap WebSocket B. *(Belum: tidak ada klien WebSocket live di web; server live B siap (#32))*
-- [ ] QR verifikasi (KF-16) bila halaman verifikasi C siap. *(Sebagian: QR di PDF #79 di balik `SINORA_VERIFIKASI_QR`; halaman `/v/{code}` C belum)*
+- [x] QR verifikasi (KF-16) bila halaman verifikasi C siap. *(QR di PDF #79, halaman `/v/{code}` #91; `SINORA_VERIFIKASI_QR` kini bawaan true)*
 - [x] Pakai `Settings` milik C untuk kop, logo, dan penanda tangan (KF-20). *(#78, #79)*
 - [ ] Kinerja: pastikan 95% halaman ≤ 2 detik (KNF-11), indeks DB, eager loading. *(Sebagian: indeks #46 dan eager loading; pengukuran KNF-11 dan `preventLazyLoading` belum)*
 
