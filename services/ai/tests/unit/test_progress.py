@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -27,7 +28,7 @@ def test_rencana_monoton_dan_tahap_bersambung() -> None:
     assert values[0] == 0.0
     assert values == sorted(values)
     assert all(v < 1 for v in values)
-    for a, b in zip(STAGES, STAGES[1:], strict=False):
+    for a, b in pairwise(STAGES):
         assert plan.at(a, 1) == pytest.approx(plan.at(b, 0), abs=0.002)
 
 
