@@ -97,6 +97,8 @@ class RunContext:
     make_playback: bool = True
     engines: Engines = STUB_ENGINES
     outputs: dict[str, dict[str, Any]] = field(default_factory=dict)
+    report_progress: Callable[[float], None] = field(default=lambda fraction: None)
+    """Kemajuan dalam tahap berjalan (0..1); dipasang orchestrator, aman dari thread lain."""
 
     def out(self, stage: str) -> dict[str, Any]:
         return self.outputs[stage]
@@ -255,6 +257,7 @@ async def transcribe(ctx: RunContext) -> dict[str, Any]:
                 probe,
                 hotwords,
                 low_confidence_threshold=cfg.asr.low_confidence_threshold,
+                on_progress=ctx.report_progress,
             )
 
     try:
@@ -367,6 +370,7 @@ async def extract(ctx: RunContext) -> dict[str, Any]:
             meeting.date,
             ctx.config.extract,
             ctx.config.validate_.fuzzy_threshold,
+            on_progress=ctx.report_progress,
         )
     except LlmUnavailable as exc:
         raise StageError("LLM_UNAVAILABLE", exc.message) from exc
@@ -463,7 +467,14 @@ async def compose(ctx: RunContext) -> dict[str, Any]:
     items = [_draft(i) for i in ctx.out("extract")["items"]]
     try:
         outcome = await compose_step.run_compose(
-            llm, segments, items, _topic_spans(ctx), titles, params, ctx.engines.checker
+            llm,
+            segments,
+            items,
+            _topic_spans(ctx),
+            titles,
+            params,
+            ctx.engines.checker,
+            on_progress=ctx.report_progress,
         )
     except LlmUnavailable as exc:
         raise StageError("LLM_UNAVAILABLE", exc.message) from exc

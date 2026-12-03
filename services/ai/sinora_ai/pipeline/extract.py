@@ -17,7 +17,7 @@ tidak bisa dihubungi menggagalkan tahap (`LLM_UNAVAILABLE`, dapat di-retry).
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Literal
@@ -141,6 +141,7 @@ async def run_extract(
     meeting_date: date,
     cfg: ExtractConfig,
     evidence_threshold: float,
+    on_progress: Callable[[float], None] | None = None,
 ) -> ExtractOutcome:
     by_id = {s.id: s for s in segments}
     labels = {s.speaker for s in segments if s.speaker}
@@ -153,7 +154,9 @@ async def run_extract(
         cfg.prompt, meeting_title=meeting_title, meeting_date=meeting_date.isoformat()
     )
     drafts: list[DraftItem] = []
-    for window in windows:
+    for done, window in enumerate(windows):
+        if on_progress is not None:
+            on_progress(done / len(windows))
         window_segments = [by_id[i] for i in window.segment_ids]
         try:
             result = await llm.generate(

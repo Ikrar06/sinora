@@ -2,9 +2,11 @@
 
 Setiap tahap menulis `jobs/{job_id}/stage_<nama>.json` secara atomik. Saat retry (KF-21) tahap
 yang checkpoint-nya valid dilewati, sehingga pekerjaan lanjut dari tahap terakhir yang berhasil.
-Sebelum tahap berjalan: status `running`, `stage`, `progress` = indeks tahap / 8 ditulis ke
-`job.json` (`seq` naik) dan callback `job.progress` diantrekan. Akhir: `job.succeeded` atau
-`job.failed` dengan kode galat kontrak.
+Sebelum tahap berjalan: status `running`, `stage`, dan `progress` berbobot waktu
+(`pipeline/progress.py`) ditulis ke `job.json` (`seq` naik) dan callback `job.progress`
+diantrekan. Tahap panjang (`transcribe`, `extract`, `compose`) melaporkan kemajuan di dalam
+tahap lewat `ctx.report_progress`, paling sering sekali per `PROGRESS_MIN_INTERVAL_S`.
+Akhir: `job.succeeded` atau `job.failed` dengan kode galat kontrak.
 
 **LLM (R5.9):** model Ollama dibiarkan termuat selama tahap LLM berurutan (`clean`, `segment`,
 `extract`, `compose`) sehingga tidak dimuat ulang tiap tahap. Model dilepas (`keep_alive: 0`)
@@ -17,14 +19,18 @@ percobaan pertama saja.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
+import threading
 import time
 from collections.abc import Callable
 from typing import Any
 
 from sinora_ai import gpu
 from sinora_ai.jobs.store import JobState, now_iso
+from sinora_ai.pipeline import progress as progress_rates
+from sinora_ai.pipeline.progress import ProgressPlan
 from sinora_ai.pipeline.stages import STAGE_ERROR, STAGE_FUNCS, RunContext, StageError
 from sinora_ai.schemas import STAGES
 
@@ -34,7 +40,8 @@ Notify = Callable[[JobState, str], None]
 PIPELINE_STAGES = STAGES[:-1]
 LAST_LLM_STAGE = "compose"
 GPU_STAGES = frozenset({"diarize", "transcribe"})
-_LAST = len(STAGES) - 1
+PROGRESS_MIN_INTERVAL_S = 10.0
+PROGRESS_MIN_STEP = 0.01
 _FAIL_RE = re.compile(r"^\[fail:([a-z]+)\]")
 
 
@@ -72,6 +79,47 @@ async def release_llm(ctx: RunContext) -> None:
             log.exception("job %s: gagal melepas LLM", ctx.job_id)
 
 
+def _progress_reporter(
+    ctx: RunContext, state: JobState, plan: ProgressPlan, stage: str, emit: Notify
+) -> Callable[[float], None]:
+    """Pelapor kemajuan dalam tahap: naik monoton, dibatasi waktu dan selisih, aman dipanggil dari
+    thread lain (tahap `transcribe` berjalan di `asyncio.to_thread`)."""
+    loop = asyncio.get_running_loop()
+    loop_thread = threading.get_ident()
+    last_emit = time.monotonic()
+
+    def apply(fraction: float) -> None:
+        nonlocal last_emit
+        if state.stage != stage or state.status != "running":
+            return
+        value = plan.at(stage, fraction)
+        now = time.monotonic()
+        if value < state.progress + PROGRESS_MIN_STEP or now - last_emit < PROGRESS_MIN_INTERVAL_S:
+            return
+        last_emit = now
+        state.progress = value
+        ctx.store.save(state)
+        emit(state, "job.progress")
+
+    def report(fraction: float) -> None:
+        if threading.get_ident() == loop_thread:
+            apply(fraction)
+        else:
+            loop.call_soon_threadsafe(apply, fraction)
+
+    return report
+
+
+def _learn_rates(ctx: RunContext, fresh: dict[str, int]) -> None:
+    """Perbarui laju per tahap dari tahap yang benar-benar dijalankan job ini (bukan checkpoint)."""
+    if ctx.engines.llm is None or not fresh:
+        return  # mode stub: waktunya bukan waktu mesin sungguhan
+    data_dir = ctx.store.root.parent
+    duration = int(ctx.outputs.get("normalize", {}).get("duration_ms", 0))
+    rates = progress_rates.updated_rates(progress_rates.load_rates(data_dir), fresh, duration)
+    progress_rates.save_rates(data_dir, rates)
+
+
 async def run_pipeline(
     ctx: RunContext, notify: Notify | None = None, stop_after: str | None = None
 ) -> dict[str, Any] | None:
@@ -84,17 +132,20 @@ async def run_pipeline(
     state.error = None
     state.finished_at = None
     timings: dict[str, int] = {}
+    fresh: dict[str, int] = {}
+    plan = ProgressPlan(PIPELINE_STAGES, progress_rates.load_rates(store.root.parent))
     try:
-        for index, stage in enumerate(PIPELINE_STAGES):
+        for stage in PIPELINE_STAGES:
             checkpoint = store.read_checkpoint(ctx.job_id, stage)
             if checkpoint is not None:
                 log.info("job %s: tahap %s dilewati (checkpoint ada)", ctx.job_id, stage)
                 output, timing = checkpoint["output"], int(checkpoint.get("timing_ms", 0))
             else:
                 state.stage = stage
-                state.progress = round(index / _LAST, 3)
+                state.progress = max(state.progress, plan.at(stage))
                 store.save(state)
                 emit(state, "job.progress")
+                ctx.report_progress = _progress_reporter(ctx, state, plan, stage, emit)
                 _forced_failure(ctx, state, stage)
                 if _needs_free_gpu(ctx, stage):
                     await release_llm(ctx)
@@ -104,6 +155,8 @@ async def run_pipeline(
                 timing = int((time.monotonic() - started) * 1000)
                 gpu.release()
                 gpu.log_vram(f"setelah {stage}")
+                ctx.report_progress = lambda fraction: None
+                fresh[stage] = timing
                 store.write_checkpoint(ctx.job_id, stage, output, timing)
                 if stage == LAST_LLM_STAGE:
                     await release_llm(ctx)
@@ -116,6 +169,7 @@ async def run_pipeline(
         result: dict[str, Any] = ctx.outputs["validate"]["result"]
         result["timings_ms"] = timings
         store.write_result(ctx.job_id, result)
+        _learn_rates(ctx, fresh)
         state.stage = "done"
         state.progress = 1.0
         state.status = "succeeded"

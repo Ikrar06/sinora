@@ -28,7 +28,7 @@ disimpan di checkpoint tahap, tidak di AiResult.
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -214,6 +214,7 @@ def transcribe_chunks(
     probe: SpeechProbe | None,
     hotwords: str | None = None,
     low_confidence_threshold: float | None = None,
+    on_progress: Callable[[float], None] | None = None,
 ) -> TranscribeOutcome:
     stats = TranscribeStats()
     audit: list[dict[str, Any]] = []
@@ -233,7 +234,9 @@ def transcribe_chunks(
         )
     raw: list[TranscriptSegment] = []
     duration = max(1, reader.duration_ms)
-    for chunk in plan.chunks:
+    for done, chunk in enumerate(plan.chunks):
+        if on_progress is not None:
+            on_progress(done / len(plan.chunks))
         pcm = reader.read_parts(chunk.parts)
         ok, speech_ratio = _gate(pcm, vad_cfg, probe)
         if not ok:
