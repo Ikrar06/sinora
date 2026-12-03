@@ -48,6 +48,18 @@ final class AiServiceClient
     }
 
     /**
+     * Menghapus audio unggahan di layanan AI (kontrak 2.1): `204`, juga bila sudah
+     * terhapus sebelumnya. `409 upload_in_use` selama ada job `queued` atau `running`
+     * yang memakainya; pemanggil (mis. retensi) mencoba lagi di jadwal berikutnya.
+     *
+     * @throws AiServiceError termasuk `upload_in_use` (409) dan 404 untuk ID yang tidak ada
+     */
+    public function deleteUpload(string $uploadId): void
+    {
+        $this->send(fn (PendingRequest $r): Response => $r->delete('/v1/uploads/'.rawurlencode($uploadId)));
+    }
+
+    /**
      * @param  array<string, mixed>  $payload  isi `ai_job_request.schema.json`
      * @return array{job_id: string, status: string}
      *
