@@ -28,6 +28,13 @@ class MeetingList extends Component
     #[Url]
     public string $status = '';
 
+    /** Kartu ringkasan: klik sekali untuk menyaring, klik lagi untuk menghapus saringan. */
+    public function saring(string $status): void
+    {
+        $this->status = $this->status === $status ? '' : $status;
+        $this->resetPage();
+    }
+
     public function updated(string $property): void
     {
         if (in_array($property, ['search', 'status'], true)) {
@@ -57,8 +64,23 @@ class MeetingList extends Component
             ->orderByDesc('created_at')
             ->paginate(15);
 
+        /** @var array<string, int> $counts */
+        $counts = Meeting::query()->visibleTo($user)
+            ->selectRaw('status, count(*) as jumlah')
+            ->groupBy('status')
+            ->pluck('jumlah', 'status')
+            ->map(fn ($n): int => (int) $n)
+            ->all();
+
         return view('livewire.dashboard.meeting-list', [
             'meetings' => $meetings,
+            'ringkasan' => [
+                ['status' => MeetingStatus::Processing, 'label' => 'Diproses AI', 'icon' => 'cpu-chip', 'warna' => 'sky'],
+                ['status' => MeetingStatus::DraftReady, 'label' => 'Draf siap ditinjau', 'icon' => 'document-text', 'warna' => 'amber'],
+                ['status' => MeetingStatus::AwaitingSignature, 'label' => 'Menunggu tanda tangan', 'icon' => 'pencil-square', 'warna' => 'violet'],
+                ['status' => MeetingStatus::Final, 'label' => 'Final', 'icon' => 'check-badge', 'warna' => 'teal'],
+            ],
+            'counts' => $counts,
             'statuses' => MeetingStatus::cases(),
             'subtitle' => match ($user->role) {
                 UserRole::Admin => 'Semua rapat di SINORA.',

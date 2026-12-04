@@ -18,6 +18,26 @@ class MeetingListTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_summary_cards_count_only_visible_meetings_and_filter_on_click(): void
+    {
+        $notulis = User::factory()->create();
+        Meeting::factory()->count(2)->status(MeetingStatus::DraftReady)->create(['secretary_user_id' => $notulis->id, 'title' => 'Draf Milik Saya']);
+        Meeting::factory()->status(MeetingStatus::Final)->create(['secretary_user_id' => $notulis->id, 'title' => 'Final Milik Saya']);
+        Meeting::factory()->count(5)->status(MeetingStatus::DraftReady)->create(['title' => 'Draf Orang Lain']);
+
+        $component = Livewire::actingAs($notulis)->test(MeetingList::class)
+            ->assertViewHas('counts', fn (array $counts): bool => $counts === ['draft_ready' => 2, 'final' => 1])
+            ->assertSee('Draf siap ditinjau')
+            ->assertSee('Menunggu tanda tangan');
+
+        $component->call('saring', 'final')
+            ->assertSet('status', 'final')
+            ->assertSee('Final Milik Saya')
+            ->assertDontSee('Draf Milik Saya');
+
+        $component->call('saring', 'final')->assertSet('status', '')->assertSee('Draf Milik Saya');
+    }
+
     public function test_each_role_sees_only_its_meetings(): void
     {
         $notulis = User::factory()->create();
