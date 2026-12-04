@@ -41,6 +41,19 @@ class SecurityTest extends TestCase
         $response->assertSee('Aktifkan 2FA');
     }
 
+    public function test_disabling_two_factor_and_regenerating_codes_ask_for_confirmation(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+
+        $response = $this->actingAs($user)
+            ->withSession(['auth.password_confirmed_at' => time()])
+            ->get(route('security.edit'));
+
+        $response->assertOk();
+        $response->assertSee('wire:confirm="Nonaktifkan autentikasi dua faktor?', false);
+        $response->assertSee('wire:confirm="Buat ulang kode pemulihan?', false);
+    }
+
     public function test_security_settings_page_requires_password_confirmation_when_enabled(): void
     {
         $user = User::factory()->create();

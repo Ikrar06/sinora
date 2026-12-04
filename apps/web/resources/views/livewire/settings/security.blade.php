@@ -53,6 +53,7 @@
                                 <flux:button
                                     variant="danger"
                                     wire:click="disable"
+                                    wire:confirm="Nonaktifkan autentikasi dua faktor? Akun hanya akan dilindungi kata sandi, dan kode pemulihan lama tidak berlaku lagi."
                                 >
                                     {{ __('Disable 2FA') }}
                                 </flux:button>
