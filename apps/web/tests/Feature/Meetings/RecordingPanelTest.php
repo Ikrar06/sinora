@@ -270,6 +270,35 @@ class RecordingPanelTest extends TestCase
         Http::assertSentCount(2);
     }
 
+    public function test_running_job_shows_elapsed_and_remaining_time(): void
+    {
+        $this->travelTo(now()->startOfSecond());
+        $meeting = Meeting::factory()->status(MeetingStatus::Processing)->create();
+        $recording = Recording::factory()->for($meeting)->create(['ai_upload_id' => 'upl_a', 'duration_ms' => 3_600_000]);
+        $job = AiJob::factory()->for($meeting)->create([
+            'external_job_id' => 'job_x',
+            'status' => AiJobStatus::Running,
+            'stage' => 'extract',
+            'progress' => 0.5,
+            'started_at' => now()->subMinutes(10),
+        ]);
+        $job->recordings()->attach($recording->id, ['position' => 1]);
+
+        Livewire::actingAs($meeting->secretary)->test(RecordingPanel::class, ['meeting' => $meeting])
+            ->assertSee('Berjalan 10 menit · sekitar 10 menit lagi');
+    }
+
+    public function test_queued_job_shows_expected_duration_from_audio(): void
+    {
+        $meeting = Meeting::factory()->status(MeetingStatus::Processing)->create();
+        $recording = Recording::factory()->for($meeting)->create(['ai_upload_id' => 'upl_a', 'duration_ms' => 3_600_000]);
+        $job = AiJob::factory()->for($meeting)->create(['external_job_id' => 'job_x', 'status' => AiJobStatus::Queued]);
+        $job->recordings()->attach($recording->id, ['position' => 1]);
+
+        Livewire::actingAs($meeting->secretary)->test(RecordingPanel::class, ['meeting' => $meeting])
+            ->assertSee('pemrosesan memakan waktu sekitar 20 menit');
+    }
+
     public function test_a_status_change_tells_the_meeting_page_to_refresh(): void
     {
         $meeting = Meeting::factory()->status(MeetingStatus::Scheduled)->create();

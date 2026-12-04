@@ -41,7 +41,7 @@
             {{-- PDF diterbitkan job antrean; halaman diperbarui sampai notula final. --}}
             <div wire:poll.5s>
                 <flux:callout variant="success" icon="check-circle" heading="Tanda tangan lengkap">
-                    <flux:callout.text>Semua penanda tangan sudah menandatangani versi {{ $minute->version }}. PDF notula sedang diterbitkan.</flux:callout.text>
+                    <flux:callout.text>Semua penanda tangan sudah menandatangani versi {{ $minute->version }}. PDF notula sedang diterbitkan, biasanya kurang dari 1 menit. Halaman ini diperbarui otomatis.</flux:callout.text>
                 </flux:callout>
             </div>
         @endif
