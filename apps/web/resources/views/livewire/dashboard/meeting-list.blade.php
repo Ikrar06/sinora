@@ -11,6 +11,33 @@
         @endcan
     </div>
 
+    {{-- Kartu ringkasan per status; klik untuk menyaring daftar. --}}
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-test="ringkasan">
+        @foreach ($ringkasan as $kartu)
+            @php($aktif = $status === $kartu['status']->value)
+            <button type="button" wire:click="saring('{{ $kartu['status']->value }}')" aria-pressed="{{ $aktif ? 'true' : 'false' }}"
+                @class([
+                    'flex items-center gap-3 rounded-xl border p-4 text-left transition hover:shadow-sm',
+                    'border-accent ring-1 ring-accent' => $aktif,
+                    'border-zinc-200 bg-white hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-600' => ! $aktif,
+                ])>
+                <span @class([
+                    'flex size-10 shrink-0 items-center justify-center rounded-lg',
+                    'bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300' => $kartu['warna'] === 'sky',
+                    'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300' => $kartu['warna'] === 'amber',
+                    'bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300' => $kartu['warna'] === 'violet',
+                    'bg-teal-100 text-teal-700 dark:bg-teal-900/50 dark:text-teal-300' => $kartu['warna'] === 'teal',
+                ])>
+                    <flux:icon :name="$kartu['icon']" class="size-5" />
+                </span>
+                <span class="min-w-0">
+                    <span class="block text-2xl font-semibold tabular-nums leading-tight">{{ $counts[$kartu['status']->value] ?? 0 }}</span>
+                    <span class="block text-sm leading-snug text-zinc-600 dark:text-zinc-400">{{ $kartu['label'] }}</span>
+                </span>
+            </button>
+        @endforeach
+    </div>
+
     <div class="grid gap-4 sm:grid-cols-3">
         <div class="sm:col-span-2">
             <flux:input wire:model.live.debounce.300ms="search" label="Cari" placeholder="Nama acara, tempat, atau pimpinan" icon="magnifying-glass" />
