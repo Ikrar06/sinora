@@ -59,7 +59,14 @@
     @endcan
 
     @can('update', $meeting)
-        @if ($meeting->chair_user_id === null)
+        @if (($belum = $meeting->missingDetails()) !== [])
+            <flux:callout variant="warning" icon="pencil-square" heading="Data rapat belum lengkap" data-test="data-belum-lengkap">
+                <flux:callout.text>{{ ucfirst(implode(' dan ', $belum)) }} belum diisi. Rekaman dan pemrosesan tetap berjalan; lengkapi sebelum notula diajukan untuk tanda tangan.</flux:callout.text>
+                <div class="mt-3">
+                    <flux:button size="sm" icon="pencil-square" :href="route('meetings.edit', $meeting)" wire:navigate>Lengkapi data rapat</flux:button>
+                </div>
+            </flux:callout>
+        @elseif ($meeting->chair_user_id === null)
             <flux:callout variant="warning" icon="exclamation-triangle" heading="Pimpinan belum ditautkan ke akun SINORA">
                 <flux:callout.text>Pimpinan rapat ini belum dapat melihat rapat di SINORA. Bila pimpinan memakai SINORA, pilih akunnya melalui Ubah Data Rapat.</flux:callout.text>
             </flux:callout>
@@ -106,14 +113,24 @@
                     <dd>{{ MeetingTimeFormatter::waktuPelaksanaan($meeting->start_time, $meeting->time_label) }}</dd>
 
                     <dt class="text-zinc-500 lg:mt-2 dark:text-zinc-400">Tempat</dt>
-                    <dd>{{ $meeting->location }}</dd>
+                    <dd>
+                        @if (filled($meeting->location))
+                            {{ $meeting->location }}
+                        @else
+                            <span class="text-amber-700 dark:text-amber-400">Belum diisi</span>
+                        @endif
+                    </dd>
 
                     <dt class="text-zinc-500 lg:mt-2 dark:text-zinc-400">Acara / Pembahasan</dt>
                     <dd>{{ $meeting->title }}</dd>
 
                     <dt class="text-zinc-500 lg:mt-2 dark:text-zinc-400">Pimpinan Rapat</dt>
                     <dd>
-                        {{ $meeting->chair_name ?? '-' }}
+                        @if (filled($meeting->chair_name))
+                            {{ $meeting->chair_name }}
+                        @else
+                            <span class="text-amber-700 dark:text-amber-400">Belum diisi</span>
+                        @endif
                         @if ($meeting->chair)
                             <span class="text-zinc-500 dark:text-zinc-400">(akun SINORA: {{ $meeting->chair->name }})</span>
                         @endif

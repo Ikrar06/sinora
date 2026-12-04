@@ -74,6 +74,15 @@ document.addEventListener('alpine:init', () => {
             window.addEventListener('beforeunload', this._onBeforeUnload);
             document.addEventListener('visibilitychange', this._onVisible);
 
+            // Rekam Sekarang: halaman dibuka dengan ?rekam=1, pemberitahuan perekaman langsung tampil.
+            const url = new URL(window.location.href);
+            if (url.searchParams.get('rekam') === '1') {
+                url.searchParams.delete('rekam');
+                window.history.replaceState(window.history.state, '', url);
+                this.mulai();
+                this.$nextTick(() => this.$root.scrollIntoView({ block: 'center' }));
+            }
+
             if (this.didukung) {
                 try {
                     this.sesiTertunda = await sesiRekaman.tertunda(this.$root.dataset.meetingId);

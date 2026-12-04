@@ -76,6 +76,9 @@ final class MinuteSigning
             if ($working === null || ! $working->isEditable()) {
                 throw new SigningNotAllowed('Notula ini sudah diajukan atau tidak sedang dalam penyuntingan. Muat ulang halaman.');
             }
+            if (($missing = $locked->missingDetails()) !== []) {
+                throw new SigningNotAllowed('Data rapat belum lengkap: '.implode(' dan ', $missing).' belum diisi. Lengkapi lewat Ubah Data Rapat sebelum mengajukan tanda tangan.');
+            }
             if (($count = $this->review->unresolvedCount($working)) > 0) {
                 throw new SigningNotAllowed("{$count} bagian belum dikonfirmasi. Konfirmasi atau hapus bagian bertanda sebelum mengajukan tanda tangan.");
             }

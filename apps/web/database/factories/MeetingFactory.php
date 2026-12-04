@@ -26,7 +26,7 @@ class MeetingFactory extends Factory
             'agenda' => null,
             'participants' => null,
             'participants_summary' => null,
-            'chair_name' => null,
+            'chair_name' => 'Kepala Brida',
             'chair_user_id' => null,
             'secretary_user_id' => User::factory(),
             'require_chair_signature' => false,

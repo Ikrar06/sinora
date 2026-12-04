@@ -96,6 +96,20 @@ class Meeting extends Model
     }
 
     /**
+     * Isian wajib SIGAP yang belum diisi (rapat dari Rekam Sekarang). Notula tidak dapat diajukan
+     * untuk tanda tangan sebelum daftar ini kosong.
+     *
+     * @return list<string>
+     */
+    public function missingDetails(): array
+    {
+        return array_values(array_filter([
+            trim((string) $this->location) === '' ? 'tempat' : null,
+            trim((string) $this->chair_name) === '' ? 'pimpinan rapat' : null,
+        ]));
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function secretary(): BelongsTo
