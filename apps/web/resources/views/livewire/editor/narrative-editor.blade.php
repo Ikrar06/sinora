@@ -164,6 +164,10 @@
                                 ({{ $saved->revision_note }})
                             @endif
                             oleh {{ $saved->creator?->name ?? 'Sistem' }}, {{ MeetingTimeFormatter::stempel($saved->saved_at) }}
+                            @if ($minute && $saved->id !== $minute->id)
+                                <a href="{{ route('meetings.versions', ['meeting' => $meeting, 'dari' => $saved->version, 'ke' => $minute->version]) }}" wire:navigate
+                                    class="ms-1 font-medium text-accent-content underline-offset-2 hover:underline">Bandingkan{{ $canEdit ? ' atau pulihkan' : '' }}</a>
+                            @endif
                         </li>
                     @endforeach
                 </ul>
