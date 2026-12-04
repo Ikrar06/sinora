@@ -45,6 +45,7 @@
                     icon="arrow-path"
                     variant="filled"
                     wire:click="regenerateRecoveryCodes"
+                    wire:confirm="Buat ulang kode pemulihan? Semua kode lama langsung tidak berlaku. Simpan kode baru di tempat aman."
                 >
                     {{ __('Regenerate codes') }}
                 </flux:button>
