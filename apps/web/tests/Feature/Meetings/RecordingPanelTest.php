@@ -4,6 +4,7 @@ namespace Tests\Feature\Meetings;
 
 use App\Enums\AiJobStatus;
 use App\Enums\MeetingStatus;
+use App\Enums\RecordingSource;
 use App\Enums\UploadStatus;
 use App\Enums\UserRole;
 use App\Jobs\ProcessRecording;
@@ -85,6 +86,53 @@ class RecordingPanelTest extends TestCase
             });
     }
 
+    public function test_live_token_has_live_scope_for_this_meeting(): void
+    {
+        $meeting = Meeting::factory()->create();
+
+        Livewire::actingAs($meeting->secretary)->test(RecordingPanel::class, ['meeting' => $meeting])
+            ->call('tokenLive')
+            ->assertReturned(function (array $result) use ($meeting): bool {
+                $claims = json_decode(base64_decode(strtr(explode('.', $result['token'])[1], '-_', '+/')), true);
+
+                return $result['ai_url'] === 'http://ai-publik.test'
+                    && $claims['scope'] === 'live'
+                    && $claims['sub'] === $meeting->id
+                    && $claims['exp'] - $claims['iat'] <= 900;
+            });
+    }
+
+    public function test_recording_consent_is_written_to_the_audit_log(): void
+    {
+        $meeting = Meeting::factory()->create();
+
+        Livewire::actingAs($meeting->secretary)->test(RecordingPanel::class, ['meeting' => $meeting])
+            ->call('setujuiPerekaman');
+
+        $this->assertDatabaseHas('activity_log', [
+            'event' => 'recording_consent',
+            'subject_id' => $meeting->id,
+            'causer_id' => $meeting->secretary->id,
+        ]);
+    }
+
+    public function test_live_recording_is_registered_without_size(): void
+    {
+        $meeting = Meeting::factory()->create();
+        $component = Livewire::actingAs($meeting->secretary)->test(RecordingPanel::class, ['meeting' => $meeting]);
+
+        $component->call('daftarkan', 'upl_live1', 'rekaman-2026-12-04-1305.webm', 'audio/webm;codecs=opus', null, 'live')
+            ->assertReturned([]);
+        $recording = $meeting->recordings()->firstOrFail();
+        $this->assertSame(RecordingSource::Live, $recording->source);
+        $this->assertNull($recording->size_bytes);
+        $this->assertDatabaseHas('activity_log', ['event' => 'recording_started']);
+
+        // Unggah berkas tetap wajib ukuran; sumber asing ditolak.
+        $component->call('daftarkan', 'upl_b', 'a.wav', 'audio/wav', null)->assertReturned(['error' => 'Data unggahan tidak valid.']);
+        $component->call('daftarkan', 'upl_c', 'a.wav', 'audio/wav', 10, 'lain')->assertReturned(['error' => 'Data unggahan tidak valid.']);
+    }
+
     public function test_upload_token_reports_missing_configuration(): void
     {
         $meeting = Meeting::factory()->create();
@@ -136,7 +184,7 @@ class RecordingPanelTest extends TestCase
         $chair = User::factory()->role(UserRole::Pimpinan)->create();
         $meeting = Meeting::factory()->create(['chair_user_id' => $chair->id]);
 
-        foreach ([['tokenUnggah'], ['daftarkan', 'upl_a', 'a.wav', 'audio/wav', 10], ['selesai', 'upl_a'], ['proses']] as $call) {
+        foreach ([['tokenUnggah'], ['tokenLive'], ['setujuiPerekaman'], ['daftarkan', 'upl_a', 'a.wav', 'audio/wav', 10], ['selesai', 'upl_a'], ['proses']] as $call) {
             Livewire::actingAs($chair)->test(RecordingPanel::class, ['meeting' => $meeting])
                 ->call(...$call)
                 ->assertForbidden();

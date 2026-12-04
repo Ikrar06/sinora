@@ -65,6 +65,42 @@ class RecordingPanel extends Component
     #[Renderless]
     public function tokenUnggah(): array
     {
+        return $this->token('upload');
+    }
+
+    /**
+     * Token JWT scope `live` untuk transkrip live di peramban (KF-05, B6.3). Token hanya diperiksa
+     * saat WebSocket dibuka; transkrip live hanya pratinjau dan tidak disimpan.
+     *
+     * @return array{token?: string, expires_at?: int, ai_url?: string, error?: string}
+     */
+    #[Renderless]
+    public function tokenLive(): array
+    {
+        return $this->token('live');
+    }
+
+    /**
+     * Pemberitahuan perekaman disetujui notulis sebelum mikrofon dibuka (KNF-10); dicatat ke log audit.
+     */
+    #[Renderless]
+    public function setujuiPerekaman(): void
+    {
+        $this->authorize('manageRecordings', $this->meeting);
+
+        activity()
+            ->performedOn($this->meeting)
+            ->causedBy(Auth::user())
+            ->event('recording_consent')
+            ->withProperties(['ip' => request()->ip(), 'user_agent' => mb_substr((string) request()->userAgent(), 0, 255)])
+            ->log('Pemberitahuan perekaman disetujui');
+    }
+
+    /**
+     * @return array{token?: string, expires_at?: int, ai_url?: string, error?: string}
+     */
+    private function token(string $scope): array
+    {
         $this->authorize('manageRecordings', $this->meeting);
 
         $key = 'ai-token-unggah:'.Auth::id();
@@ -79,7 +115,7 @@ class RecordingPanel extends Component
         }
 
         try {
-            $token = app(AiTokenIssuer::class)->issue($this->meeting->id, 'upload');
+            $token = app(AiTokenIssuer::class)->issue($this->meeting->id, $scope);
         } catch (AiServiceError) {
             return ['error' => self::NOT_CONFIGURED];
         }
@@ -97,17 +133,19 @@ class RecordingPanel extends Component
      * @return array{error?: string}
      */
     #[Renderless]
-    public function daftarkan(string $uploadId, string $filename, string $mime, int $size): array
+    public function daftarkan(string $uploadId, string $filename, string $mime, ?int $size = null, string $sumber = 'upload'): array
     {
         $this->authorize('manageRecordings', $this->meeting);
 
         $validator = Validator::make(
-            ['upload_id' => $uploadId, 'filename' => $filename, 'mime' => $mime, 'size' => $size],
+            ['upload_id' => $uploadId, 'filename' => $filename, 'mime' => $mime, 'size' => $size, 'sumber' => $sumber],
             [
                 'upload_id' => ['required', 'regex:/^upl_[A-Za-z0-9]+$/', 'max:255'],
                 'filename' => ['required', 'string', 'max:255'],
                 'mime' => ['required', 'regex:/^(audio|video)\/[A-Za-z0-9.+-]+(;.*)?$/', 'max:255'],
-                'size' => ['required', 'integer', 'min:1'],
+                // Rekaman langsung (A6.2) belum tahu ukurannya; diisi dari layanan AI saat selesai.
+                'size' => [$sumber === 'live' ? 'nullable' : 'required', 'integer', 'min:1'],
+                'sumber' => ['required', 'in:upload,live'],
             ],
         );
         if ($validator->fails()) {
@@ -120,7 +158,7 @@ class RecordingPanel extends Component
         }
 
         $this->meeting->recordings()->create([
-            'source' => RecordingSource::Upload,
+            'source' => RecordingSource::from($sumber),
             'ai_upload_id' => $uploadId,
             'filename' => $filename,
             'mime' => $mime,
@@ -131,9 +169,9 @@ class RecordingPanel extends Component
 
         activity()
             ->performedOn($this->meeting)
-            ->event('recording_upload_started')
+            ->event($sumber === 'live' ? 'recording_started' : 'recording_upload_started')
             ->withProperties(['upload_id' => $uploadId, 'filename' => $filename, 'size_bytes' => $size])
-            ->log('Unggah rekaman dimulai');
+            ->log($sumber === 'live' ? 'Perekaman langsung dimulai' : 'Unggah rekaman dimulai');
 
         return [];
     }

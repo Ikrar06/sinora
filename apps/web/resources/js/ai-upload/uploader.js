@@ -109,6 +109,48 @@ export async function uploadFile({ file, meetingId, mime, tokens, register, onPr
 }
 
 /**
+ * Unggahan tanpa ukuran di muka (perekaman langsung, A6.2): `size_bytes: null`.
+ * @returns {Promise<{upload_id: string, part_size_bytes: number}>}
+ */
+export async function createUpload({ meetingId, filename, mime, tokens, fetchImpl = fetch, sleep = wait }) {
+    const created = await request({
+        method: 'POST',
+        path: '/v1/uploads',
+        json: { meeting_id: meetingId, filename, mime, size_bytes: null },
+        tokens,
+        fetchImpl,
+        sleep,
+    });
+    if (typeof created?.upload_id !== 'string') {
+        throw new UploadError('respons', 'Layanan AI mengirim respons yang tidak dikenal.');
+    }
+
+    return created;
+}
+
+/** PUT satu bagian (idempoten sampai complete). */
+export function putPart({ uploadId, partNo, body, tokens, fetchImpl = fetch, sleep = wait }) {
+    return request({ method: 'PUT', path: `/v1/uploads/${encodeURIComponent(uploadId)}/parts/${partNo}`, body, tokens, fetchImpl, sleep });
+}
+
+/** Menyelesaikan unggahan; galat bila status akhir bukan `ready`. */
+export async function completeUpload({ uploadId, totalParts, tokens, fetchImpl = fetch, sleep = wait }) {
+    const status = await request({
+        method: 'POST',
+        path: `/v1/uploads/${encodeURIComponent(uploadId)}/complete`,
+        json: { total_parts: totalParts },
+        tokens,
+        fetchImpl,
+        sleep,
+    });
+    if (status?.status !== 'ready') {
+        throw new UploadError(status?.error?.code || 'tidak_siap', status?.error?.message || 'Rekaman belum siap di layanan AI.');
+    }
+
+    return status;
+}
+
+/**
  * Satu permintaan ke layanan AI. PUT bagian idempoten sebelum complete, jadi
  * permintaan yang sama boleh diulang setelah token diperbarui atau jaringan putus.
  */
