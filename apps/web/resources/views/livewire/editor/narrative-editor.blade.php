@@ -300,6 +300,9 @@
                 </div>
 
                 <div x-show="tab === 'rincian'" x-cloak class="editor-scroll-panel space-y-6 py-4 pe-2" role="tabpanel" x-on:click.self="unselect()">
+                    @if ($canEdit)
+                        <livewire:editor.topic-manager :meeting="$meeting" wire:key="kelola-topik" />
+                    @endif
                     @foreach ($sections as $group)
                         @continue(! $canEdit && $group['items']->isEmpty())
                         @php($section = $group['section'])
