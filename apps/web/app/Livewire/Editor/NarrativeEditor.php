@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
@@ -302,6 +303,12 @@ class NarrativeEditor extends Component
             ->withProperties(['minute_id' => $minute->id, 'version' => $minute->version])
             ->log('Teks jalannya rapat disalin');
     }
+
+    /**
+     * Topik diubah lewat Kelola topik (KF-23): muat ulang label topik butir.
+     */
+    #[On('topik-diubah')]
+    public function refreshTopics(): void {}
 
     public function render(MinuteReview $review): View
     {
