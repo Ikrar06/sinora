@@ -44,9 +44,10 @@
 
 @layer theme {
     .dark {
-        --color-accent: var(--color-maroon-300);
-        --color-accent-content: var(--color-maroon-300);
-        --color-accent-foreground: var(--color-maroon-950);
+        /* Mode gelap: isian tetap maroon (bukan merah muda); teks aksen merah terang agar terbaca. */
+        --color-accent: var(--color-maroon-500);
+        --color-accent-content: var(--color-red-400);
+        --color-accent-foreground: var(--color-white);
     }
 }
 

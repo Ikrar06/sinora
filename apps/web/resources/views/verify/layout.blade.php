@@ -10,7 +10,7 @@
     <style>
         :root { --bg:#f4f5f7; --card:#fff; --ink:#1f2933; --muted:#616e7c; --line:#e4e7eb; --ok:#0f7b45; --ok-bg:#e3f6ec; --bad:#b42318; --bad-bg:#fdecea; --warn:#8a5a00; --warn-bg:#fff4d6; --accent:#7a2222; --on-accent:#fff; }
         @media (prefers-color-scheme: dark) {
-            :root { --bg:#111418; --card:#1b1f24; --ink:#e6e8eb; --muted:#9aa5b1; --line:#2c323a; --ok:#5fd39a; --ok-bg:#12321f; --bad:#ff8a80; --bad-bg:#3a1714; --warn:#f5c451; --warn-bg:#362a0c; --accent:#e2a8a8; --on-accent:#2e0b0b; }
+            :root { --bg:#111418; --card:#1b1f24; --ink:#e6e8eb; --muted:#9aa5b1; --line:#2c323a; --ok:#5fd39a; --ok-bg:#12321f; --bad:#ff8a80; --bad-bg:#3a1714; --warn:#f5c451; --warn-bg:#362a0c; --accent:#a64040; --on-accent:#fff; }
         }
         :root { color-scheme: light dark; }
         * { box-sizing: border-box; }
