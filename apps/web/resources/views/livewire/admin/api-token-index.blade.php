@@ -55,7 +55,7 @@
                         </td>
                         <td class="px-4 py-3">
                             <div class="flex justify-end">
-                                <flux:button size="sm" variant="danger" wire:click="revoke({{ $token->id }})" wire:confirm="Cabut token {{ $token->name }}? Sistem yang memakainya tidak dapat mengakses API lagi.">Cabut</flux:button>
+                                <flux:button size="sm" variant="ghost" class="text-red-700! dark:text-red-400!" wire:click="revoke({{ $token->id }})" wire:confirm="Cabut token {{ $token->name }}? Sistem yang memakainya tidak dapat mengakses API lagi.">Cabut</flux:button>
                             </div>
                         </td>
                     </tr>

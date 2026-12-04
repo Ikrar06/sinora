@@ -9,7 +9,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
     --color-zinc-50: #fafafa;
     --color-zinc-100: #f5f5f5;
@@ -23,17 +23,31 @@
     --color-zinc-900: #171717;
     --color-zinc-950: #0a0a0a;
 
-    /* Aksen SINORA: teal (kontras AA dengan putih di mode terang, dengan teal-950 di mode gelap). */
-    --color-accent: var(--color-teal-700);
-    --color-accent-content: var(--color-teal-700);
+    /* Palet maroon SIGAP Brida Kota Makassar (sigap.brida.makassarkota.go.id), supaya SINORA terasa
+       satu keluarga dengan aplikasi yang sudah dipakai notulis. maroon-700 + putih: kontras ±10:1 (AAA). */
+    --color-maroon-50: #fdf7f7;
+    --color-maroon-100: #faeeee;
+    --color-maroon-200: #f0d1d1;
+    --color-maroon-300: #e2a8a8;
+    --color-maroon-400: #c86f6f;
+    --color-maroon-500: #a64040;
+    --color-maroon-600: #8f2f2f;
+    --color-maroon-700: #7a2222;
+    --color-maroon-800: #661b1b;
+    --color-maroon-900: #4a1313;
+    --color-maroon-950: #2e0b0b;
+
+    --color-accent: var(--color-maroon-700);
+    --color-accent-content: var(--color-maroon-700);
     --color-accent-foreground: var(--color-white);
 }
 
 @layer theme {
     .dark {
-        --color-accent: var(--color-teal-400);
-        --color-accent-content: var(--color-teal-300);
-        --color-accent-foreground: var(--color-teal-950);
+        /* Mode gelap: isian tetap maroon (bukan merah muda); teks aksen merah terang agar terbaca. */
+        --color-accent: var(--color-maroon-500);
+        --color-accent-content: var(--color-red-400);
+        --color-accent-foreground: var(--color-white);
     }
 }
 
@@ -65,3 +79,42 @@ select:focus[data-flux-control] {
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */
+
+/* ---------- Dasar aksesibilitas dan permukaan peramban (audit UI 4 Des 2026) ---------- */
+
+:root { color-scheme: light; }
+.dark { color-scheme: dark; }
+
+/* Placeholder ≥ 4,5:1 (bawaan zinc-400 hanya 2,5:1 di atas putih). */
+input::placeholder,
+textarea::placeholder { color: var(--color-zinc-500); opacity: 1; }
+.dark input::placeholder,
+.dark textarea::placeholder { color: var(--color-zinc-400); }
+
+/* Callout Flux: teks kuning dan hijau bawaan di bawah 4,5:1 di mode terang. */
+[data-flux-callout][class*="yellow"] { --callout-heading: var(--color-amber-800); --callout-text: var(--color-amber-800); --callout-icon: var(--color-amber-600); }
+[data-flux-callout][class*="green"] { --callout-heading: var(--color-green-800); --callout-text: var(--color-green-800); }
+.dark [data-flux-callout][class*="yellow"] { --callout-heading: var(--color-amber-200); --callout-text: var(--color-amber-200); --callout-icon: var(--color-amber-400); }
+.dark [data-flux-callout][class*="green"] { --callout-heading: var(--color-green-200); --callout-text: var(--color-green-300); }
+
+/* Tombol bahaya: putih di atas red-500 hanya 3,8:1; red-700 lolos AA. */
+[data-flux-button][class*="bg-red-500"] { background-color: var(--color-red-700); }
+[data-flux-button][class*="bg-red-500"]:hover { background-color: var(--color-red-800); }
+
+/* Seleksi teks dan angka tabel mengikuti palet. */
+::selection { background-color: var(--color-maroon-100); color: var(--color-maroon-900); }
+.dark ::selection { background-color: var(--color-maroon-800); color: var(--color-white); }
+table td { font-variant-numeric: tabular-nums; }
+
+/* Tautan fokus bawaan peramban diganti cincin aksen yang konsisten. */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 0.375rem; }
+
+/* Hormati pengaturan kurangi gerak: denyut berhenti, gulir langsung, transisi dipersingkat. */
+@media (prefers-reduced-motion: reduce) {
+    .animate-pulse, .animate-spin { animation: none !important; }
+    html { scroll-behavior: auto; }
+    *, ::before, ::after { transition-duration: 1ms !important; }
+}

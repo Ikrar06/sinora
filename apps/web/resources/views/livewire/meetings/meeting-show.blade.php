@@ -1,15 +1,18 @@
 @use('App\Domain\Notulensi\Formatters\MeetingTimeFormatter')
 
-<section class="w-full max-w-4xl space-y-6">
+<section class="w-full space-y-6">
     <div class="flex flex-wrap items-start justify-between gap-4">
-        <div class="space-y-2">
-            <x-meeting-status-badge :status="$meeting->status" />
-            <flux:heading size="xl" level="1">{{ $meeting->title }}</flux:heading>
+        <div class="min-w-0 space-y-1">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <flux:heading size="xl" level="1" class="break-words text-balance">{{ $meeting->title }}</flux:heading>
+                <x-meeting-status-badge :status="$meeting->status" />
+            </div>
             <flux:text>Dibuat oleh {{ $meeting->creator->name }}.</flux:text>
         </div>
         <div class="flex flex-wrap gap-2">
             @if ($meeting->current_minute_id !== null)
-                <flux:button variant="primary" icon="document-text" :href="route('meetings.editor', $meeting)" wire:navigate>Buka Editor Notula</flux:button>
+                {{-- Satu tombol utama: unduh PDF bila sudah terbit, selain itu buka editor. --}}
+                <flux:button :variant="$documentUrl ? 'filled' : 'primary'" icon="document-text" :href="route('meetings.editor', $meeting)" wire:navigate>Buka Editor Notula</flux:button>
                 <flux:button icon="users" :href="route('meetings.speakers', $meeting)" wire:navigate>Pembicara</flux:button>
                 @if ($meeting->status === App\Enums\MeetingStatus::AwaitingSignature)
                     <flux:button icon="pencil" :href="route('meetings.sign', $meeting)" wire:navigate>Tanda Tangan</flux:button>
@@ -63,78 +66,84 @@
         @endif
     @endcan
 
-    <div class="rounded-lg border border-zinc-200 p-6 dark:border-zinc-700">
-        <flux:heading size="lg" level="2">Informasi Rapat</flux:heading>
-        <dl class="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[12rem_1fr]">
-            <dt class="text-zinc-500 dark:text-zinc-400">Hari / Tanggal</dt>
-            <dd>{{ MeetingTimeFormatter::hariTanggal($meeting->date) }}</dd>
+    {{-- Layar lebar: isi kerja di kolom utama, informasi rapat di kolom samping. --}}
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div class="min-w-0 space-y-6">
+            @if ($documents->isNotEmpty())
+                <div class="rounded-lg border border-zinc-200 p-6 dark:border-zinc-700" data-test="dokumen-terbit">
+                    <flux:heading size="lg" level="2">Dokumen terbit</flux:heading>
+                    <ul class="mt-3 divide-y divide-zinc-200 border-t border-zinc-200 text-sm dark:divide-zinc-700 dark:border-zinc-700">
+                        @foreach ($documents as $doc)
+                            <li wire:key="dokumen-{{ $doc->id }}" class="flex flex-wrap items-center justify-between gap-3 py-3">
+                                <div class="min-w-0">
+                                    <div class="font-medium">{{ $doc->document_no }} (versi {{ $doc->minute->version }})</div>
+                                    <div class="text-zinc-500 dark:text-zinc-400">Terbit {{ MeetingTimeFormatter::stempel($doc->published_at) }}</div>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    @if ($loop->first)
+                                        <flux:badge size="sm" color="green">{{ $revision ? 'Berlaku, sedang direvisi' : 'Berlaku' }}</flux:badge>
+                                    @else
+                                        <flux:badge size="sm" color="zinc">Digantikan {{ $documents[$loop->index - 1]->document_no }}</flux:badge>
+                                    @endif
+                                    <flux:button size="sm" variant="ghost" icon="arrow-down-tray" :href="$documentUrls[$doc->id]">Unduh</flux:button>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
 
-            <dt class="text-zinc-500 dark:text-zinc-400">Waktu</dt>
-            <dd>{{ MeetingTimeFormatter::waktuPelaksanaan($meeting->start_time, $meeting->time_label) }}</dd>
+            <livewire:meetings.recording-panel :meeting="$meeting" />
+        </div>
+        <aside class="space-y-6 lg:sticky lg:top-6 lg:self-start">
+            <div class="rounded-lg border border-zinc-200 p-6 dark:border-zinc-700">
+                <flux:heading size="lg" level="2">Informasi Rapat</flux:heading>
+                <dl class="mt-4 grid gap-y-3 text-sm sm:grid-cols-[10rem_1fr] sm:gap-x-4 lg:grid-cols-1 lg:gap-y-1">
+                    <dt class="text-zinc-500 lg:mt-2 dark:text-zinc-400">Hari / Tanggal</dt>
+                    <dd>{{ MeetingTimeFormatter::hariTanggal($meeting->date) }}</dd>
 
-            <dt class="text-zinc-500 dark:text-zinc-400">Tempat</dt>
-            <dd>{{ $meeting->location }}</dd>
+                    <dt class="text-zinc-500 lg:mt-2 dark:text-zinc-400">Waktu</dt>
+                    <dd>{{ MeetingTimeFormatter::waktuPelaksanaan($meeting->start_time, $meeting->time_label) }}</dd>
 
-            <dt class="text-zinc-500 dark:text-zinc-400">Acara / Pembahasan</dt>
-            <dd>{{ $meeting->title }}</dd>
+                    <dt class="text-zinc-500 lg:mt-2 dark:text-zinc-400">Tempat</dt>
+                    <dd>{{ $meeting->location }}</dd>
 
-            <dt class="text-zinc-500 dark:text-zinc-400">Pimpinan Rapat</dt>
-            <dd>
-                {{ $meeting->chair_name ?? '-' }}
-                @if ($meeting->chair)
-                    <span class="text-zinc-500 dark:text-zinc-400">(akun SINORA: {{ $meeting->chair->name }})</span>
-                @endif
-            </dd>
+                    <dt class="text-zinc-500 lg:mt-2 dark:text-zinc-400">Acara / Pembahasan</dt>
+                    <dd>{{ $meeting->title }}</dd>
 
-            <dt class="text-zinc-500 dark:text-zinc-400">Peserta Rapat</dt>
-            <dd>{{ $meeting->participants_summary ?? '-' }}</dd>
+                    <dt class="text-zinc-500 lg:mt-2 dark:text-zinc-400">Pimpinan Rapat</dt>
+                    <dd>
+                        {{ $meeting->chair_name ?? '-' }}
+                        @if ($meeting->chair)
+                            <span class="text-zinc-500 dark:text-zinc-400">(akun SINORA: {{ $meeting->chair->name }})</span>
+                        @endif
+                    </dd>
 
-            <dt class="text-zinc-500 dark:text-zinc-400">Notulis</dt>
-            <dd>{{ $meeting->secretary->name }}</dd>
-        </dl>
+                    <dt class="text-zinc-500 lg:mt-2 dark:text-zinc-400">Peserta Rapat</dt>
+                    <dd>{{ $meeting->participants_summary ?? '-' }}</dd>
+
+                    <dt class="text-zinc-500 lg:mt-2 dark:text-zinc-400">Notulis</dt>
+                    <dd>{{ $meeting->secretary->name }}</dd>
+                </dl>
+            </div>
+
+            @if ($meeting->agenda)
+                <div class="rounded-lg border border-zinc-200 p-6 dark:border-zinc-700">
+                    <flux:heading size="lg" level="2">Agenda</flux:heading>
+                    <p class="mt-3 whitespace-pre-line text-sm">{{ $meeting->agenda }}</p>
+                </div>
+            @endif
+
+            @if ($meeting->participants)
+                <div class="rounded-lg border border-zinc-200 p-6 dark:border-zinc-700">
+                    <flux:heading size="lg" level="2">Daftar peserta</flux:heading>
+                    <ul class="mt-3 list-disc space-y-1 ps-5 text-sm">
+                        @foreach ($meeting->participants as $name)
+                            <li>{{ $name }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+        </aside>
     </div>
-
-    @if ($documents->isNotEmpty())
-        <div class="rounded-lg border border-zinc-200 p-6 dark:border-zinc-700" data-test="dokumen-terbit">
-            <flux:heading size="lg" level="2">Dokumen terbit</flux:heading>
-            <ul class="mt-4 divide-y divide-zinc-200 rounded-md border border-zinc-200 text-sm dark:divide-zinc-700 dark:border-zinc-700">
-                @foreach ($documents as $doc)
-                    <li wire:key="dokumen-{{ $doc->id }}" class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                        <div class="min-w-0">
-                            <div class="font-medium">{{ $doc->document_no }} · versi {{ $doc->minute->version }}</div>
-                            <div class="text-zinc-500 dark:text-zinc-400">Terbit {{ MeetingTimeFormatter::stempel($doc->published_at) }}</div>
-                        </div>
-                        <div class="flex items-center gap-3">
-                            @if ($loop->first)
-                                <flux:badge size="sm" color="green">{{ $revision ? 'Berlaku, sedang direvisi' : 'Berlaku' }}</flux:badge>
-                            @else
-                                <flux:badge size="sm" color="zinc">Digantikan {{ $documents[$loop->index - 1]->document_no }}</flux:badge>
-                            @endif
-                            <flux:button size="sm" variant="ghost" icon="arrow-down-tray" :href="$documentUrls[$doc->id]">Unduh</flux:button>
-                        </div>
-                    </li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
-    <livewire:meetings.recording-panel :meeting="$meeting" />
-
-    @if ($meeting->agenda)
-        <div class="rounded-lg border border-zinc-200 p-6 dark:border-zinc-700">
-            <flux:heading size="lg" level="2">Agenda</flux:heading>
-            <p class="mt-3 whitespace-pre-line text-sm">{{ $meeting->agenda }}</p>
-        </div>
-    @endif
-
-    @if ($meeting->participants)
-        <div class="rounded-lg border border-zinc-200 p-6 dark:border-zinc-700">
-            <flux:heading size="lg" level="2">Daftar peserta</flux:heading>
-            <ul class="mt-3 list-disc space-y-1 ps-5 text-sm">
-                @foreach ($meeting->participants as $name)
-                    <li>{{ $name }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
 </section>

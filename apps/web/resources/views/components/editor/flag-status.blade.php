@@ -6,20 +6,24 @@
 {{-- Status bagian bertanda (KF-11, A6.4). @click.stop agar tombol tidak ikut memicu sorotan kartu. --}}
 @if ($item->flagged)
     @if ($item->confirmed_at === null)
-        <div class="mt-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-700 dark:bg-amber-900/30" @click.stop>
-            <p class="font-medium text-amber-900 dark:text-amber-100">Perlu ditinjau: {{ FlagReason::labelFor($item->flag_reason) }}</p>
+        <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm" @click.stop>
+            <p class="flex items-center gap-1.5 font-medium text-amber-800 dark:text-amber-200">
+                <flux:icon.exclamation-triangle variant="mini" class="size-4 shrink-0" />
+                Perlu ditinjau: {{ FlagReason::labelFor($item->flag_reason) }}
+            </p>
             @if ($canEdit)
-                <flux:button size="sm" class="mt-2" wire:click="confirm({{ $item->id }})"
+                <flux:button size="xs" wire:click="confirm({{ $item->id }})"
                     wire:confirm="Konfirmasi bahwa isi bagian ini sudah Anda periksa terhadap rekaman?">Konfirmasi</flux:button>
             @endif
         </div>
     @else
-        <div class="mt-3 rounded-md border border-green-300 bg-green-50 p-3 text-sm dark:border-green-800 dark:bg-green-900/30" @click.stop>
-            <p class="text-green-900 dark:text-green-100">
+        <div class="mt-3 text-sm" @click.stop>
+            <p class="flex items-center gap-1.5 text-green-800 dark:text-green-300">
+                <flux:icon.check-circle variant="mini" class="size-4 shrink-0" />
                 Dikonfirmasi{{ $item->confirmer ? ' oleh '.$item->confirmer->name : '' }}, {{ MeetingTimeFormatter::stempel($item->confirmed_at) }}.
             </p>
             @if ($canEdit)
-                <button type="button" class="mt-1 text-xs text-green-900 underline dark:text-green-100" wire:click="unconfirm({{ $item->id }})">Batalkan konfirmasi</button>
+                <button type="button" class="ms-5.5 mt-1 text-xs text-zinc-600 underline underline-offset-2 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100" wire:click="unconfirm({{ $item->id }})">Batalkan konfirmasi</button>
             @endif
         </div>
     @endif

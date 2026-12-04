@@ -28,7 +28,7 @@
                 <dd>
                     <ul class="signers">
                         @foreach ($penandaTangan as $penanda)
-                            <li>{{ $penanda['nama'] }} <span class="muted">· {{ $penanda['peran'] }}, {{ $penanda['waktu'] }}</span></li>
+                            <li>{{ $penanda['nama'] }}<br><span class="muted">{{ $penanda['peran'] }}, {{ $penanda['waktu'] }}</span></li>
                         @endforeach
                     </ul>
                 </dd>

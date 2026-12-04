@@ -1,15 +1,15 @@
 @use('App\Domain\Notulensi\Formatters\MeetingTimeFormatter')
 
-<section class="w-full max-w-4xl space-y-6">
+<section class="w-full space-y-6">
     <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="space-y-1">
             <flux:heading size="xl" level="1">Pemetaan Pembicara</flux:heading>
-            <flux:text>{{ $meeting->title }} · {{ MeetingTimeFormatter::hariTanggal($meeting->date) }}</flux:text>
+            <flux:text>{{ $meeting->title }}, {{ MeetingTimeFormatter::hariTanggal($meeting->date) }}</flux:text>
         </div>
         <flux:button icon="arrow-left" :href="route('meetings.editor', $meeting)" wire:navigate>Kembali ke editor</flux:button>
     </div>
 
-    <flux:text>
+    <flux:text class="max-w-[70ch] text-pretty">
         Dengarkan cuplikan setiap label, lalu isi nama dan jabatan pembicaranya. Nama tampil di transkrip;
         di jalannya rapat dan Salin Teks, pembicara disebut dengan jabatannya bila diisi, selain itu dengan namanya.
         Teks transkrip tidak diubah.
@@ -25,7 +25,7 @@
         <flux:text class="text-sm">Cuplikan audio belum tersedia untuk rapat ini.</flux:text>
     @endif
 
-    <div class="space-y-4">
+    <div class="grid items-start gap-4 xl:grid-cols-2">
         @forelse ($speakers as $speaker)
             <article wire:key="pembicara-{{ $speaker->id }}" data-test="pembicara-{{ $speaker->label }}"
                 class="rounded-lg border p-4 {{ $speaker->merged_into_id ? 'border-dashed border-zinc-300 dark:border-zinc-600' : 'border-zinc-200 dark:border-zinc-700' }}">
@@ -39,9 +39,9 @@
                             @if ($speaker->merged_into_id)
                                 Digabungkan ke {{ $speakers->firstWhere('id', $speaker->merged_into_id)?->label }}.
                             @else
-                                Waktu bicara {{ MeetingTimeFormatter::offset($speaker->talk_time_ms) }} · {{ $speaker->segments_count }} segmen
+                                Waktu bicara {{ MeetingTimeFormatter::offset($speaker->talk_time_ms) }}, {{ $speaker->segments_count }} segmen.
                                 @if ($speaker->name)
-                                    · Disebut di narasi sebagai “{{ $names->nameFor($speaker->label) }}”
+                                    Disebut di narasi sebagai “{{ $names->nameFor($speaker->label) }}”.
                                 @endif
                             @endif
                         </flux:text>
@@ -103,7 +103,7 @@
                                         <option value="">Gabungkan ke…</option>
                                         @foreach ($targets as $target)
                                             @continue($target->id === $speaker->id)
-                                            <option value="{{ $target->id }}">{{ $target->label }} · {{ $names->fullNameFor($target->label) }}</option>
+                                            <option value="{{ $target->id }}">{{ $target->label }} ({{ $names->fullNameFor($target->label) }})</option>
                                         @endforeach
                                     </select>
                                     <flux:button size="sm" x-bind:disabled="tujuan === ''"
@@ -133,7 +133,7 @@
                                                     <option value="">Pindahkan ke…</option>
                                                     @foreach ($targets as $target)
                                                         @continue($target->id === $speaker->id)
-                                                        <option value="{{ $target->id }}">{{ $target->label }} · {{ $names->fullNameFor($target->label) }}</option>
+                                                        <option value="{{ $target->id }}">{{ $target->label }} ({{ $names->fullNameFor($target->label) }})</option>
                                                     @endforeach
                                                 </select>
                                             @endif

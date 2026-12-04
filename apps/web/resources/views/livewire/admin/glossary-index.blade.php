@@ -23,12 +23,12 @@
         <form wire:submit="import" class="space-y-4 rounded-lg border border-zinc-200 p-4 dark:border-zinc-700">
             <flux:heading size="lg" level="2">Impor CSV</flux:heading>
             <flux:text>Kolom <code>istilah,keterangan</code> (koma atau titik koma). Istilah yang sudah ada diperbarui keterangannya.</flux:text>
-            <flux:input type="file" wire:model="csv" label="Berkas CSV" accept=".csv,text/csv,text/plain" />
+            <x-file-picker wire:model="csv" label="Berkas CSV" accept=".csv,text/csv,text/plain" />
             <flux:button type="submit">Impor</flux:button>
         </form>
     </div>
 
-    <flux:input wire:model.live.debounce.300ms="search" placeholder="Cari istilah atau keterangan" icon="magnifying-glass" class="max-w-md" />
+    <flux:input wire:model.live.debounce.300ms="search" placeholder="Cari istilah atau keterangan…" aria-label="Cari istilah" icon="magnifying-glass" class="max-w-md" />
 
     <div class="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-700">
         <table class="min-w-full divide-y divide-zinc-200 text-sm dark:divide-zinc-700">
@@ -47,7 +47,7 @@
                         <td class="px-4 py-3">
                             <div class="flex justify-end gap-2">
                                 <flux:button size="sm" wire:click="edit({{ $item->id }})">Ubah</flux:button>
-                                <flux:button size="sm" variant="danger" wire:click="delete({{ $item->id }})" wire:confirm="Hapus istilah {{ $item->term }}?">Hapus</flux:button>
+                                <flux:button size="sm" variant="ghost" class="text-red-700! dark:text-red-400!" wire:click="delete({{ $item->id }})" wire:confirm="Hapus istilah {{ $item->term }}?">Hapus</flux:button>
                             </div>
                         </td>
                     </tr>

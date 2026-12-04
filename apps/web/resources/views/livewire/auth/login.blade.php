@@ -17,7 +17,8 @@
                 required
                 autofocus
                 autocomplete="email"
-                placeholder="email@example.com"
+                spellcheck="false"
+                placeholder="nama@makassarkota.go.id"
             />
 
             <!-- Password -->

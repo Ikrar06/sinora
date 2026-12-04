@@ -17,7 +17,7 @@
             }
             this.marked = seqs.map((seq) => document.getElementById('segmen-' + seq)).filter(Boolean);
             this.marked.forEach((el) => el.classList.add('segmen-evidence'));
-            this.marked[0]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            this.marked[0]?.scrollIntoView({ block: 'center', behavior: (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth') });
         },
         selectAndSeek(seq, ms) {
             if (this.activePlayingSeq !== null) {
@@ -48,7 +48,7 @@
                 const el = document.getElementById('segmen-' + current);
                 if (el) {
                     el.classList.add('segmen-playing');
-                    el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                    el.scrollIntoView({ block: 'nearest', behavior: (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth') });
                 }
             }
         }
@@ -57,65 +57,30 @@
     x-on:audio-waktu.window="onAudioTime($event.detail.ms)">
     {{-- Gaya sorotan transkrip dengan kontras tinggi di mode terang maupun gelap --}}
     <style>
-    /* Hover segmen transkrip biasa */
-    .segmen-item {
-        transition: background-color 0.15s ease;
-    }
+    /* Segmen transkrip: tint dari token, tanpa garis samping. */
+    .segmen-item { transition: background-color 0.15s ease; }
     .segmen-item:hover:not(.segmen-playing):not(.segmen-evidence) {
-        background-color: rgba(0, 0, 0, 0.04);
-    }
-    .dark .segmen-item:hover:not(.segmen-playing):not(.segmen-evidence) {
-        background-color: rgba(255, 255, 255, 0.06);
+        background-color: color-mix(in srgb, var(--color-zinc-500) 6%, transparent);
     }
 
-    /* Sorotan bukti (klik dari butir notula di kolom kiri) */
-    .segmen-evidence {
-        background-color: #fefce8 !important;
-        box-shadow: inset 3px 0 0 0 #d97706 !important;
-    }
-    .segmen-evidence .segmen-meta {
-        color: #92400e !important;
-    }
-    .segmen-evidence .segmen-body {
-        color: #451a03 !important;
-    }
+    /* Bukti dari butir notula yang dipilih di kolom kiri. */
+    .segmen-evidence { background-color: var(--color-amber-50) !important; }
+    .segmen-evidence .segmen-meta { color: var(--color-amber-800) !important; }
+    .dark .segmen-evidence { background-color: color-mix(in srgb, var(--color-amber-500) 16%, transparent) !important; }
+    .dark .segmen-evidence .segmen-meta { color: var(--color-amber-200) !important; }
 
-    .dark .segmen-evidence {
-        background-color: rgba(217, 119, 6, 0.18) !important;
-        box-shadow: inset 3px 0 0 0 #f59e0b !important;
-    }
-    .dark .segmen-evidence .segmen-meta {
-        color: #fcd34d !important;
-    }
-    .dark .segmen-evidence .segmen-body {
-        color: #fef3c7 !important;
-    }
+    /* Segmen yang sedang diputar. */
+    .segmen-playing { background-color: color-mix(in srgb, var(--color-accent) 8%, transparent) !important; }
+    .segmen-playing .segmen-meta { color: var(--color-accent-content) !important; font-weight: 600; }
+    .dark .segmen-playing { background-color: color-mix(in srgb, var(--color-accent) 16%, transparent) !important; }
 
-    /* Sorotan audio aktif saat diputar / diklik */
-    .segmen-playing {
-        background-color: #f0f9ff !important;
-        box-shadow: inset 3px 0 0 0 #0284c7 !important;
-    }
-    .segmen-playing .segmen-meta {
-        color: #0369a1 !important;
-    }
-    .segmen-playing .segmen-body {
-        color: #0c4a6e !important;
-    }
-
-    .dark .segmen-playing {
-        background-color: rgba(2, 132, 199, 0.22) !important;
-        box-shadow: inset 3px 0 0 0 #38bdf8 !important;
-    }
-    .dark .segmen-playing .segmen-meta {
-        color: #7dd3fc !important;
-    }
-    .dark .segmen-playing .segmen-body {
-        color: #ffffff !important;
-    }
+    /* Daftar panjang (rapat 60+ menit): lewati render segmen di luar layar. */
+    .segmen-item { content-visibility: auto; contain-intrinsic-size: auto 4rem; }
 
     /* Kontainer scroll mandiri kolom transkrip */
     .transcript-scroll-panel {
+        /* Acuan posisi untuk teks sr-only di dalamnya; tanpa ini teks itu memanjangkan halaman. */
+        position: relative;
         max-height: calc(100vh - 280px) !important;
         min-height: 350px !important;
         overflow-y: auto !important;
@@ -137,24 +102,25 @@
     </style>
     <div class="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-zinc-700">
         <flux:heading size="lg" level="2">Transkrip</flux:heading>
-        <button type="button" @click="autoFollow = !autoFollow"
-            :class="autoFollow ? 'bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300' : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800'"
-            class="rounded px-2 py-0.5 text-xs font-medium transition-colors"
+        <button type="button" @click="autoFollow = !autoFollow" :aria-pressed="autoFollow ? 'true' : 'false'"
+            :class="autoFollow ? 'bg-accent/10 text-accent-content' : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'"
+            class="inline-flex min-h-7 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors"
             title="Gulir transkrip otomatis mengikuti posisi rekaman audio">
-            <span x-text="autoFollow ? '● Ikuti audio' : '○ Manual'"></span>
+            <span aria-hidden="true" class="size-1.5 rounded-full" :class="autoFollow ? 'bg-accent' : 'bg-zinc-400'"></span>
+            Ikuti audio
         </button>
     </div>
     <ol class="transcript-scroll-panel divide-y divide-zinc-100 text-sm dark:divide-zinc-800">
         @forelse ($segments as $segment)
-            <li id="segmen-{{ $segment->seq }}" wire:key="segmen-{{ $segment->seq }}"
-                x-on:click="selectAndSeek({{ $segment->seq }}, {{ $segment->start_ms }})"
-                class="segmen-item cursor-pointer px-4 py-2 transition-colors"
-                title="Klik untuk putar audio dari segmen ini">
-                <div class="segmen-meta flex gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-                    <span class="font-mono">{{ MeetingTimeFormatter::offset($segment->start_ms) }}</span>
-                    <span class="font-medium">{{ $speakers->fullNameFor($segment->speaker?->label) }}</span>
-                </div>
-                <p class="segmen-body mt-1 text-zinc-800 dark:text-zinc-200">{{ $segment->text_clean }}</p>
+            <li id="segmen-{{ $segment->seq }}" wire:key="segmen-{{ $segment->seq }}" class="segmen-item">
+                <button type="button" x-on:click="selectAndSeek({{ $segment->seq }}, {{ $segment->start_ms }})"
+                    class="block w-full px-4 py-2.5 text-start" title="Putar audio dari segmen ini">
+                    <span class="segmen-meta flex gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                        <span class="font-mono tabular-nums">{{ MeetingTimeFormatter::offset($segment->start_ms) }}</span>
+                        <span class="font-medium">{{ $speakers->fullNameFor($segment->speaker?->label) }}</span>
+                    </span>
+                    <span class="segmen-body mt-1 block text-pretty text-zinc-800 dark:text-zinc-200">{{ $segment->text_clean }}</span>
+                </button>
             </li>
         @empty
             <li class="px-4 py-6 text-center text-zinc-500 dark:text-zinc-400">Transkrip belum tersedia.</li>

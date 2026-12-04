@@ -35,7 +35,7 @@ class SpeakerNamesTest extends TestCase
         ]);
 
         $this->assertSame('Kepala Brida', $names->nameFor('SPK_1'));
-        $this->assertSame('Andi Saputra · Kepala Brida', $names->fullNameFor('SPK_1'));
+        $this->assertSame('Andi Saputra (Kepala Brida)', $names->fullNameFor('SPK_1'));
         $this->assertSame('Rina', $names->nameFor('SPK_2'));
         $this->assertSame('Rina', $names->fullNameFor('SPK_2'));
         // Jabatan tanpa nama belum dianggap terpetakan.
@@ -59,7 +59,7 @@ class SpeakerNamesTest extends TestCase
         ]);
 
         $this->assertSame('Kepala Brida', $names->nameFor('SPK_2'));
-        $this->assertSame('Andi Saputra · Kepala Brida', $names->fullNameFor('SPK_3'));
+        $this->assertSame('Andi Saputra (Kepala Brida)', $names->fullNameFor('SPK_3'));
         // Tujuan yang belum dipetakan: memakai label tujuan, bukan nama lama label asal.
         $this->assertSame('Pembicara 5', $names->nameFor('SPK_4'));
         // Putaran dan tujuan yang tidak ada tidak membuat galat.

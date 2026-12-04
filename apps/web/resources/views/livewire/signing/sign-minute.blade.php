@@ -1,15 +1,12 @@
 @use('App\Domain\Notulensi\Formatters\MeetingTimeFormatter')
 @use('App\Enums\SignerRole')
 
-<section class="w-full max-w-4xl space-y-6">
+<section class="w-full space-y-6">
     <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="space-y-1">
             <flux:heading size="xl" level="1">Tanda Tangan Notula</flux:heading>
             <flux:text>
-                {{ $meeting->title }} · {{ MeetingTimeFormatter::hariTanggal($meeting->date) }}
-                @if ($awaiting)
-                    · Versi {{ $minute->version }}
-                @endif
+                {{ $meeting->title }}, {{ MeetingTimeFormatter::hariTanggal($meeting->date) }}@if ($awaiting), versi {{ $minute->version }}@endif
             </flux:text>
         </div>
         <flux:button icon="arrow-left" :href="route('meetings.show', $meeting)" wire:navigate>Kembali ke rapat</flux:button>
@@ -39,7 +36,7 @@
             </flux:callout>
         @elseif ($complete)
             {{-- PDF diterbitkan job antrean; halaman diperbarui sampai notula final. --}}
-            <div wire:poll.5s>
+            <div wire:poll.5s aria-live="polite">
                 <flux:callout variant="success" icon="check-circle" heading="Tanda tangan lengkap">
                     <flux:callout.text>Semua penanda tangan sudah menandatangani versi {{ $minute->version }}. PDF notula sedang diterbitkan, biasanya kurang dari 1 menit. Halaman ini diperbarui otomatis.</flux:callout.text>
                 </flux:callout>
