@@ -1,6 +1,7 @@
 @use('App\Domain\Notulensi\Ai\AiErrorLabel')
 @use('App\Domain\Notulensi\Ai\AiJobRetry')
 @use('App\Domain\Notulensi\Ai\StageLabel')
+@use('App\Domain\Notulensi\Ai\ProcessingEstimate')
 @use('App\Enums\AiJobStatus')
 @use('App\Enums\UploadStatus')
 
@@ -144,12 +145,25 @@
                             @break
                         @case (AiJobStatus::Queued)
                             <div class="font-medium">Dalam antrean layanan AI</div>
+                            @if ($audioMs)
+                                <div class="text-zinc-600 dark:text-zinc-400" data-test="perkiraan-waktu">Setelah mulai, pemrosesan memakan waktu {{ ProcessingEstimate::duration(ProcessingEstimate::totalSeconds($audioMs)) }}.</div>
+                            @endif
                             @break
                         @case (AiJobStatus::Running)
                             <div class="font-medium">{{ StageLabel::for($job->stage) }} · {{ (int) round($job->progress * 100) }}%</div>
                             <div class="h-2 w-full overflow-hidden rounded bg-zinc-200 dark:bg-zinc-700">
                                 <div class="h-2 bg-zinc-800 transition-all dark:bg-zinc-200" style="width: {{ (int) round($job->progress * 100) }}%"></div>
                             </div>
+                            @php
+                                $sisa = ProcessingEstimate::remainingSeconds($job->progress, $job->started_at, $audioMs, now());
+                                $bagian = array_filter([
+                                    $job->started_at ? 'Berjalan '.ProcessingEstimate::elapsed($job->started_at, now()) : null,
+                                    $sisa !== null ? ProcessingEstimate::duration($sisa).' lagi' : null,
+                                ]);
+                            @endphp
+                            @if ($bagian)
+                                <div class="text-zinc-600 dark:text-zinc-400" data-test="perkiraan-waktu">{{ ucfirst(implode(' · ', $bagian)) }}</div>
+                            @endif
                             @break
                         @case (AiJobStatus::Succeeded)
                             @if ($job->result_imported_at)

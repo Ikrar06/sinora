@@ -333,6 +333,7 @@ class RecordingPanel extends Component
 
         return view('livewire.meetings.recording-panel', [
             'recordings' => $recordings,
+            'audioMs' => $job instanceof AiJob ? $this->audioMs($job) : null,
             'processed' => $this->meeting->minutes()->exists(),
             'job' => $job,
             'canManage' => $canManage,
@@ -346,6 +347,14 @@ class RecordingPanel extends Component
     private function latestJob(): ?AiJob
     {
         return $this->meeting->aiJobs()->latest('id')->first();
+    }
+
+    /** Total durasi rekaman yang diproses job (null bila belum diketahui). */
+    private function audioMs(AiJob $job): ?int
+    {
+        $total = (int) $job->recordings()->sum('duration_ms');
+
+        return $total > 0 ? $total : null;
     }
 
     private function needsPolling(AiJob $job): bool
