@@ -79,6 +79,8 @@
 
     /* Kontainer scroll mandiri kolom transkrip */
     .transcript-scroll-panel {
+        /* Acuan posisi untuk teks sr-only di dalamnya; tanpa ini teks itu memanjangkan halaman. */
+        position: relative;
         max-height: calc(100vh - 280px) !important;
         min-height: 350px !important;
         overflow-y: auto !important;

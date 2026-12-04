@@ -56,6 +56,8 @@
 
     /* Kontainer scroll mandiri kolom notula */
     .editor-scroll-panel {
+        /* Acuan posisi untuk teks sr-only di dalamnya; tanpa ini teks itu memanjangkan halaman. */
+        position: relative;
         max-height: calc(100vh - 140px) !important;
         min-height: 420px !important;
         overflow-y: auto !important;
@@ -143,18 +145,18 @@
         @endif
 
         {{-- Versi (KF-12): Simpan versi membekukan versi kerja; versi 1 berisi draf asli dari AI. --}}
-        <div class="rounded-lg border border-zinc-200 p-4 dark:border-zinc-700">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border border-zinc-200 px-4 py-3 dark:border-zinc-700">
             @if ($canEdit)
-                <form wire:submit="saveVersion" novalidate class="flex flex-wrap items-end gap-3">
-                    <div class="min-w-64 flex-1">
-                        <flux:input wire:model="versionNote" label="Catatan versi" description="Opsional. Contoh: setelah dicek dengan rekaman." />
+                <form wire:submit="saveVersion" novalidate class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                    <div class="min-w-56 flex-1">
+                        <flux:input wire:model="versionNote" size="sm" label="Catatan versi" label:sr-only aria-label="Catatan versi" placeholder="Catatan versi (opsional), mis. setelah dicek dengan rekaman…" />
                     </div>
-                    <flux:button type="submit" icon="bookmark-square">Simpan versi</flux:button>
+                    <flux:button type="submit" size="sm" icon="bookmark-square">Simpan versi</flux:button>
                 </form>
             @endif
-            <details @class(['mt-3' => $canEdit])>
-                <summary class="cursor-pointer text-sm">Riwayat versi ({{ $savedVersions->count() }} tersimpan)</summary>
-                <ul class="mt-2 space-y-1 text-sm">
+            <details class="group text-sm">
+                <summary class="cursor-pointer select-none font-medium text-zinc-700 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white">Riwayat versi ({{ $savedVersions->count() }})</summary>
+                <ul class="mt-2 space-y-1">
                     @foreach ($savedVersions as $saved)
                         <li wire:key="versi-{{ $saved->id }}">
                             <span class="font-medium">Versi {{ $saved->version }}</span>
@@ -169,14 +171,16 @@
         </div>
 
         @if ($unresolved > 0)
-            <flux:callout variant="warning" icon="lock-closed" :heading="$unresolved.' bagian belum dikonfirmasi'">
-                <flux:callout.text>Salin Teks, Ajukan Tanda Tangan, dan Ekspor PDF dikunci sampai semua bagian bertanda dikonfirmasi atau dihapus.</flux:callout.text>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm dark:border-amber-800 dark:bg-amber-950/30" role="status">
+                <flux:icon.lock-closed variant="mini" class="size-5 shrink-0 text-amber-600 dark:text-amber-400" />
+                <p class="min-w-0 flex-1 text-amber-900 dark:text-amber-100">
+                    <span class="font-semibold">{{ $unresolved }} bagian belum dikonfirmasi.</span>
+                    Salin Teks, Ajukan Tanda Tangan, dan Ekspor PDF dikunci sampai semua bagian bertanda dikonfirmasi atau dihapus.
+                </p>
                 @if ($canEdit)
-                    <div class="mt-3">
-                        <flux:button size="sm" variant="filled" wire:click="confirmAll">Konfirmasi Semua</flux:button>
-                    </div>
+                    <flux:button size="sm" wire:click="confirmAll">Konfirmasi Semua</flux:button>
                 @endif
-            </flux:callout>
+            </div>
         @elseif ($sigapText !== null)
             {{-- Salin Teks (KF-24): teks ada di halaman hanya bila tidak terkunci. Clipboard API butuh HTTPS atau
                  localhost, jadi ada cadangan seleksi textarea. --}}

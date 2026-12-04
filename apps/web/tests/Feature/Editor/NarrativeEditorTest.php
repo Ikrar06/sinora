@@ -400,7 +400,7 @@ class NarrativeEditorTest extends TestCase
             ->assertSee('Versi kerja 1')
             ->assertSee('Belum ada perubahan')
             ->assertDontSee('sejak versi 0')
-            ->assertSee('Riwayat versi (0 tersimpan)');
+            ->assertSee('Riwayat versi (0)');
     }
 
     public function test_editor_without_a_draft_explains_why(): void
