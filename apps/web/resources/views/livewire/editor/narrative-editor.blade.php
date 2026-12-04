@@ -40,13 +40,13 @@
         background-color: rgba(255, 255, 255, 0.04);
     }
 
+    /* Kartu aktif mengikuti warna aksen SINORA (teal). */
     .notula-card-active {
-        background-color: rgba(2, 132, 199, 0.08) !important;
-        box-shadow: inset 0 0 0 2px #0284c7 !important;
+        background-color: color-mix(in srgb, var(--color-accent) 7%, transparent) !important;
+        box-shadow: inset 0 0 0 2px var(--color-accent) !important;
     }
     .dark .notula-card-active {
-        background-color: rgba(2, 132, 199, 0.18) !important;
-        box-shadow: inset 0 0 0 2px #38bdf8 !important;
+        background-color: color-mix(in srgb, var(--color-accent) 14%, transparent) !important;
     }
 
     /* Tombol pengatur kecepatan audio */
@@ -90,7 +90,7 @@
                     @if ($minute->isEditable())
                         · Versi kerja {{ $minute->version }}
                         @if ($minute->edited_at)
-                            · <span data-autosave>Perubahan tersimpan otomatis {{ MeetingTimeFormatter::jam($minute->edited_at) }}</span>
+                            · <span data-autosave class="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent-content"><flux:icon.check-circle variant="micro" /> Tersimpan otomatis {{ MeetingTimeFormatter::jam($minute->edited_at) }}</span>
                         @else
                             {{-- Notula yang diimpor sebelum ada versi tersimpan belum punya versi pembanding. --}}
                             · Belum ada perubahan{{ $savedVersions->isNotEmpty() ? ' sejak versi '.$savedVersions->first()->version : '' }}
@@ -227,16 +227,17 @@
             </div>
         @endif
 
-        <div class="grid gap-6 lg:grid-cols-2">
+        {{-- Narasi lebih lebar dari panel transkrip (3:2): narasi adalah isi utama yang disunting. --}}
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div class="rounded-lg border border-zinc-200 overflow-hidden dark:border-zinc-700">
                 <div class="flex items-center justify-between border-b border-zinc-200 px-4 pt-1.5 dark:border-zinc-700">
                     <div class="flex gap-2" role="tablist">
                         <button type="button" role="tab" x-on:click="tab = 'jalannya'" :aria-selected="tab === 'jalannya'"
                             class="-mb-px border-b-2 px-3 py-2 text-sm font-medium"
-                            :class="tab === 'jalannya' ? 'border-zinc-800 dark:border-white text-zinc-900 dark:text-white font-semibold' : 'border-transparent text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200'">Jalannya Rapat</button>
+                            :class="tab === 'jalannya' ? 'border-accent text-zinc-900 dark:text-white font-semibold' : 'border-transparent text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200'">Jalannya Rapat</button>
                         <button type="button" role="tab" x-on:click="tab = 'rincian'" :aria-selected="tab === 'rincian'"
                             class="-mb-px border-b-2 px-3 py-2 text-sm font-medium"
-                            :class="tab === 'rincian' ? 'border-zinc-800 dark:border-white text-zinc-900 dark:text-white font-semibold' : 'border-transparent text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200'">Rincian</button>
+                            :class="tab === 'rincian' ? 'border-accent text-zinc-900 dark:text-white font-semibold' : 'border-transparent text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200'">Rincian</button>
                     </div>
                 </div>
 
@@ -250,12 +251,12 @@
                             @php($seqs = array_column($paragraph->evidence ?? [], 'segment_seq'))
                             <article id="paragraf-{{ $paragraph->id }}" wire:key="paragraf-{{ $paragraph->id }}" tabindex="0"
                                 @if ($canEdit) wire:sort:item="{{ $paragraph->id }}" @endif
-                                class="notula-card cursor-pointer rounded-lg border p-4 {{ $paragraph->isUnresolvedFlag() ? 'border-amber-300 dark:border-amber-700' : 'border-zinc-200 dark:border-zinc-700' }}"
+                                class="notula-card cursor-pointer rounded-lg border p-4 {{ $paragraph->isUnresolvedFlag() ? 'border-amber-300 border-l-4 border-l-amber-500 bg-amber-50/40 dark:border-amber-700 dark:border-l-amber-500 dark:bg-amber-950/20' : 'border-zinc-200 dark:border-zinc-700' }}"
                                 :class="active === 'paragraf-{{ $paragraph->id }}' ? 'notula-card-active' : ''"
                                 x-on:click="sorot('paragraf-{{ $paragraph->id }}', @js($seqs))"
                                 x-on:keydown.enter="sorot('paragraf-{{ $paragraph->id }}', @js($seqs))">
                                 <div class="flex gap-3">
-                                    <span class="font-semibold">{{ $loop->iteration }}.</span>
+                                    <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent/10 text-sm font-semibold tabular-nums text-accent-content" aria-label="Paragraf {{ $loop->iteration }}">{{ $loop->iteration }}</span>
                                     <div class="flex-1">
                                         @if ($canEdit && $editingId === $paragraph->id)
                                             <x-editor.item-form label="Isi paragraf" />
@@ -264,7 +265,7 @@
                                         @endif
                                     </div>
                                 </div>
-                                <div class="mt-2 flex flex-wrap gap-2 ps-6 text-xs">
+                                <div class="mt-2 flex flex-wrap gap-2 ps-10 text-xs">
                                     @if (isset($seqs[0], $segmentStarts[$seqs[0]]))
                                         <span class="rounded bg-zinc-100 px-2 py-0.5 font-mono dark:bg-zinc-700">{{ MeetingTimeFormatter::offset($segmentStarts[$seqs[0]]) }}</span>
                                     @elseif ($paragraph->origin_key === null)

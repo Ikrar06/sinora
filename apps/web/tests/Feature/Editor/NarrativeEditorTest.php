@@ -227,7 +227,7 @@ class NarrativeEditorTest extends TestCase
         $component->set('draft', '  Rapat dibuka oleh Kepala Bidang   Inovasi.  ')
             ->call('saveDraft')
             ->assertHasNoErrors()
-            ->assertSee('Perubahan tersimpan otomatis')
+            ->assertSee('Tersimpan otomatis')
             ->assertSet('editingId', $paragraph->id)
             ->call('finishEdit')
             ->assertSet('editingId', null)
