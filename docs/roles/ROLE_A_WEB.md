@@ -317,7 +317,7 @@ Mitra ingin bisa mengintegrasikan sendiri ke SIGAP (Laravel). Susun kode supaya 
 
 ### M4 · Pekan 9 s.d. 11 (13 Nov s.d. 3 Des)
 - [ ] Perekaman browser ke AI (KF-04, KNF-16): MediaRecorder, IndexedDB, uji putus koneksi 10 menit tanpa audio hilang. *(Belum: tidak ada MediaRecorder/IndexedDB di `resources/js`)*
-- [ ] Grounding lengkap dengan audio, pemetaan pembicara (KF-09), penyuntingan topik (KF-23), perbandingan versi dan pemulihan. *(Sebagian: grounding dengan audio #74, pemetaan pembicara #77; penyuntingan topik (KF-23) serta perbandingan dan pemulihan versi belum)*
+- [x] Grounding lengkap dengan audio, pemetaan pembicara (KF-09), penyuntingan topik (KF-23), perbandingan versi dan pemulihan. *(grounding dengan audio #74, pemetaan pembicara #77, kelola topik #110, bandingkan dan pulihkan versi #111)*
 - [ ] Proses ulang (KF-21), notifikasi, pesan galat ramah. *(Sebagian: proses ulang dan pesan galat ramah #84; notifikasi belum)*
 - [x] Tanda tangan pimpinan opsional + minta revisi. *(#78; `requestRevision` di `SignMinute`)*
 - [ ] Transkrip live di halaman rekam (KF-05) terhadap WebSocket B. *(Belum: tidak ada klien WebSocket live di web; server live B siap (#32))*
@@ -326,7 +326,7 @@ Mitra ingin bisa mengintegrasikan sendiri ke SIGAP (Laravel). Susun kode supaya 
 - [ ] Kinerja: pastikan 95% halaman ≤ 2 detik (KNF-11), indeks DB, eager loading. *(Sebagian: indeks #46 dan eager loading; pengukuran KNF-11 dan `preventLazyLoading` belum)*
 
 ### M5 · Pekan 12 s.d. 13 (4 s.d. 17 Des)
-- [ ] API baca-saja `/api/v1/meetings/{id}/minutes` + Sanctum + throttle (KF-17, KNF-09). *(Belum: tanpa `routes/api.php`; prasyarat Sanctum #46 dan halaman token #69 ada)*
+- [x] API baca-saja `/api/v1/meetings/{id}/minutes` + Sanctum + throttle (KF-17, KNF-09). *(#112: ability `minutes:read`, 60/menit per token, versi terbit terakhir, 409 bila masih ada tanda)*
 - [ ] Dokumentasi API dengan Scribe → keluaran ke `docs/api/` lewat PR ke C (T11). *(Belum: Scribe belum dipasang, `docs/api/` kosong)*
 - [ ] Perbaiki temuan UAT, uji kegunaan, dan uji mitra dengan rekaman contoh.
 
