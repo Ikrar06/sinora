@@ -8,7 +8,11 @@
          jadi pemeriksaan isian diserahkan ke server yang pesannya berbahasa Indonesia (KNF-23).
          Atribut required tetap dipasang agar pembaca layar mengumumkan isian wajib. --}}
     <form wire:submit="save" class="space-y-6" novalidate>
-        <flux:heading size="lg" level="2">A. Informasi Rapat</flux:heading>
+        <div class="space-y-6 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8 dark:border-zinc-700 dark:bg-zinc-900">
+        <div class="flex items-center gap-3">
+            <span class="flex size-9 items-center justify-center rounded-lg bg-accent/10 text-accent-content"><flux:icon.calendar-days variant="mini" /></span>
+            <flux:heading size="lg" level="2">A. Informasi Rapat</flux:heading>
+        </div>
 
         <flux:input wire:model="title" label="Nama Acara / Pembahasan Rapat" badge="Wajib"
             placeholder="Contoh: Rapat Koordinasi Teknis Evaluasi Litbang Sesi 1" required autofocus />
@@ -68,6 +72,7 @@
         <flux:textarea wire:model="agenda" label="Agenda" rows="4"
             description="Opsional. Satu butir per baris. Bila diisi, AI memakainya sebagai acuan pembagian topik." />
 
+        </div>
         <div class="flex flex-wrap items-center gap-3">
             <flux:button variant="primary" type="submit">Simpan</flux:button>
             <flux:button :href="$meeting ? route('meetings.show', $meeting) : route('dashboard')" wire:navigate>Batal</flux:button>

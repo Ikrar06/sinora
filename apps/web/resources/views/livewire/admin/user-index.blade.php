@@ -37,7 +37,12 @@
             <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">
                 @forelse ($users as $user)
                     <tr wire:key="user-{{ $user->id }}">
-                        <td class="px-4 py-3 font-medium">{{ $user->name }}</td>
+                        <td class="px-4 py-3">
+                            <div class="flex items-center gap-3">
+                                <flux:avatar size="sm" :name="$user->name" :initials="$user->initials()" />
+                                <span class="font-medium">{{ $user->name }}</span>
+                            </div>
+                        </td>
                         <td class="px-4 py-3">{{ $user->email }}</td>
                         <td class="px-4 py-3">
                             <div>{{ $user->nip ?? '-' }}</div>
@@ -46,16 +51,17 @@
                         <td class="px-4 py-3">{{ $user->role->label() }}</td>
                         <td class="px-4 py-3">
                             @if ($user->is_active)
-                                <span class="rounded bg-green-100 px-2 py-0.5 text-green-800 dark:bg-green-900/40 dark:text-green-300">Aktif</span>
+                                <flux:badge size="sm" color="emerald">Aktif</flux:badge>
                             @else
-                                <span class="rounded bg-zinc-200 px-2 py-0.5 text-zinc-700 dark:bg-zinc-700 dark:text-zinc-300">Nonaktif</span>
+                                <flux:badge size="sm" color="zinc">Nonaktif</flux:badge>
                             @endif
                         </td>
                         <td class="px-4 py-3">
                             <div class="flex justify-end gap-2">
                                 <flux:button size="sm" :href="route('admin.users.edit', $user)" wire:navigate>Ubah</flux:button>
                                 @unless ($user->is(auth()->user()))
-                                    <flux:button size="sm" :variant="$user->is_active ? 'danger' : 'filled'"
+                                    <flux:button size="sm" variant="ghost" :icon="$user->is_active ? 'no-symbol' : 'arrow-path'"
+                                        @class(['text-red-700! dark:text-red-400!' => $user->is_active])
                                         wire:click="toggleActive({{ $user->id }})"
                                         wire:confirm="{{ $user->is_active ? 'Nonaktifkan akun '.$user->name.'? Pengguna tidak dapat masuk sampai diaktifkan kembali.' : 'Aktifkan kembali akun '.$user->name.'?' }}">
                                         {{ $user->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
