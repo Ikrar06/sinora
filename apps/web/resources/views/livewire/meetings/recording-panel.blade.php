@@ -24,7 +24,7 @@
                                         {{ number_format($recording->size_bytes / 1048576, 1, ',', '.') }} MB
                                     @endif
                                     @if ($recording->duration_ms)
-                                        · {{ gmdate($recording->duration_ms >= 3600000 ? 'G:i:s' : 'i:s', intdiv($recording->duration_ms, 1000)) }}
+                                        , durasi {{ gmdate($recording->duration_ms >= 3600000 ? 'G:i:s' : 'i:s', intdiv($recording->duration_ms, 1000)) }}
                                     @endif
                                 </div>
                             </div>
@@ -152,7 +152,7 @@
                             @break
                         @case (AiJobStatus::Running)
                             <x-ai-stepper :steps="StageLabel::steps($job->stage)" />
-                            <div class="font-medium">{{ StageLabel::for($job->stage) }} · {{ (int) round($job->progress * 100) }}%</div>
+                            <div class="font-medium">{{ StageLabel::for($job->stage) }} ({{ (int) round($job->progress * 100) }}%)</div>
                             <div class="h-2 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
                                 <div class="h-2 rounded-full bg-accent transition-all duration-700" style="width: {{ (int) round($job->progress * 100) }}%"></div>
                             </div>
@@ -164,7 +164,7 @@
                                 ]);
                             @endphp
                             @if ($bagian)
-                                <div class="text-zinc-600 dark:text-zinc-400" data-test="perkiraan-waktu">{{ ucfirst(implode(' · ', $bagian)) }}</div>
+                                <div class="text-zinc-600 dark:text-zinc-400" data-test="perkiraan-waktu">{{ ucfirst(implode(', ', $bagian)) }}</div>
                             @endif
                             @break
                         @case (AiJobStatus::Succeeded)

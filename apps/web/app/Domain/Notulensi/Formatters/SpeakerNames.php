@@ -8,7 +8,7 @@ use App\Models\Speaker;
  * Nama tampilan untuk label pembicara `SPK_n` (A6.4, KF-09). Di narasi dan
  * Salin Teks, pembicara yang dipetakan disebut dengan jabatannya bila diisi,
  * selain itu dengan namanya (gaya notula dinas); di transkrip ditampilkan
- * "Nama · Jabatan". Label yang belum dipetakan menjadi "Pembicara n", dan
+ * "Nama (Jabatan)". Label yang belum dipetakan menjadi "Pembicara n", dan
  * label yang digabungkan ke pembicara lain mengikuti pembicara tujuan. Teks
  * tersimpan tetap memuat label; penggantian hanya untuk tampilan.
  */
@@ -16,7 +16,7 @@ final class SpeakerNames
 {
     /**
      * @param  array<string, string>  $names  label → sebutan di narasi
-     * @param  array<string, string>  $fullNames  label → "Nama · Jabatan"
+     * @param  array<string, string>  $fullNames  label → "Nama (Jabatan)"
      * @param  array<string, string>  $aliases  label yang digabung → label tujuan
      */
     public function __construct(
@@ -47,7 +47,7 @@ final class SpeakerNames
 
             if ($name !== '') {
                 $names[$speaker->label] = $title !== '' ? $title : $name;
-                $fullNames[$speaker->label] = $title !== '' ? $name.' · '.$title : $name;
+                $fullNames[$speaker->label] = $title !== '' ? $name.' ('.$title.')' : $name;
             }
         }
 
@@ -76,7 +76,7 @@ final class SpeakerNames
     }
 
     /**
-     * Nama lengkap untuk transkrip dan halaman pemetaan: "Nama · Jabatan".
+     * Nama lengkap untuk transkrip dan halaman pemetaan: "Nama (Jabatan)".
      */
     public function fullNameFor(?string $label): string
     {

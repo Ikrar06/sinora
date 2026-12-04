@@ -4,7 +4,7 @@
     <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="space-y-1">
             <flux:heading size="xl" level="1">Pemetaan Pembicara</flux:heading>
-            <flux:text>{{ $meeting->title }} · {{ MeetingTimeFormatter::hariTanggal($meeting->date) }}</flux:text>
+            <flux:text>{{ $meeting->title }}, {{ MeetingTimeFormatter::hariTanggal($meeting->date) }}</flux:text>
         </div>
         <flux:button icon="arrow-left" :href="route('meetings.editor', $meeting)" wire:navigate>Kembali ke editor</flux:button>
     </div>
@@ -39,9 +39,9 @@
                             @if ($speaker->merged_into_id)
                                 Digabungkan ke {{ $speakers->firstWhere('id', $speaker->merged_into_id)?->label }}.
                             @else
-                                Waktu bicara {{ MeetingTimeFormatter::offset($speaker->talk_time_ms) }} · {{ $speaker->segments_count }} segmen
+                                Waktu bicara {{ MeetingTimeFormatter::offset($speaker->talk_time_ms) }}, {{ $speaker->segments_count }} segmen.
                                 @if ($speaker->name)
-                                    · Disebut di narasi sebagai “{{ $names->nameFor($speaker->label) }}”
+                                    Disebut di narasi sebagai “{{ $names->nameFor($speaker->label) }}”.
                                 @endif
                             @endif
                         </flux:text>
@@ -103,7 +103,7 @@
                                         <option value="">Gabungkan ke…</option>
                                         @foreach ($targets as $target)
                                             @continue($target->id === $speaker->id)
-                                            <option value="{{ $target->id }}">{{ $target->label }} · {{ $names->fullNameFor($target->label) }}</option>
+                                            <option value="{{ $target->id }}">{{ $target->label }} ({{ $names->fullNameFor($target->label) }})</option>
                                         @endforeach
                                     </select>
                                     <flux:button size="sm" x-bind:disabled="tujuan === ''"
@@ -133,7 +133,7 @@
                                                     <option value="">Pindahkan ke…</option>
                                                     @foreach ($targets as $target)
                                                         @continue($target->id === $speaker->id)
-                                                        <option value="{{ $target->id }}">{{ $target->label }} · {{ $names->fullNameFor($target->label) }}</option>
+                                                        <option value="{{ $target->id }}">{{ $target->label }} ({{ $names->fullNameFor($target->label) }})</option>
                                                     @endforeach
                                                 </select>
                                             @endif

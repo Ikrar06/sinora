@@ -309,12 +309,12 @@ class RecordingPanelTest extends TestCase
             ->push($this->jobStatus($meeting, 'job_x', ['status' => 'running', 'stage' => 'compose', 'progress' => 0.8, 'seq' => 3]))]);
         $component = Livewire::actingAs($meeting->secretary)->test(RecordingPanel::class, ['meeting' => $meeting]);
 
-        $component->call('perbaruiStatus')->assertSee('Mentranskripsi · 40%');
+        $component->call('perbaruiStatus')->assertSee('Mentranskripsi (40%)');
         $component->call('perbaruiStatus');
         Http::assertSentCount(1);
 
         $this->travel(6)->seconds();
-        $component->call('perbaruiStatus')->assertSee('Menyusun jalannya rapat · 80%');
+        $component->call('perbaruiStatus')->assertSee('Menyusun jalannya rapat (80%)');
         Http::assertSentCount(2);
     }
 
@@ -333,7 +333,7 @@ class RecordingPanelTest extends TestCase
         $job->recordings()->attach($recording->id, ['position' => 1]);
 
         Livewire::actingAs($meeting->secretary)->test(RecordingPanel::class, ['meeting' => $meeting])
-            ->assertSee('Berjalan 10 menit · sekitar 10 menit lagi')
+            ->assertSee('Berjalan 10 menit, sekitar 10 menit lagi')
             ->assertSeeHtml('data-test="langkah-ai"')
             ->assertSeeHtml('data-state="berjalan"');
     }

@@ -84,22 +84,22 @@
     <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="space-y-1">
             <flux:heading size="xl" level="1">{{ $meeting->title }}</flux:heading>
-            <flux:text>
-                {{ MeetingTimeFormatter::hariTanggal($meeting->date) }}
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-500 dark:text-zinc-400">
+                <span>{{ MeetingTimeFormatter::hariTanggal($meeting->date) }}</span>
                 @if ($minute)
                     @if ($minute->isEditable())
-                        · Versi kerja {{ $minute->version }}
+                        <span>Versi kerja {{ $minute->version }}</span>
                         @if ($minute->edited_at)
-                            · <span data-autosave class="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent-content"><flux:icon.check-circle variant="micro" /> Tersimpan otomatis {{ MeetingTimeFormatter::jam($minute->edited_at) }}</span>
+                            <span data-autosave class="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent-content"><flux:icon.check-circle variant="micro" /> Tersimpan otomatis {{ MeetingTimeFormatter::jam($minute->edited_at) }}</span>
                         @else
                             {{-- Notula yang diimpor sebelum ada versi tersimpan belum punya versi pembanding. --}}
-                            · Belum ada perubahan{{ $savedVersions->isNotEmpty() ? ' sejak versi '.$savedVersions->first()->version : '' }}
+                            <span>Belum ada perubahan{{ $savedVersions->isNotEmpty() ? ' sejak versi '.$savedVersions->first()->version : '' }}</span>
                         @endif
                     @else
-                        · Notula versi {{ $minute->version }} ({{ $minute->status->label() }})
+                        <span>Notula versi {{ $minute->version }} ({{ $minute->status->label() }})</span>
                     @endif
                 @endif
-            </flux:text>
+            </div>
         </div>
         <div class="flex flex-wrap gap-2">
             @if ($minute)
@@ -165,9 +165,9 @@
                         <li wire:key="versi-{{ $saved->id }}">
                             <span class="font-medium">Versi {{ $saved->version }}</span>
                             @if ($saved->revision_note)
-                                · {{ $saved->revision_note }}
+                                ({{ $saved->revision_note }})
                             @endif
-                            · {{ $saved->creator?->name ?? 'Sistem' }}, {{ MeetingTimeFormatter::stempel($saved->saved_at) }}
+                            oleh {{ $saved->creator?->name ?? 'Sistem' }}, {{ MeetingTimeFormatter::stempel($saved->saved_at) }}
                         </li>
                     @endforeach
                 </ul>

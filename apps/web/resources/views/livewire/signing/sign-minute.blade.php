@@ -6,10 +6,7 @@
         <div class="space-y-1">
             <flux:heading size="xl" level="1">Tanda Tangan Notula</flux:heading>
             <flux:text>
-                {{ $meeting->title }} · {{ MeetingTimeFormatter::hariTanggal($meeting->date) }}
-                @if ($awaiting)
-                    · Versi {{ $minute->version }}
-                @endif
+                {{ $meeting->title }}, {{ MeetingTimeFormatter::hariTanggal($meeting->date) }}@if ($awaiting), versi {{ $minute->version }}@endif
             </flux:text>
         </div>
         <flux:button icon="arrow-left" :href="route('meetings.show', $meeting)" wire:navigate>Kembali ke rapat</flux:button>

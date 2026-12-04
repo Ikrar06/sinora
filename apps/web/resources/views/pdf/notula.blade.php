@@ -74,12 +74,12 @@
         <table>
             <tr>
                 <td>
-                    <div class="merek">SINORA · Sistem Notulensi Rapat Otomatis</div>
+                    <div class="merek">SINORA (Sistem Notulensi Rapat Otomatis)</div>
                     <div>Notula disusun dari rekaman rapat, ditinjau, dan ditandatangani secara digital oleh notulis.</div>
                     @if ($doc->verifikasi)
                         <div>Keaslian dokumen dapat diperiksa di {{ $doc->verifikasi['url'] }} (kode {{ $doc->verifikasi['kode'] }}).</div>
                     @endif
-                    <div>ID Dokumen: {{ $doc->meta['id_dokumen'] }} · Versi {{ $doc->meta['versi'] }} · Dicetak pada: {{ $doc->meta['dicetak_pada'] }} · Halaman <span class="halaman"></span></div>
+                    <div>ID Dokumen: {{ $doc->meta['id_dokumen'] }}, Versi {{ $doc->meta['versi'] }}, Dicetak pada: {{ $doc->meta['dicetak_pada'] }}, Halaman <span class="halaman"></span></div>
                 </td>
                 @if ($doc->verifikasi)
                     <td class="qr"><img src="{{ $doc->verifikasi['qr_png_data_uri'] }}" alt="Kode QR verifikasi"></td>

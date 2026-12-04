@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title>Verifikasi Dokumen · {{ config('app.name', 'SINORA') }}</title>
+    <title>Verifikasi Dokumen - {{ config('app.name', 'SINORA') }}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <style>
         :root { --bg:#f4f5f7; --card:#fff; --ink:#1f2933; --muted:#616e7c; --line:#e4e7eb; --ok:#0f7b45; --ok-bg:#e3f6ec; --bad:#b42318; --bad-bg:#fdecea; --warn:#8a5a00; --warn-bg:#fff4d6; --accent:#7a2222; --on-accent:#fff; }

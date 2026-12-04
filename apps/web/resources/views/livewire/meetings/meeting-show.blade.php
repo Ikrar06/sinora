@@ -101,7 +101,7 @@
                 @foreach ($documents as $doc)
                     <li wire:key="dokumen-{{ $doc->id }}" class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                         <div class="min-w-0">
-                            <div class="font-medium">{{ $doc->document_no }} · versi {{ $doc->minute->version }}</div>
+                            <div class="font-medium">{{ $doc->document_no }} (versi {{ $doc->minute->version }})</div>
                             <div class="text-zinc-500 dark:text-zinc-400">Terbit {{ MeetingTimeFormatter::stempel($doc->published_at) }}</div>
                         </div>
                         <div class="flex items-center gap-3">

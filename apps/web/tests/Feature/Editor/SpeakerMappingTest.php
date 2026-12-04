@@ -75,7 +75,7 @@ class SpeakerMappingTest extends TestCase
         $this->actingAs($meeting->secretary)->get(route('meetings.editor', $meeting))
             ->assertOk()
             ->assertSee('Rapat dibuka oleh Kepala Bidang Inovasi yang menyampaikan dua agenda')
-            ->assertSee('Andi Saputra · Kepala Bidang Inovasi');
+            ->assertSee('Andi Saputra (Kepala Bidang Inovasi)');
 
         $this->assertSame('speaker_mapped', Activity::query()->latest('id')->value('event'));
     }

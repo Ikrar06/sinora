@@ -73,9 +73,10 @@
                             @endforeach
                         </ol>
 
-                        <p class="text-xs text-white/70">
-                            @if (filled($instansi)){{ $instansi }} · @endif Pemrosesan AI berjalan di server instansi.
-                        </p>
+                        <div class="space-y-0.5 text-xs text-white/70">
+                            @if (filled($instansi))<p class="font-medium text-white/85">{{ $instansi }}</p>@endif
+                            <p>Pemrosesan AI berjalan di server instansi.</p>
+                        </div>
                     </div>
                 </aside>
 
