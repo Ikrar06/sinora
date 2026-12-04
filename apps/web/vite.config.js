@@ -12,7 +12,7 @@ export default defineConfig({
             ],
             refresh: true,
             fonts: [
-                bunny('Plus Jakarta Sans', {
+                bunny('Inter', {
                     weights: [400, 500, 600, 700],
                 }),
             ],

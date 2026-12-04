@@ -40,7 +40,7 @@
         background-color: rgba(255, 255, 255, 0.04);
     }
 
-    /* Kartu aktif mengikuti warna aksen SINORA (teal). */
+    /* Kartu aktif mengikuti warna aksen SINORA (maroon SIGAP). */
     .notula-card-active {
         background-color: color-mix(in srgb, var(--color-accent) 7%, transparent) !important;
         box-shadow: inset 0 0 0 2px var(--color-accent) !important;

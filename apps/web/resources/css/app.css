@@ -9,7 +9,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
     --color-zinc-50: #fafafa;
     --color-zinc-100: #f5f5f5;
@@ -23,17 +23,30 @@
     --color-zinc-900: #171717;
     --color-zinc-950: #0a0a0a;
 
-    /* Aksen SINORA: teal (kontras AA dengan putih di mode terang, dengan teal-950 di mode gelap). */
-    --color-accent: var(--color-teal-700);
-    --color-accent-content: var(--color-teal-700);
+    /* Palet maroon SIGAP Brida Kota Makassar (sigap.brida.makassarkota.go.id), supaya SINORA terasa
+       satu keluarga dengan aplikasi yang sudah dipakai notulis. maroon-700 + putih: kontras ±10:1 (AAA). */
+    --color-maroon-50: #fdf7f7;
+    --color-maroon-100: #faeeee;
+    --color-maroon-200: #f0d1d1;
+    --color-maroon-300: #e2a8a8;
+    --color-maroon-400: #c86f6f;
+    --color-maroon-500: #a64040;
+    --color-maroon-600: #8f2f2f;
+    --color-maroon-700: #7a2222;
+    --color-maroon-800: #661b1b;
+    --color-maroon-900: #4a1313;
+    --color-maroon-950: #2e0b0b;
+
+    --color-accent: var(--color-maroon-700);
+    --color-accent-content: var(--color-maroon-700);
     --color-accent-foreground: var(--color-white);
 }
 
 @layer theme {
     .dark {
-        --color-accent: var(--color-teal-400);
-        --color-accent-content: var(--color-teal-300);
-        --color-accent-foreground: var(--color-teal-950);
+        --color-accent: var(--color-maroon-300);
+        --color-accent-content: var(--color-maroon-300);
+        --color-accent-foreground: var(--color-maroon-950);
     }
 }
 

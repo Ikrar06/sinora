@@ -78,7 +78,7 @@ class MeetingList extends Component
                 ['status' => MeetingStatus::Processing, 'label' => 'Diproses AI', 'icon' => 'cpu-chip', 'warna' => 'sky'],
                 ['status' => MeetingStatus::DraftReady, 'label' => 'Draf siap ditinjau', 'icon' => 'document-text', 'warna' => 'amber'],
                 ['status' => MeetingStatus::AwaitingSignature, 'label' => 'Menunggu tanda tangan', 'icon' => 'pencil-square', 'warna' => 'violet'],
-                ['status' => MeetingStatus::Final, 'label' => 'Final', 'icon' => 'check-badge', 'warna' => 'teal'],
+                ['status' => MeetingStatus::Final, 'label' => 'Final', 'icon' => 'check-badge', 'warna' => 'emerald'],
             ],
             'counts' => $counts,
             'statuses' => MeetingStatus::cases(),
