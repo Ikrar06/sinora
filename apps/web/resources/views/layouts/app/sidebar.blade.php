@@ -21,6 +21,11 @@
                         <flux:sidebar.item icon="plus" :href="route('meetings.create')" :current="request()->routeIs('meetings.create')" wire:navigate>
                             {{ __('New minutes') }}
                         </flux:sidebar.item>
+                        {{-- Rekam Sekarang: rapat mendadak, data dilengkapi kemudian. POST agar tidak terpicu prefetch. --}}
+                        <form method="POST" action="{{ route('meetings.quick') }}">
+                            @csrf
+                            <flux:sidebar.item icon="microphone" type="submit" class="w-full">Rekam Sekarang</flux:sidebar.item>
+                        </form>
                     @endcan
                 </flux:sidebar.group>
 

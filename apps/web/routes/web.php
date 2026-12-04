@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Dev\PdfPreviewController;
 use App\Http\Controllers\MeetingDocumentController;
+use App\Http\Controllers\QuickMeetingController;
 use App\Http\Controllers\SignatureImageController;
 use App\Livewire\Dashboard\MeetingList;
 use App\Livewire\Editor\NarrativeEditor;
@@ -21,6 +22,9 @@ Route::middleware(['auth'])->group(function () {
     // Rapat (A5, UC-02). Akses per peran lewat MeetingPolicy (KNF-03).
     Route::livewire('meetings/create', MeetingForm::class)->name('meetings.create')
         ->can('create', Meeting::class);
+    // Rekam Sekarang: rapat mendadak tanpa formulir; data dilengkapi kemudian.
+    Route::post('meetings/rekam-sekarang', QuickMeetingController::class)->name('meetings.quick')
+        ->can('create', Meeting::class)->middleware('throttle:10,1');
     Route::livewire('meetings/{meeting}', MeetingShow::class)->name('meetings.show')
         ->whereUlid('meeting')->can('view', 'meeting');
     Route::livewire('meetings/{meeting}/edit', MeetingForm::class)->name('meetings.edit')

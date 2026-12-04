@@ -8,7 +8,13 @@
         </div>
         @can('create', \App\Models\Meeting::class)
             {{-- Di layar lebar menu samping sudah memuat Buat Notula Baru; tombol ini hanya untuk ponsel. --}}
-            <flux:button variant="primary" icon="plus" class="lg:hidden" :href="route('meetings.create')" wire:navigate>Buat Notula Baru</flux:button>
+            <div class="flex flex-wrap gap-2 lg:hidden">
+                <form method="POST" action="{{ route('meetings.quick') }}">
+                    @csrf
+                    <flux:button type="submit" icon="microphone">Rekam Sekarang</flux:button>
+                </form>
+                <flux:button variant="primary" icon="plus" :href="route('meetings.create')" wire:navigate>Buat Notula Baru</flux:button>
+            </div>
         @endcan
     </div>
 
