@@ -333,7 +333,9 @@ class RecordingPanelTest extends TestCase
         $job->recordings()->attach($recording->id, ['position' => 1]);
 
         Livewire::actingAs($meeting->secretary)->test(RecordingPanel::class, ['meeting' => $meeting])
-            ->assertSee('Berjalan 10 menit · sekitar 10 menit lagi');
+            ->assertSee('Berjalan 10 menit · sekitar 10 menit lagi')
+            ->assertSeeHtml('data-test="langkah-ai"')
+            ->assertSeeHtml('data-state="berjalan"');
     }
 
     public function test_queued_job_shows_expected_duration_from_audio(): void

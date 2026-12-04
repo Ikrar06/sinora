@@ -8,9 +8,9 @@
     <title>Verifikasi Dokumen · {{ config('app.name', 'SINORA') }}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <style>
-        :root { --bg:#f4f5f7; --card:#fff; --ink:#1f2933; --muted:#616e7c; --line:#e4e7eb; --ok:#0f7b45; --ok-bg:#e3f6ec; --bad:#b42318; --bad-bg:#fdecea; --warn:#8a5a00; --warn-bg:#fff4d6; --accent:#1d4ed8; }
+        :root { --bg:#f4f5f7; --card:#fff; --ink:#1f2933; --muted:#616e7c; --line:#e4e7eb; --ok:#0f7b45; --ok-bg:#e3f6ec; --bad:#b42318; --bad-bg:#fdecea; --warn:#8a5a00; --warn-bg:#fff4d6; --accent:#0f766e; --on-accent:#fff; }
         @media (prefers-color-scheme: dark) {
-            :root { --bg:#111418; --card:#1b1f24; --ink:#e6e8eb; --muted:#9aa5b1; --line:#2c323a; --ok:#5fd39a; --ok-bg:#12321f; --bad:#ff8a80; --bad-bg:#3a1714; --warn:#f5c451; --warn-bg:#362a0c; --accent:#7aa2ff; }
+            :root { --bg:#111418; --card:#1b1f24; --ink:#e6e8eb; --muted:#9aa5b1; --line:#2c323a; --ok:#5fd39a; --ok-bg:#12321f; --bad:#ff8a80; --bad-bg:#3a1714; --warn:#f5c451; --warn-bg:#362a0c; --accent:#2dd4bf; --on-accent:#042f2e; }
         }
         * { box-sizing: border-box; }
         body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
@@ -35,7 +35,7 @@
         .notice.warn { background:var(--warn-bg); color:var(--warn); font-weight:500; }
         .notice small { display:block; font-weight:400; margin-top:2px; }
         input[type=file] { width:100%; padding:10px; border:1px dashed var(--line); border-radius:8px; background:transparent; color:var(--ink); }
-        button { margin-top:12px; width:100%; padding:12px; border:0; border-radius:8px; background:var(--accent); color:#fff; font-size:16px; font-weight:600; cursor:pointer; }
+        button { margin-top:12px; width:100%; padding:12px; border:0; border-radius:8px; background:var(--accent); color:var(--on-accent); font-size:16px; font-weight:600; cursor:pointer; }
         .error { color:var(--bad); font-size:14px; margin-top:6px; }
         footer { text-align:center; color:var(--muted); font-size:12px; }
         code { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing:.08em; }

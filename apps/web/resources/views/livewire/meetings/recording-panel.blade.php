@@ -124,7 +124,7 @@
 
                     <div x-show="sibuk || persen === 100" x-cloak class="space-y-1">
                         <div class="h-2 w-full overflow-hidden rounded bg-zinc-200 dark:bg-zinc-700">
-                            <div class="h-2 bg-zinc-800 transition-all dark:bg-zinc-200" x-bind:style="`width: ${persen}%`"></div>
+                            <div class="h-2 rounded-full bg-accent transition-all" x-bind:style="`width: ${persen}%`"></div>
                         </div>
                         <div class="text-sm text-zinc-600 dark:text-zinc-400" x-text="keterangan"></div>
                     </div>
@@ -145,14 +145,16 @@
                             @break
                         @case (AiJobStatus::Queued)
                             <div class="font-medium">Dalam antrean layanan AI</div>
+                            <x-ai-stepper :steps="StageLabel::steps(null)" />
                             @if ($audioMs)
                                 <div class="text-zinc-600 dark:text-zinc-400" data-test="perkiraan-waktu">Setelah mulai, pemrosesan memakan waktu {{ ProcessingEstimate::duration(ProcessingEstimate::totalSeconds($audioMs)) }}.</div>
                             @endif
                             @break
                         @case (AiJobStatus::Running)
+                            <x-ai-stepper :steps="StageLabel::steps($job->stage)" />
                             <div class="font-medium">{{ StageLabel::for($job->stage) }} · {{ (int) round($job->progress * 100) }}%</div>
-                            <div class="h-2 w-full overflow-hidden rounded bg-zinc-200 dark:bg-zinc-700">
-                                <div class="h-2 bg-zinc-800 transition-all dark:bg-zinc-200" style="width: {{ (int) round($job->progress * 100) }}%"></div>
+                            <div class="h-2 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
+                                <div class="h-2 rounded-full bg-accent transition-all duration-700" style="width: {{ (int) round($job->progress * 100) }}%"></div>
                             </div>
                             @php
                                 $sisa = ProcessingEstimate::remainingSeconds($job->progress, $job->started_at, $audioMs, now());
@@ -176,6 +178,7 @@
                             @endif
                             @break
                         @case (AiJobStatus::Failed)
+                            <x-ai-stepper :steps="StageLabel::steps($job->stage, failed: true)" />
                             <div class="font-medium text-red-700 dark:text-red-400">
                                 Pemrosesan AI gagal{{ $job->stage && $job->stage !== 'done' ? ' saat '.mb_strtolower(StageLabel::for($job->stage)) : '' }}. {{ AiErrorLabel::for($job->error_code) }}
                             </div>
