@@ -81,25 +81,98 @@ final class MinuteVersions
             'created_by' => $by?->id,
         ]);
 
+        $this->copyItems($from, $next);
+
+        Meeting::query()->whereKey($from->meeting_id)->update(['current_minute_id' => $next->id]);
+
+        return $next;
+    }
+
+    /**
+     * Memulihkan isi versi tersimpan `$source` ke versi kerja (KF-12). Bila
+     * versi kerja sudah berubah, ia disimpan dulu sebagai versi agar tidak ada
+     * suntingan yang hilang; isi `$source` lalu menjadi versi kerja berikutnya.
+     * Bila belum berubah, isinya langsung diganti.
+     *
+     * @return Minute versi kerja yang berisi salinan `$source`
+     *
+     * @throws MinuteNotEditable
+     */
+    public function restore(Meeting $meeting, Minute $source, User $by): Minute
+    {
+        abort_unless($source->meeting_id === $meeting->id && $source->saved_at !== null, 404);
+
+        $working = DB::transaction(function () use ($meeting, $source, $by): Minute {
+            $locked = Meeting::query()->lockForUpdate()->findOrFail($meeting->getKey());
+            $working = $locked->currentMinute()->lockForUpdate()->firstOrFail();
+
+            if (! $working->isEditable()) {
+                throw new MinuteNotEditable($working->id);
+            }
+
+            $kept = null;
+            if ($working->edited_at !== null) {
+                $working->update([
+                    'saved_at' => now(),
+                    'created_by' => $by->id,
+                    'revision_note' => 'Disimpan otomatis sebelum memulihkan versi '.$source->version,
+                ]);
+                $kept = $working->version;
+                $working = Minute::query()->create([
+                    'meeting_id' => $locked->id,
+                    'version' => $working->version + 1,
+                    'status' => MinuteStatus::Draft,
+                    'created_by' => $by->id,
+                ]);
+                $locked->update(['current_minute_id' => $working->id]);
+            } else {
+                $working->items()->reorder()->delete();
+            }
+
+            $this->copyItems($source, $working);
+            $working->markEdited();
+
+            activity()
+                ->performedOn($locked)
+                ->causedBy($by)
+                ->event('minute_version_restored')
+                ->withProperties([
+                    'restored_version' => $source->version,
+                    'restored_minute_id' => $source->id,
+                    'auto_saved_version' => $kept,
+                    'working_minute_id' => $working->id,
+                ])
+                ->log('Versi notula dipulihkan');
+
+            return $working;
+        });
+
+        $meeting->refresh();
+
+        return $working;
+    }
+
+    /**
+     * Menyalin semua paragraf dan butir `$from` ke `$to`, termasuk konfirmasi
+     * dan `lineage_id`.
+     */
+    private function copyItems(Minute $from, Minute $to): void
+    {
         $now = now();
         $rows = DB::table('minute_items')
             ->where('minute_id', $from->id)
             ->orderBy('id')
             ->get()
-            ->map(function (object $row) use ($next, $now): array {
+            ->map(function (object $row) use ($to, $now): array {
                 $copy = (array) $row;
                 unset($copy['id']);
 
-                return ['minute_id' => $next->id, 'created_at' => $now, 'updated_at' => $now] + $copy;
+                return ['minute_id' => $to->id, 'created_at' => $now, 'updated_at' => $now] + $copy;
             })
             ->all();
 
         foreach (array_chunk($rows, self::ITEM_CHUNK) as $chunk) {
             DB::table('minute_items')->insert($chunk);
         }
-
-        Meeting::query()->whereKey($from->meeting_id)->update(['current_minute_id' => $next->id]);
-
-        return $next;
     }
 }

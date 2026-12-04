@@ -7,6 +7,7 @@ use App\Http\Controllers\SignatureImageController;
 use App\Livewire\Dashboard\MeetingList;
 use App\Livewire\Editor\NarrativeEditor;
 use App\Livewire\Editor\SpeakerMapping;
+use App\Livewire\Editor\VersionCompare;
 use App\Livewire\Meetings\MeetingForm;
 use App\Livewire\Meetings\MeetingShow;
 use App\Livewire\Signing\SignMinute;
@@ -32,6 +33,10 @@ Route::middleware(['auth'])->group(function () {
 
     // Editor notula (A6.4, UC-07). Pimpinan membaca saja; aksi dicek lewat MeetingPolicy::editMinute.
     Route::livewire('meetings/{meeting}/editor', NarrativeEditor::class)->name('meetings.editor')
+        ->whereUlid('meeting')->can('view', 'meeting');
+
+    // Bandingkan dan pulihkan versi (KF-12). Pulihkan dicek lewat MeetingPolicy::editMinute.
+    Route::livewire('meetings/{meeting}/versi', VersionCompare::class)->name('meetings.versions')
         ->whereUlid('meeting')->can('view', 'meeting');
 
     // Pemetaan pembicara (A6.6, UC-06). Aksi dicek lewat MeetingPolicy::editMinute.
