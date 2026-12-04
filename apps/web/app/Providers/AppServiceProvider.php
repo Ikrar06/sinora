@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Laravel\Sanctum\PersonalAccessToken;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -56,6 +57,10 @@ class AppServiceProvider extends ServiceProvider
     protected function configureRateLimiting(): void
     {
         RateLimiter::for('verify', fn (Request $request): Limit => Limit::perMinute(30)->by($request->ip()));
+        // API KF-17: per token, bukan per pengguna; tanpa token per IP.
+        RateLimiter::for('api-minutes', fn (Request $request): Limit => Limit::perMinute(60)->by(
+            ($token = $request->user()?->currentAccessToken()) instanceof PersonalAccessToken ? 'token:'.$token->id : 'ip:'.$request->ip(),
+        ));
     }
 
     /**
