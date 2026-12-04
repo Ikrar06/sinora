@@ -27,8 +27,8 @@ class MeetingListTest extends TestCase
 
         $component = Livewire::actingAs($notulis)->test(MeetingList::class)
             ->assertViewHas('counts', fn (array $counts): bool => $counts === ['draft_ready' => 2, 'final' => 1])
-            ->assertSee('Draf siap ditinjau')
-            ->assertSee('Menunggu tanda tangan');
+            ->assertSee('Draf siap')
+            ->assertSee('Semua');
 
         $component->call('saring', 'final')
             ->assertSet('status', 'final')

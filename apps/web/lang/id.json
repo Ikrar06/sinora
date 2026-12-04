@@ -91,5 +91,13 @@
     "login using a recovery code": "masuk memakai kode pemulihan",
     "login using an authentication code": "masuk memakai kode autentikasi",
     "or you can": "atau Anda dapat",
-    "or, enter the code manually": "atau, masukkan kode secara manual"
+    "or, enter the code manually": "atau, masukkan kode secara manual",
+    "Showing": "Menampilkan",
+    "to": "sampai",
+    "of": "dari",
+    "results": "data",
+    "Previous": "Sebelumnya",
+    "Next": "Berikutnya",
+    "pagination.previous": "&laquo; Sebelumnya",
+    "pagination.next": "Berikutnya &raquo;"
 }

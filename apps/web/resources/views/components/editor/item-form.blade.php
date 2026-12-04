@@ -41,6 +41,6 @@
         @if ($isNew)
             <flux:button size="sm" x-on:click="dirty = false; $wire.cancelNew()">Batal</flux:button>
         @endif
-        <span class="text-xs text-zinc-500 dark:text-zinc-400" wire:loading wire:target="saveDraft,finishEdit">Menyimpan...</span>
+        <span class="text-xs text-zinc-500 dark:text-zinc-400" wire:loading wire:target="saveDraft,finishEdit">Menyimpan…</span>
     </div>
 </form>

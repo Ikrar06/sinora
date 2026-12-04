@@ -28,7 +28,7 @@ class MeetingList extends Component
     #[Url]
     public string $status = '';
 
-    /** Kartu ringkasan: klik sekali untuk menyaring, klik lagi untuk menghapus saringan. */
+    /** Tab status: pilih status untuk menyaring; '' menampilkan semua rapat. */
     public function saring(string $status): void
     {
         $this->status = $this->status === $status ? '' : $status;
@@ -74,12 +74,6 @@ class MeetingList extends Component
 
         return view('livewire.dashboard.meeting-list', [
             'meetings' => $meetings,
-            'ringkasan' => [
-                ['status' => MeetingStatus::Processing, 'label' => 'Diproses AI', 'icon' => 'cpu-chip', 'warna' => 'sky'],
-                ['status' => MeetingStatus::DraftReady, 'label' => 'Draf siap ditinjau', 'icon' => 'document-text', 'warna' => 'amber'],
-                ['status' => MeetingStatus::AwaitingSignature, 'label' => 'Menunggu tanda tangan', 'icon' => 'pencil-square', 'warna' => 'violet'],
-                ['status' => MeetingStatus::Final, 'label' => 'Final', 'icon' => 'check-badge', 'warna' => 'emerald'],
-            ],
             'counts' => $counts,
             'statuses' => MeetingStatus::cases(),
             'subtitle' => match ($user->role) {

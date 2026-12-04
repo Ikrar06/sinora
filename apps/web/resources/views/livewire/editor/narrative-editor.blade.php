@@ -23,7 +23,7 @@
         },
         showItem(id) {
             this.tab = 'rincian';
-            this.$nextTick(() => document.getElementById('butir-' + id)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+            this.$nextTick(() => document.getElementById('butir-' + id)?.scrollIntoView({ block: 'center', behavior: (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth') }));
         },
     }"
     x-on:keydown.escape.window="unselect()">
@@ -34,10 +34,7 @@
         transition: background-color 0.15s ease, box-shadow 0.15s ease;
     }
     .notula-card:hover:not(.notula-card-active) {
-        background-color: rgba(0, 0, 0, 0.03);
-    }
-    .dark .notula-card:hover:not(.notula-card-active) {
-        background-color: rgba(255, 255, 255, 0.04);
+        background-color: color-mix(in srgb, var(--color-zinc-500) 5%, transparent);
     }
 
     /* Kartu aktif mengikuti warna aksen SINORA (maroon SIGAP). */
@@ -54,10 +51,7 @@
         transition: background-color 0.15s ease;
     }
     .rate-btn:hover {
-        background-color: rgba(0, 0, 0, 0.05);
-    }
-    .dark .rate-btn:hover {
-        background-color: rgba(255, 255, 255, 0.1);
+        background-color: color-mix(in srgb, var(--color-zinc-500) 10%, transparent);
     }
 
     /* Kontainer scroll mandiri kolom notula */
@@ -229,8 +223,8 @@
 
         {{-- Narasi lebih lebar dari panel transkrip (3:2): narasi adalah isi utama yang disunting. --}}
         <div class="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <div class="rounded-lg border border-zinc-200 overflow-hidden dark:border-zinc-700">
-                <div class="flex items-center justify-between border-b border-zinc-200 px-4 pt-1.5 dark:border-zinc-700">
+            <div class="min-w-0">
+                <div class="flex items-center justify-between border-b border-zinc-200 pt-1.5 dark:border-zinc-700">
                     <div class="flex gap-2" role="tablist">
                         <button type="button" role="tab" x-on:click="tab = 'jalannya'" :aria-selected="tab === 'jalannya'"
                             class="-mb-px border-b-2 px-3 py-2 text-sm font-medium"
@@ -241,7 +235,7 @@
                     </div>
                 </div>
 
-                <div x-show="tab === 'jalannya'" class="editor-scroll-panel p-4 space-y-3" role="tabpanel" x-on:click.self="unselect()">
+                <div x-show="tab === 'jalannya'" class="editor-scroll-panel space-y-3 py-4 pe-2" role="tabpanel" x-on:click.self="unselect()">
                     @if ($canEdit && $newSection === MinuteSection::JalannyaRapat->value && $newAfter === 0)
                         @include('livewire.editor.partials.new-item', ['label' => 'Paragraf baru'])
                     @endif
@@ -251,29 +245,29 @@
                             @php($seqs = array_column($paragraph->evidence ?? [], 'segment_seq'))
                             <article id="paragraf-{{ $paragraph->id }}" wire:key="paragraf-{{ $paragraph->id }}" tabindex="0"
                                 @if ($canEdit) wire:sort:item="{{ $paragraph->id }}" @endif
-                                class="notula-card cursor-pointer rounded-lg border p-4 {{ $paragraph->isUnresolvedFlag() ? 'border-amber-300 border-l-4 border-l-amber-500 bg-amber-50/40 dark:border-amber-700 dark:border-l-amber-500 dark:bg-amber-950/20' : 'border-zinc-200 dark:border-zinc-700' }}"
+                                class="notula-card cursor-pointer rounded-lg border p-4 {{ $paragraph->isUnresolvedFlag() ? 'border-amber-300 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/25' : 'border-zinc-200 dark:border-zinc-700' }}"
                                 :class="active === 'paragraf-{{ $paragraph->id }}' ? 'notula-card-active' : ''"
                                 x-on:click="sorot('paragraf-{{ $paragraph->id }}', @js($seqs))"
-                                x-on:keydown.enter="sorot('paragraf-{{ $paragraph->id }}', @js($seqs))">
+                                x-on:keydown.enter.self="sorot('paragraf-{{ $paragraph->id }}', @js($seqs))" x-on:keydown.space.self.prevent="sorot('paragraf-{{ $paragraph->id }}', @js($seqs))">
                                 <div class="flex gap-3">
-                                    <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent/10 text-sm font-semibold tabular-nums text-accent-content" aria-label="Paragraf {{ $loop->iteration }}">{{ $loop->iteration }}</span>
-                                    <div class="flex-1">
+                                    <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent/10 text-sm font-semibold tabular-nums text-accent-content"><span class="sr-only">Paragraf </span>{{ $loop->iteration }}</span>
+                                    <div class="min-w-0 flex-1">
                                         @if ($canEdit && $editingId === $paragraph->id)
                                             <x-editor.item-form label="Isi paragraf" />
                                         @else
-                                            <p>{{ $speakers->replaceIn($paragraph->text) }}</p>
+                                            <p class="max-w-[70ch] break-words text-pretty leading-relaxed">{{ $speakers->replaceIn($paragraph->text) }}</p>
                                         @endif
                                     </div>
                                 </div>
                                 <div class="mt-2 flex flex-wrap gap-2 ps-10 text-xs">
                                     @if (isset($seqs[0], $segmentStarts[$seqs[0]]))
-                                        <span class="rounded bg-zinc-100 px-2 py-0.5 font-mono dark:bg-zinc-700">{{ MeetingTimeFormatter::offset($segmentStarts[$seqs[0]]) }}</span>
+                                        <span class="rounded bg-zinc-100 px-2 py-0.5 font-mono tabular-nums dark:bg-zinc-700">{{ MeetingTimeFormatter::offset($segmentStarts[$seqs[0]]) }}</span>
                                     @elseif ($paragraph->origin_key === null)
                                         <span class="rounded bg-zinc-100 px-2 py-0.5 dark:bg-zinc-700">Ditulis notulis, tanpa sumber transkrip</span>
                                     @endif
                                     @foreach ($paragraph->item_keys ?? [] as $key)
                                         @isset($itemsByKey[$key])
-                                            <button type="button" class="rounded bg-sky-50 px-2 py-0.5 text-sky-800 hover:underline dark:bg-sky-900/40 dark:text-sky-200"
+                                            <button type="button" class="rounded border border-zinc-200 px-2 py-0.5 text-zinc-700 hover:border-accent hover:text-accent-content dark:border-zinc-600 dark:text-zinc-200"
                                                 x-on:click.stop="showItem({{ $itemsByKey[$key]->id }})">{{ $itemsByKey[$key]->section->label() }}</button>
                                         @endisset
                                     @endforeach
@@ -301,7 +295,7 @@
                     @endif
                 </div>
 
-                <div x-show="tab === 'rincian'" x-cloak class="editor-scroll-panel p-4 space-y-6" role="tabpanel" x-on:click.self="unselect()">
+                <div x-show="tab === 'rincian'" x-cloak class="editor-scroll-panel space-y-6 py-4 pe-2" role="tabpanel" x-on:click.self="unselect()">
                     @foreach ($sections as $group)
                         @continue(! $canEdit && $group['items']->isEmpty())
                         @php($section = $group['section'])
@@ -312,14 +306,14 @@
                                     @php($seqs = array_column($item->evidence ?? [], 'segment_seq'))
                                     <article id="butir-{{ $item->id }}" wire:key="butir-{{ $item->id }}" tabindex="0"
                                         @if ($canEdit) wire:sort:item="{{ $item->id }}" @endif
-                                        class="notula-card cursor-pointer rounded-lg border p-4 {{ $item->isUnresolvedFlag() ? 'border-amber-300 dark:border-amber-700' : 'border-zinc-200 dark:border-zinc-700' }}"
+                                        class="notula-card cursor-pointer rounded-lg border p-4 {{ $item->isUnresolvedFlag() ? 'border-amber-300 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/25' : 'border-zinc-200 dark:border-zinc-700' }}"
                                         :class="active === 'butir-{{ $item->id }}' ? 'notula-card-active' : ''"
                                         x-on:click="sorot('butir-{{ $item->id }}', @js($seqs))"
-                                        x-on:keydown.enter="sorot('butir-{{ $item->id }}', @js($seqs))">
+                                        x-on:keydown.enter.self="sorot('butir-{{ $item->id }}', @js($seqs))" x-on:keydown.space.self.prevent="sorot('butir-{{ $item->id }}', @js($seqs))">
                                         @if ($canEdit && $editingId === $item->id)
                                             <x-editor.item-form label="Isi butir" :follow-up="$section === MinuteSection::TindakLanjut" />
                                         @else
-                                            <p>{{ $speakers->replaceIn($item->text) }}</p>
+                                            <p class="max-w-[70ch] break-words text-pretty leading-relaxed">{{ $speakers->replaceIn($item->text) }}</p>
                                             <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
                                                 @if (isset($seqs[0], $segmentStarts[$seqs[0]]))
                                                     <span class="font-mono">{{ MeetingTimeFormatter::offset($segmentStarts[$seqs[0]]) }}</span>
@@ -397,9 +391,9 @@
                             </div>
                             <div class="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
                                 <span>Kecepatan:</span>
-                                <button type="button" @click="setRate(1)" :class="rate === 1 ? 'font-bold text-sky-600 dark:text-sky-400 underline' : ''" class="rate-btn px-1.5 py-0.5 rounded">1x</button>
-                                <button type="button" @click="setRate(1.25)" :class="rate === 1.25 ? 'font-bold text-sky-600 dark:text-sky-400 underline' : ''" class="rate-btn px-1.5 py-0.5 rounded">1.25x</button>
-                                <button type="button" @click="setRate(1.5)" :class="rate === 1.5 ? 'font-bold text-sky-600 dark:text-sky-400 underline' : ''" class="rate-btn px-1.5 py-0.5 rounded">1.5x</button>
+                                <button type="button" @click="setRate(1)" :aria-pressed="rate === 1 ? 'true' : 'false'" :class="rate === 1 ? 'bg-accent/10 font-semibold text-accent-content' : 'text-zinc-600 dark:text-zinc-300'" class="rate-btn min-h-7 rounded px-2 py-1 tabular-nums">1×</button>
+                                <button type="button" @click="setRate(1.25)" :aria-pressed="rate === 1.25 ? 'true' : 'false'" :class="rate === 1.25 ? 'bg-accent/10 font-semibold text-accent-content' : 'text-zinc-600 dark:text-zinc-300'" class="rate-btn min-h-7 rounded px-2 py-1 tabular-nums">1,25×</button>
+                                <button type="button" @click="setRate(1.5)" :aria-pressed="rate === 1.5 ? 'true' : 'false'" :class="rate === 1.5 ? 'bg-accent/10 font-semibold text-accent-content' : 'text-zinc-600 dark:text-zinc-300'" class="rate-btn min-h-7 rounded px-2 py-1 tabular-nums">1,5×</button>
                             </div>
                         </div>
                         <audio x-ref="player"

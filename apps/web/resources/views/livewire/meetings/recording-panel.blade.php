@@ -14,18 +14,16 @@
             </div>
 
             @if ($recordings->isNotEmpty())
-                <ul class="divide-y divide-zinc-200 rounded-md border border-zinc-200 text-sm dark:divide-zinc-700 dark:border-zinc-700">
+                <ul class="divide-y divide-zinc-200 border-y border-zinc-200 text-sm dark:divide-zinc-700 dark:border-zinc-700">
                     @foreach ($recordings as $recording)
-                        <li wire:key="rekaman-{{ $recording->id }}" class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                        <li wire:key="rekaman-{{ $recording->id }}" class="flex flex-wrap items-center justify-between gap-2 py-3">
                             <div class="min-w-0">
                                 <div class="truncate font-medium">{{ $recording->filename }}</div>
-                                <div class="text-zinc-500 dark:text-zinc-400">
-                                    @if ($recording->size_bytes)
-                                        {{ number_format($recording->size_bytes / 1048576, 1, ',', '.') }} MB
-                                    @endif
-                                    @if ($recording->duration_ms)
-                                        , durasi {{ gmdate($recording->duration_ms >= 3600000 ? 'G:i:s' : 'i:s', intdiv($recording->duration_ms, 1000)) }}
-                                    @endif
+                                <div class="text-zinc-500 tabular-nums dark:text-zinc-400">
+                                    {{ implode(', ', array_filter([
+                                        $recording->size_bytes ? number_format($recording->size_bytes / 1048576, 1, ',', '.').' MB' : null,
+                                        $recording->duration_ms ? 'durasi '.gmdate($recording->duration_ms >= 3600000 ? 'G:i:s' : 'i:s', intdiv($recording->duration_ms, 1000)) : null,
+                                    ])) }}
                                 </div>
                             </div>
                             <flux:badge size="sm" :color="match ($recording->upload_status) {
@@ -73,7 +71,7 @@
                     <div x-show="keadaan === 'merekam' || keadaan === 'jeda' || keadaan === 'menyelesaikan'" x-cloak class="space-y-3">
                         <div class="flex flex-wrap items-center gap-3 text-sm">
                             <span class="inline-flex items-center gap-2 font-medium">
-                                <span class="size-2.5 rounded-full" x-bind:class="keadaan === 'merekam' ? 'animate-pulse bg-red-600' : 'bg-zinc-400'"></span>
+                                <span class="size-2.5 rounded-full" x-bind:class="keadaan === 'merekam' ? 'motion-safe:animate-pulse bg-red-600' : 'bg-zinc-400'"></span>
                                 <span x-text="keadaan === 'jeda' ? 'Dijeda' : (keadaan === 'menyelesaikan' ? 'Menyelesaikan' : 'Merekam')"></span>
                             </span>
                             <span class="font-mono tabular-nums" x-text="durasi" aria-label="Durasi rekaman"></span>
@@ -108,25 +106,29 @@
                         </div>
                     </template>
 
-                    <p x-show="info" x-cloak x-text="info" class="text-sm text-zinc-600 dark:text-zinc-400"></p>
+                    <p x-show="info" x-cloak x-text="info" aria-live="polite" class="text-sm text-zinc-600 dark:text-zinc-400"></p>
                     <p x-show="galat" x-cloak x-text="galat" role="alert" class="text-sm font-medium text-red-700 dark:text-red-400"></p>
                 </div>
 
                 {{-- Unggah dari peramban (resources/js/ai-upload/). wire:ignore menjaga progres saat komponen dirender ulang. --}}
                 <div wire:ignore x-data="panelRekaman" data-meeting-id="{{ $meeting->id }}" class="space-y-3" data-test="unggah-rekaman">
                     <div class="flex flex-wrap items-center gap-3">
-                        <input type="file" x-ref="berkas" x-on:change="pilih($event)" x-bind:disabled="sibuk"
-                            accept=".mp3,.m4a,.wav,.ogg,.webm,.mp4,audio/*,video/mp4" aria-label="Berkas rekaman"
-                            class="block text-sm text-zinc-700 file:me-3 file:rounded-md file:border-0 file:bg-zinc-100 file:px-3 file:py-2 file:text-sm file:font-medium hover:file:bg-zinc-200 dark:text-zinc-300 dark:file:bg-zinc-700 dark:hover:file:bg-zinc-600">
+                        <label class="relative inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 text-sm font-medium shadow-xs hover:bg-zinc-50 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent dark:border-zinc-600 dark:bg-zinc-800 dark:hover:bg-zinc-700">
+                            <flux:icon.paper-clip variant="micro" class="size-4" />
+                            Pilih berkas
+                            <input type="file" x-ref="berkas" x-on:change="pilih($event)" x-bind:disabled="sibuk" class="sr-only"
+                                accept=".mp3,.m4a,.wav,.ogg,.webm,.mp4,audio/*,video/mp4" aria-label="Berkas rekaman">
+                        </label>
+                        <span class="min-w-0 truncate text-sm text-zinc-500 dark:text-zinc-400" x-text="berkas ? berkas.name : 'Belum ada berkas dipilih'"></span>
                         <flux:button icon="arrow-up-tray" x-on:click="unggah()" x-bind:disabled="sibuk || ! berkas">Unggah rekaman</flux:button>
                     </div>
                     <flux:text>Format MP3, M4A, WAV, OGG, WEBM, atau MP4, paling lama 4 jam.</flux:text>
 
                     <div x-show="sibuk || persen === 100" x-cloak class="space-y-1">
                         <div class="h-2 w-full overflow-hidden rounded bg-zinc-200 dark:bg-zinc-700">
-                            <div class="h-2 rounded-full bg-accent transition-all" x-bind:style="`width: ${persen}%`"></div>
+                            <div class="h-2 rounded-full bg-accent transition-[width] ease-out" x-bind:style="`width: ${persen}%`"></div>
                         </div>
-                        <div class="text-sm text-zinc-600 dark:text-zinc-400" x-text="keterangan"></div>
+                        <div class="text-sm text-zinc-600 dark:text-zinc-400" x-text="keterangan" aria-live="polite"></div>
                     </div>
                     <p x-show="galat" x-cloak x-text="galat" role="alert" class="text-sm font-medium text-red-700 dark:text-red-400"></p>
                 </div>
@@ -138,7 +140,7 @@
             @endif
 
             @if ($job)
-                <div @if ($polling) wire:poll.5s="perbaruiStatus" @endif class="space-y-2 rounded-md bg-zinc-50 p-4 text-sm dark:bg-zinc-800" data-test="status-proses">
+                <div @if ($polling) wire:poll.5s="perbaruiStatus" @endif class="space-y-3 border-t border-zinc-200 pt-4 text-sm dark:border-zinc-700" data-test="status-proses" aria-live="polite">
                     @switch ($job->status)
                         @case (AiJobStatus::Pending)
                             <div class="font-medium">Menunggu dikirim ke layanan AI</div>
@@ -153,8 +155,8 @@
                         @case (AiJobStatus::Running)
                             <x-ai-stepper :steps="StageLabel::steps($job->stage)" />
                             <div class="font-medium">{{ StageLabel::for($job->stage) }} ({{ (int) round($job->progress * 100) }}%)</div>
-                            <div class="h-2 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
-                                <div class="h-2 rounded-full bg-accent transition-all duration-700" style="width: {{ (int) round($job->progress * 100) }}%"></div>
+                            <div class="h-2 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700" role="progressbar" aria-label="Kemajuan pemrosesan AI" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ (int) round($job->progress * 100) }}">
+                                <div class="h-2 rounded-full bg-accent transition-[width] duration-700 ease-out" style="width: {{ (int) round($job->progress * 100) }}%"></div>
                             </div>
                             @php
                                 $sisa = ProcessingEstimate::remainingSeconds($job->progress, $job->started_at, $audioMs, now());
@@ -171,7 +173,7 @@
                             @if ($job->result_imported_at)
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <div class="font-medium text-green-700 dark:text-green-400">Draf notula siap.</div>
-                                    <flux:button size="sm" variant="primary" icon="document-text" :href="route('meetings.editor', $meeting)">Buka Editor Notula</flux:button>
+                                    <flux:button size="sm" icon="document-text" :href="route('meetings.editor', $meeting)">Buka Editor Notula</flux:button>
                                 </div>
                             @else
                                 <div class="font-medium">Menyimpan hasil AI</div>

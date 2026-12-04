@@ -12,6 +12,7 @@
         @media (prefers-color-scheme: dark) {
             :root { --bg:#111418; --card:#1b1f24; --ink:#e6e8eb; --muted:#9aa5b1; --line:#2c323a; --ok:#5fd39a; --ok-bg:#12321f; --bad:#ff8a80; --bad-bg:#3a1714; --warn:#f5c451; --warn-bg:#362a0c; --accent:#e2a8a8; --on-accent:#2e0b0b; }
         }
+        :root { color-scheme: light dark; }
         * { box-sizing: border-box; }
         body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
         main { max-width:560px; margin:0 auto; padding:24px 16px 48px; }
@@ -36,6 +37,9 @@
         .notice small { display:block; font-weight:400; margin-top:2px; }
         input[type=file] { width:100%; padding:10px; border:1px dashed var(--line); border-radius:8px; background:transparent; color:var(--ink); }
         button { margin-top:12px; width:100%; padding:12px; border:0; border-radius:8px; background:var(--accent); color:var(--on-accent); font-size:16px; font-weight:600; cursor:pointer; }
+        button:hover { filter: brightness(1.1); }
+        button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        p { text-wrap: pretty; }
         .error { color:var(--bad); font-size:14px; margin-top:6px; }
         footer { text-align:center; color:var(--muted); font-size:12px; }
         code { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing:.08em; }

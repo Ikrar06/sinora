@@ -14,10 +14,10 @@
             <div class="grid gap-6 sm:grid-cols-2">
                 @foreach (['kiri' => ['logoKiri', 'instansi.logo_kiri_path', 'Logo kiri (pemerintah kota)'], 'kanan' => ['logoKanan', 'instansi.logo_kanan_path', 'Logo kanan (instansi)']] as $side => [$field, $key, $label])
                     <div class="space-y-2">
-                        <flux:input type="file" wire:model="{{ $field }}" :label="$label" description="PNG atau JPEG, paling besar 1 MB." accept="image/png,image/jpeg" />
+                        <x-file-picker wire:model="{{ $field }}" :label="$label" description="PNG atau JPEG, paling besar 1 MB." accept="image/png,image/jpeg" />
                         @if ($preview = $this->logoPreview($key))
                             <div class="flex items-center gap-3">
-                                <img src="{{ $preview }}" alt="{{ $label }}" class="h-16 w-auto rounded border border-zinc-200 bg-white p-1 dark:border-zinc-700">
+                                <img src="{{ $preview }}" alt="{{ $label }}" height="64" class="h-16 w-auto rounded border border-zinc-200 bg-white p-1 dark:border-zinc-700">
                                 <flux:button size="sm" variant="ghost" type="button" wire:click="removeLogo('{{ $side }}')" wire:confirm="Hapus {{ strtolower($label) }}?">Hapus logo</flux:button>
                             </div>
                         @endif
