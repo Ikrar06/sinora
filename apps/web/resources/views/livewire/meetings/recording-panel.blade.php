@@ -86,7 +86,7 @@
                             <div class="flex items-center gap-2 text-sm font-medium">
                                 Transkrip live
                                 <flux:badge size="sm" color="zinc">pratinjau, tidak disimpan</flux:badge>
-                                <span class="text-xs text-zinc-500" x-show="liveStatus === 'menyambung'" x-cloak>menyambung…</span>
+                                <span class="text-xs text-zinc-500" x-show="liveStatus === 'menyambung'" x-cloak x-text="liveUlang ? 'terputus, menyambung ulang…' : 'menyambung…'" data-test="live-menyambung">menyambung…</span>
                                 <span class="text-xs text-amber-700 dark:text-amber-400" x-show="liveStatus === 'gagal'" x-cloak>tidak tersedia; perekaman tetap berjalan</span>
                             </div>
                             <div x-ref="transkrip" class="max-h-56 space-y-1 overflow-y-auto rounded-md bg-zinc-50 p-3 text-sm leading-relaxed dark:bg-zinc-800" aria-live="polite">

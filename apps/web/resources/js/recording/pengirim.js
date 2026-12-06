@@ -2,6 +2,36 @@
 // peramban), baru dikirim berurutan; dihapus hanya setelah layanan AI menjawab 200. Bila jaringan
 // putus, bagian tetap di antrean dan dikirim ulang saat `kirim()` dipanggil lagi (event `online`,
 // timer, atau saat Hentikan). Penyimpanan dan API disuntikkan agar teruji tanpa peramban.
+import { adalahSementara } from '../ai-upload/uploader.js';
+
+/**
+ * Menjalankan `langkah` sampai berhasil selama galatnya sementara (jaringan putus, layanan
+ * sibuk); galat permanen diteruskan. Dipakai saat Hentikan agar gangguan koneksi tidak
+ * menggagalkan penyelesaian rekaman yang audionya masih aman di perangkat.
+ *
+ * @template T
+ * @param {() => Promise<T>} langkah
+ * @param {{ sementara?: (e: unknown) => boolean, tunggu?: (ms: number) => Promise<void>, jedaMs?: number, saatMenunggu?: (e: unknown) => void }} [opsi]
+ * @returns {Promise<T>}
+ */
+export async function ulangiSelamaSementara(langkah, {
+    sementara = adalahSementara,
+    tunggu = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    jedaMs = 5000,
+    saatMenunggu = () => {},
+} = {}) {
+    for (;;) {
+        try {
+            return await langkah();
+        } catch (error) {
+            if (!sementara(error)) {
+                throw error;
+            }
+            saatMenunggu(error);
+            await tunggu(jedaMs);
+        }
+    }
+}
 
 export class PengirimBagian {
     /**

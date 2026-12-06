@@ -31,13 +31,55 @@ const MESSAGES = {
     audio_decode_failed: 'Berkas tidak dapat dibaca sebagai audio.',
     audio_too_long: 'Durasi rekaman lebih dari 4 jam.',
     upload_deleted: 'Unggahan sudah dihapus di layanan AI. Unggah lagi.',
+    sesi_habis: 'Sesi login berakhir. Muat ulang halaman lalu masuk lagi.',
 };
 
 export class UploadError extends Error {
-    constructor(code, message) {
+    /**
+     * @param {string} code
+     * @param {string} [message]
+     * @param {number|null} [status] status HTTP bila galat berasal dari respons
+     */
+    constructor(code, message, status = null) {
         super(message || MESSAGES[code] || `Unggahan gagal (${code}).`);
         this.code = code;
+        this.status = status;
     }
+}
+
+/**
+ * Galat yang layak ditunggu lalu dicoba lagi: jaringan putus, atau layanan sibuk/sedang
+ * dimulai ulang (408, 429, 5xx). Galat lain (token ditolak, unggahan dihapus) permanen.
+ */
+export function adalahSementara(error) {
+    if (!(error instanceof UploadError)) {
+        return false;
+    }
+    if (error.code === 'jaringan') {
+        return true;
+    }
+
+    return error.status === 408 || error.status === 429 || (error.status !== null && error.status >= 500);
+}
+
+/**
+ * Aksi Livewire (`$wire.x()`) yang gagal ditolak dengan `{ status }`, bukan Error:
+ * status null berarti permintaan tidak sampai (jaringan putus). Diubah menjadi UploadError
+ * agar bisa dibedakan antara gangguan sementara dan galat permanen.
+ */
+export function galatPanggilanWeb(rejection) {
+    if (rejection instanceof UploadError) {
+        return rejection;
+    }
+    const status = typeof rejection?.status === 'number' ? rejection.status : null;
+    if (status === null || status === 0) {
+        return new UploadError('jaringan', 'Koneksi ke server SINORA terputus.');
+    }
+    if (status === 419 || status === 401) {
+        return new UploadError('sesi_habis', undefined, status);
+    }
+
+    return new UploadError(`web_${status}`, 'Server SINORA sedang bermasalah. Coba lagi sebentar lagi.', status);
 }
 
 /** Pesan Indonesia untuk kode galat; pesan dari layanan AI hanya cadangan. */
@@ -199,7 +241,7 @@ async function request({ method, path, json, body, tokens, fetchImpl, sleep }) {
             continue;
         }
 
-        throw new UploadError(code, data?.error?.message);
+        throw new UploadError(code, data?.error?.message, response.status);
     }
 }
 

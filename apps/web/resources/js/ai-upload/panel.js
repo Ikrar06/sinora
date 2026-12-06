@@ -1,9 +1,12 @@
 // Komponen Alpine bagian Rekaman di halaman rapat (livewire/meetings/recording-panel).
 // Token dan pencatatan lewat aksi Livewire RecordingPanel: tokenUnggah, daftarkan, selesai.
-import { UploadError, checkFile, messageFor, uploadFile } from './uploader.js';
+import { pasangPenjagaNavigasi } from '../penjaga-navigasi.js';
+import { UploadError, checkFile, galatPanggilanWeb, messageFor, uploadFile } from './uploader.js';
 
 /** Token diperbarui bila sisa masa berlakunya kurang dari ini (detik). */
 const TOKEN_MARGIN_SECONDS = 60;
+
+const PESAN_TINGGALKAN = 'Unggahan rekaman belum selesai. Jika pindah halaman, unggahan dihentikan dan berkas perlu diunggah ulang. Tetap pindah halaman?';
 
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('panelRekaman', () => ({
@@ -14,14 +17,26 @@ document.addEventListener('alpine:init', () => {
         keterangan: '',
         galat: '',
         token: null,
+        _batal: null,
+        _lepasPenjaga: null,
 
         init() {
-            window.addEventListener('beforeunload', (event) => {
+            this._onBeforeUnload = (event) => {
                 if (this.sibuk) {
                     event.preventDefault();
                     event.returnValue = '';
                 }
-            });
+            };
+            window.addEventListener('beforeunload', this._onBeforeUnload);
+            // wire:navigate tidak memicu beforeunload (lihat penjaga-navigasi.js).
+            this._lepasPenjaga = pasangPenjagaNavigasi(() => (this.sibuk ? PESAN_TINGGALKAN : null));
+        },
+
+        destroy() {
+            this._lepasPenjaga?.();
+            window.removeEventListener('beforeunload', this._onBeforeUnload);
+            // Pengguna setuju pindah halaman: hentikan permintaan yang masih berjalan.
+            this._batal?.abort();
         },
 
         pilih(event) {
@@ -56,6 +71,15 @@ document.addEventListener('alpine:init', () => {
             this.galat = '';
             this.persen = 0;
             this.keterangan = 'Menyiapkan unggahan…';
+            this._batal = new AbortController();
+            const sinyal = this._batal.signal;
+            const panggilWeb = async (aksi) => {
+                try {
+                    return await aksi();
+                } catch (error) {
+                    throw galatPanggilanWeb(error);
+                }
+            };
 
             const tokens = {
                 get: async () => {
@@ -66,7 +90,7 @@ document.addEventListener('alpine:init', () => {
                     return this.token;
                 },
                 refresh: async () => {
-                    const result = await this.$wire.tokenUnggah();
+                    const result = await panggilWeb(() => this.$wire.tokenUnggah());
                     if (result?.error) {
                         throw new UploadError('konfigurasi', result.error);
                     }
@@ -80,8 +104,11 @@ document.addEventListener('alpine:init', () => {
                     meetingId: this.$root.dataset.meetingId,
                     mime: this.mime,
                     tokens,
+                    fetchImpl: (url, options) => fetch(url, { ...options, signal: sinyal }),
+                    // Setelah dibatalkan, jangan menunggu jeda coba ulang jaringan.
+                    sleep: (ms) => (sinyal.aborted ? Promise.resolve() : new Promise((resolve) => setTimeout(resolve, ms))),
                     register: async (id, filename, mime, size) => {
-                        const result = await this.$wire.daftarkan(id, filename, mime, size);
+                        const result = await panggilWeb(() => this.$wire.daftarkan(id, filename, mime, size));
                         if (result?.error) {
                             throw new UploadError('web', result.error);
                         }
@@ -93,7 +120,7 @@ document.addEventListener('alpine:init', () => {
                 });
 
                 this.keterangan = 'Memeriksa rekaman…';
-                const result = await this.$wire.selesai(uploadId);
+                const result = await panggilWeb(() => this.$wire.selesai(uploadId));
                 if (result?.error) {
                     throw new UploadError('web', result.error);
                 }
@@ -108,6 +135,7 @@ document.addEventListener('alpine:init', () => {
                 this.persen = 0;
             } finally {
                 this.sibuk = false;
+                this._batal = null;
             }
         },
     }));

@@ -3,17 +3,31 @@
 // Alur: pemberitahuan perekaman (dicatat ke log audit) → getUserMedia → unggahan tanpa ukuran di
 // layanan AI → MediaRecorder opus, potongan 10 detik → setiap potongan masuk antrean IndexedDB lalu
 // dikirim berurutan (PengirimBagian) → Hentikan: tunggu antrean kosong → complete → web memeriksa.
-// Transkrip live (pratinjau, tidak disimpan) berjalan terpisah lewat AudioWorklet + WebSocket;
-// bila gagal, perekaman tetap berjalan.
-import { UploadError, completeUpload, createUpload, messageFor, putPart } from '../ai-upload/uploader.js';
+// Gangguan koneksi saat Hentikan ditunggu, bukan dianggap gagal, karena audionya aman di perangkat.
+// Transkrip live (pratinjau, tidak disimpan) berjalan terpisah lewat AudioWorklet + WebSocket dan
+// menyambung ulang sendiri bila koneksi putus; bila gagal, perekaman tetap berjalan.
+import { UploadError, completeUpload, createUpload, galatPanggilanWeb, messageFor, putPart } from '../ai-upload/uploader.js';
+import { pasangPenjagaNavigasi } from '../penjaga-navigasi.js';
 import { antreanIndexedDb, sesiRekaman } from './antrean.js';
-import { FrameBuffer, LIVE_SAMPLE_RATE, downsample, formatDurasi, level, liveUrl, namaBerkas, pilihMime } from './pcm.js';
-import { PengirimBagian } from './pengirim.js';
+import { FrameBuffer, LIVE_SAMPLE_RATE, downsample, formatDurasi, jedaSambungUlang, level, liveUrl, namaBerkas, pilihMime } from './pcm.js';
+import { PengirimBagian, ulangiSelamaSementara } from './pengirim.js';
 
 const POTONGAN_MS = 10_000;
 const COBA_KIRIM_MS = 15_000;
 const TOKEN_MARGIN_SECONDS = 60;
 const FINAL_MAKS = 200;
+
+/** Galat live yang tidak pulih dengan menyambung ulang (B6.2/B6.3); selain itu disambung ulang. */
+const GALAT_LIVE_TETAP = new Set(['token_invalid', 'token_scope', 'forbidden_meeting']);
+
+/** Kode tutup WebSocket 1008 (policy): origin atau token ditolak layanan AI. */
+const TUTUP_POLICY = 1008;
+
+const PESAN_TINGGALKAN_REKAM = 'Perekaman sedang berjalan. Jika pindah halaman, perekaman berhenti. '
+    + 'Bagian yang sudah terekam tetap tersimpan di perangkat ini dan dapat dikirim dari halaman rapat ini. Tetap pindah halaman?';
+const PESAN_TINGGALKAN_KIRIM = 'Rekaman sedang dikirim ke layanan AI. Jika pindah halaman, pengiriman berhenti. '
+    + 'Sisa rekaman tetap tersimpan di perangkat ini dan dapat dikirim lagi dari halaman rapat ini. Tetap pindah halaman?';
+const PESAN_MENUNGGU = 'Koneksi terputus. Rekaman tetap tersimpan di perangkat ini dan pengiriman dilanjutkan otomatis saat koneksi pulih…';
 
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('perekamLangsung', () => ({
@@ -26,6 +40,7 @@ document.addEventListener('alpine:init', () => {
         tertunda: 0,
         offline: !navigator.onLine,
         liveStatus: 'mati', // mati | menyambung | aktif | gagal
+        liveUlang: false,
         finals: [],
         partial: '',
         sesiTertunda: [],
@@ -48,24 +63,36 @@ document.addEventListener('alpine:init', () => {
         _wakeLock: null,
         _simpanBerjalan: [],
         _timer: null,
+        _kirimBerkala: null,
         _raf: null,
+        _lepasPenjaga: null,
+        _liveTimer: null,
+        _livePercobaan: 0,
+        _liveOffsetMs: 0,
+        _liveBerhenti: true,
+        _liveTetapGagal: false,
 
         async init() {
             this._onOnline = () => {
                 this.offline = false;
                 this._pengirim?.kirim();
+                if (this._liveTimer) {
+                    clearTimeout(this._liveTimer);
+                    this._liveTimer = null;
+                    this._bukaLive();
+                }
             };
             this._onOffline = () => {
                 this.offline = true;
             };
             this._onBeforeUnload = (event) => {
-                if (this.keadaan === 'merekam' || this.keadaan === 'jeda' || this.keadaan === 'menyelesaikan') {
+                if (this._pesanTinggalkan()) {
                     event.preventDefault();
                     event.returnValue = '';
                 }
             };
             this._onVisible = () => {
-                if (document.visibilityState === 'visible' && (this.keadaan === 'merekam' || this.keadaan === 'jeda')) {
+                if (document.visibilityState === 'visible' && this._sedangMerekam()) {
                     this._kunciLayar();
                 }
             };
@@ -73,6 +100,8 @@ document.addEventListener('alpine:init', () => {
             window.addEventListener('offline', this._onOffline);
             window.addEventListener('beforeunload', this._onBeforeUnload);
             document.addEventListener('visibilitychange', this._onVisible);
+            // wire:navigate tidak memicu beforeunload; tanpa penjaga ini perekaman berhenti diam-diam.
+            this._lepasPenjaga = pasangPenjagaNavigasi(() => this._pesanTinggalkan());
 
             // Rekam Sekarang: halaman dibuka dengan ?rekam=1, pemberitahuan perekaman langsung tampil.
             const url = new URL(window.location.href);
@@ -93,11 +122,34 @@ document.addEventListener('alpine:init', () => {
         },
 
         destroy() {
+            this._lepasPenjaga?.();
             window.removeEventListener('online', this._onOnline);
             window.removeEventListener('offline', this._onOffline);
             window.removeEventListener('beforeunload', this._onBeforeUnload);
             document.removeEventListener('visibilitychange', this._onVisible);
             this._bersihkan();
+        },
+
+        _sedangMerekam() {
+            return this.keadaan === 'merekam' || this.keadaan === 'jeda';
+        },
+
+        /** Teks konfirmasi saat meninggalkan halaman, atau null bila tidak ada yang perlu dijaga. */
+        _pesanTinggalkan() {
+            if (this._sedangMerekam()) {
+                return PESAN_TINGGALKAN_REKAM;
+            }
+
+            return this.keadaan === 'menyelesaikan' ? PESAN_TINGGALKAN_KIRIM : null;
+        },
+
+        /** Aksi Livewire; penolakan (mis. jaringan putus) diubah menjadi UploadError. */
+        async _panggilWeb(aksi) {
+            try {
+                return await aksi();
+            } catch (error) {
+                throw galatPanggilanWeb(error);
+            }
         },
 
         // ---------- token ----------
@@ -111,7 +163,7 @@ document.addEventListener('alpine:init', () => {
                     return this._token;
                 },
                 refresh: async () => {
-                    const result = await this.$wire.tokenUnggah();
+                    const result = await this._panggilWeb(() => this.$wire.tokenUnggah());
                     if (result?.error) {
                         throw new UploadError('konfigurasi', result.error);
                     }
@@ -178,7 +230,7 @@ document.addEventListener('alpine:init', () => {
             try {
                 const created = await createUpload({ meetingId, filename, mime, tokens: this._tokens() });
                 this._uploadId = created.upload_id;
-                const result = await this.$wire.daftarkan(this._uploadId, filename, mime, null, 'live');
+                const result = await this._panggilWeb(() => this.$wire.daftarkan(this._uploadId, filename, mime, null, 'live'));
                 if (result?.error) {
                     throw new UploadError('web', result.error);
                 }
@@ -260,7 +312,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         async hentikan() {
-            if (this.keadaan !== 'merekam' && this.keadaan !== 'jeda') {
+            if (!this._sedangMerekam()) {
                 return;
             }
             if (!window.confirm('Hentikan perekaman? Rekaman akan dikirim lengkap ke layanan AI.')) {
@@ -281,25 +333,27 @@ document.addEventListener('alpine:init', () => {
             await this._selesaikan(this._uploadId, this._pengirim, this._bagian);
         },
 
-        /** Kirim sisa antrean, complete, lalu web memeriksa status ke layanan AI. */
+        /**
+         * Kirim sisa antrean, complete, lalu web memeriksa status ke layanan AI. Gangguan sementara
+         * (jaringan putus, token tidak bisa diperbarui, layanan sibuk) ditunggu lalu dicoba lagi;
+         * ketiga langkah aman diulang. Hanya galat permanen yang menghentikan proses.
+         */
         async _selesaikan(uploadId, pengirim, totalBagian) {
+            const menunggu = { saatMenunggu: () => { this.info = PESAN_MENUNGGU; } };
             try {
-                let tertunda = await pengirim.kirim();
-                while (tertunda > 0) {
-                    // Hanya putus jaringan yang ditunggu; galat lain (mis. unggahan dihapus) dilaporkan.
-                    if (pengirim.galat && pengirim.galat.code !== 'jaringan') {
-                        throw pengirim.galat;
+                await ulangiSelamaSementara(async () => {
+                    const tertunda = await pengirim.kirim();
+                    if (tertunda > 0) {
+                        throw pengirim.galat ?? new UploadError('jaringan');
                     }
-                    this.info = `Menunggu koneksi untuk mengirim ${tertunda} potongan rekaman…`;
-                    await new Promise((r) => setTimeout(r, 5000));
-                    tertunda = await pengirim.kirim();
-                }
+                }, menunggu);
                 if (totalBagian < 1) {
                     throw new UploadError('kosong', 'Rekaman kosong; tidak ada audio yang terekam.');
                 }
                 this.info = 'Memeriksa rekaman…';
-                await completeUpload({ uploadId, totalParts: totalBagian, tokens: this._tokens() });
-                const result = await this.$wire.selesai(uploadId);
+                await ulangiSelamaSementara(() => completeUpload({ uploadId, totalParts: totalBagian, tokens: this._tokens() }), menunggu);
+                this.info = 'Memeriksa rekaman…';
+                const result = await ulangiSelamaSementara(() => this._panggilWeb(() => this.$wire.selesai(uploadId)), menunggu);
                 if (result?.error) {
                     throw new UploadError('web', result.error);
                 }
@@ -338,13 +392,9 @@ document.addEventListener('alpine:init', () => {
 
         async _mulaiAudio() {
             try {
-                try {
-                    this._audioCtx = new AudioContext({ sampleRate: LIVE_SAMPLE_RATE });
-                } catch {
-                    this._audioCtx = new AudioContext();
-                }
-                const source = this._audioCtx.createMediaStreamSource(this._stream);
-                this._analyser = this._audioCtx.createAnalyser();
+                const { ctx, source } = this._bukaKonteksAudio();
+                this._audioCtx = ctx;
+                this._analyser = ctx.createAnalyser();
                 this._analyser.fftSize = 2048;
                 source.connect(this._analyser);
                 const data = new Float32Array(this._analyser.fftSize);
@@ -361,13 +411,33 @@ document.addEventListener('alpine:init', () => {
             }
         },
 
+        /**
+         * AudioContext 16 kHz agar tidak perlu menurunkan sampel. Firefox menolak menyambungkan
+         * mikrofon ke konteks dengan laju sampel berbeda, jadi bila ditolak dipakai laju bawaan
+         * dan sampel diturunkan di JS (`downsample`).
+         */
+        _bukaKonteksAudio() {
+            try {
+                const ctx = new AudioContext({ sampleRate: LIVE_SAMPLE_RATE });
+                try {
+                    return { ctx, source: ctx.createMediaStreamSource(this._stream) };
+                } catch {
+                    ctx.close().catch(() => {});
+                }
+            } catch {
+                // Laju sampel 16 kHz tidak didukung konstruktor.
+            }
+            const ctx = new AudioContext();
+
+            return { ctx, source: ctx.createMediaStreamSource(this._stream) };
+        },
+
         async _mulaiLive(source) {
             this.liveStatus = 'menyambung';
-            const result = await this.$wire.tokenLive();
-            if (result?.error) {
-                this.liveStatus = 'gagal';
-                return;
-            }
+            this.liveUlang = false;
+            this._liveBerhenti = false;
+            this._liveTetapGagal = false;
+            this._livePercobaan = 0;
 
             await this._audioCtx.audioWorklet.addModule(new URL('./pcm-worklet.js', import.meta.url));
             const node = new AudioWorkletNode(this._audioCtx, 'penerus-pcm');
@@ -383,9 +453,41 @@ document.addEventListener('alpine:init', () => {
             };
             source.connect(node);
 
-            this._ws = new WebSocket(liveUrl(result.ai_url, result.token));
-            this._ws.binaryType = 'arraybuffer';
-            this._ws.onmessage = (event) => {
+            await this._bukaLive();
+        },
+
+        /**
+         * Membuka (atau membuka ulang) WebSocket live dengan token baru; token live hanya diperiksa
+         * saat koneksi dibuka (B6.3). `start_ms` dihitung dari awal koneksi, jadi cap waktu di layar
+         * digeser sebesar durasi rekaman saat koneksi siap.
+         */
+        async _bukaLive() {
+            this._liveTimer = null;
+            if (this._liveBerhenti || !this._sedangMerekam()) {
+                return;
+            }
+            this.liveStatus = 'menyambung';
+
+            let result;
+            try {
+                result = await this._panggilWeb(() => this.$wire.tokenLive());
+            } catch {
+                this._jadwalkanLive();
+                return;
+            }
+            if (result?.error) {
+                // Layanan AI belum dikonfigurasi: tidak akan pulih dengan menyambung ulang.
+                this.liveStatus = 'gagal';
+                return;
+            }
+            if (this._liveBerhenti || !this._sedangMerekam()) {
+                return;
+            }
+
+            const ws = new WebSocket(liveUrl(result.ai_url, result.token));
+            ws.binaryType = 'arraybuffer';
+            this._ws = ws;
+            ws.onmessage = (event) => {
                 let msg;
                 try {
                     msg = JSON.parse(event.data);
@@ -394,12 +496,16 @@ document.addEventListener('alpine:init', () => {
                 }
                 if (msg.type === 'ready') {
                     this.liveStatus = 'aktif';
+                    this.liveUlang = false;
+                    this._livePercobaan = 0;
+                    this._liveOffsetMs = this._durasiMs();
+                    this._frames = new FrameBuffer();
                 } else if (msg.type === 'partial') {
                     this.partial = msg.text;
                 } else if (msg.type === 'final') {
                     this.partial = '';
                     if (msg.text.trim()) {
-                        this.finals.push({ text: msg.text, start: formatDurasi(msg.start_ms) });
+                        this.finals.push({ text: msg.text, start: formatDurasi(this._liveOffsetMs + msg.start_ms) });
                         if (this.finals.length > FINAL_MAKS) {
                             this.finals.shift();
                         }
@@ -410,21 +516,40 @@ document.addEventListener('alpine:init', () => {
                             }
                         });
                     }
-                } else if (msg.type === 'error') {
-                    this.liveStatus = 'gagal';
+                } else if (msg.type === 'error' && GALAT_LIVE_TETAP.has(msg.code)) {
+                    this._liveTetapGagal = true;
                 }
             };
-            this._ws.onerror = () => {
-                this.liveStatus = 'gagal';
-            };
-            this._ws.onclose = () => {
-                if (this.liveStatus === 'aktif' && (this.keadaan === 'merekam' || this.keadaan === 'jeda')) {
-                    this.liveStatus = 'gagal';
+            // `error` selalu diikuti `close`; keputusan menyambung ulang diambil di sini.
+            ws.onclose = (event) => {
+                if (this._ws === ws) {
+                    this._ws = null;
                 }
+                if (this._liveBerhenti || !this._sedangMerekam()) {
+                    return;
+                }
+                if (this._liveTetapGagal || event.code === TUTUP_POLICY) {
+                    this.liveStatus = 'gagal';
+                    return;
+                }
+                this._jadwalkanLive();
             };
         },
 
+        _jadwalkanLive() {
+            if (this._liveBerhenti || !this._sedangMerekam() || this._liveTimer) {
+                return;
+            }
+            this.liveStatus = 'menyambung';
+            this.liveUlang = true;
+            this.partial = '';
+            this._liveTimer = setTimeout(() => this._bukaLive(), jedaSambungUlang(this._livePercobaan++));
+        },
+
         _hentikanAudio() {
+            this._liveBerhenti = true;
+            clearTimeout(this._liveTimer);
+            this._liveTimer = null;
             if (this._ws?.readyState === WebSocket.OPEN) {
                 try {
                     this._ws.send(JSON.stringify({ type: 'stop' }));
@@ -447,9 +572,14 @@ document.addEventListener('alpine:init', () => {
 
         // ---------- lain-lain ----------
 
-        _detak() {
+        /** Lama rekaman tanpa jeda (ms). */
+        _durasiMs() {
             const jeda = this.keadaan === 'jeda' ? Date.now() - this._jedaMulai : 0;
-            this.durasi = formatDurasi(Date.now() - this._mulai - this._jedaTotal - jeda);
+            return Date.now() - this._mulai - this._jedaTotal - jeda;
+        },
+
+        _detak() {
+            this.durasi = formatDurasi(this._durasiMs());
         },
 
         async _kunciLayar() {
@@ -464,6 +594,15 @@ document.addEventListener('alpine:init', () => {
             clearInterval(this._timer);
             clearInterval(this._kirimBerkala);
             this._hentikanAudio();
+            // Komponen dibuang saat merekam (pengguna setuju pindah halaman): hentikan perekam dulu
+            // agar potongan terakhir dikeluarkan dan tersimpan ke IndexedDB.
+            if (this._recorder && this._recorder.state !== 'inactive') {
+                try {
+                    this._recorder.stop();
+                } catch {
+                    // abaikan
+                }
+            }
             this._stream?.getTracks().forEach((t) => t.stop());
             this._stream = null;
             this._recorder = null;

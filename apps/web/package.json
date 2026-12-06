@@ -4,7 +4,7 @@
     "type": "module",
     "scripts": {
         "build": "vp build",
-        "test:js": "node --test 'resources/js/**/*.test.js'",
+        "test:js": "node --test \"resources/js/**/*.test.js\"",
         "dev": "vp dev"
     },
     "dependencies": {

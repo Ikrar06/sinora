@@ -1,7 +1,14 @@
 // Jalankan: npm run test:js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FRAME_SAMPLES, FrameBuffer, downsample, formatDurasi, level, liveUrl, namaBerkas, pilihMime, toPcm16 } from './pcm.js';
+import { FRAME_SAMPLES, FrameBuffer, downsample, formatDurasi, jedaSambungUlang, level, liveUrl, namaBerkas, pilihMime, toPcm16 } from './pcm.js';
+
+test('jeda menyambung ulang transkrip live naik bertahap sampai 30 detik', () => {
+    assert.deepEqual([0, 1, 2, 3, 4].map(jedaSambungUlang), [1000, 2000, 5000, 10000, 20000]);
+    assert.equal(jedaSambungUlang(5), 30000);
+    assert.equal(jedaSambungUlang(99), 30000);
+    assert.equal(jedaSambungUlang(-1), 1000);
+});
 
 test('PCM16 little-endian dengan pemotongan nilai', () => {
     const view = new DataView(toPcm16(new Float32Array([0, 1, -1, 2, -2, 0.5])));
