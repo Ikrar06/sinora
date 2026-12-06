@@ -63,7 +63,10 @@
             <flux:callout variant="warning" icon="pencil-square" heading="Data rapat belum lengkap" data-test="data-belum-lengkap">
                 <flux:callout.text>{{ ucfirst(implode(' dan ', $belum)) }} belum diisi. Rekaman dan pemrosesan tetap berjalan; lengkapi sebelum notula diajukan untuk tanda tangan.</flux:callout.text>
                 <div class="mt-3">
-                    <flux:button size="sm" icon="pencil-square" :href="route('meetings.edit', $meeting)" wire:navigate>Lengkapi data rapat</flux:button>
+                    {{-- Modal di halaman ini, bukan formulir di halaman lain: pindah halaman menghentikan perekaman. --}}
+                    <flux:modal.trigger name="lengkapi-data">
+                        <flux:button size="sm" icon="pencil-square" data-test="buka-lengkapi-data">Lengkapi data rapat</flux:button>
+                    </flux:modal.trigger>
                 </div>
             </flux:callout>
         @elseif ($meeting->chair_user_id === null)
@@ -71,6 +74,34 @@
                 <flux:callout.text>Pimpinan rapat ini belum dapat melihat rapat di SINORA. Bila pimpinan memakai SINORA, pilih akunnya melalui Ubah Data Rapat.</flux:callout.text>
             </flux:callout>
         @endif
+
+        {{-- Lengkapi data rapat (Rekam Sekarang): hanya isian yang wajib sebelum tanda tangan. --}}
+        <flux:modal name="lengkapi-data" class="md:w-lg">
+            <form wire:submit="simpanDataRapat" novalidate class="space-y-5" data-test="form-lengkapi-data">
+                <div class="space-y-2">
+                    <flux:heading size="lg">Lengkapi data rapat</flux:heading>
+                    <flux:text>Bila rapat sedang direkam, perekaman tetap berjalan selama formulir ini diisi. Data lain dapat diubah lewat Ubah Data Rapat setelah perekaman selesai.</flux:text>
+                </div>
+                <flux:input wire:model="tempat" label="Tempat / Ruangan" badge="Wajib" required
+                    placeholder="Contoh: Ruang Rapat BRIDA Kota Makassar" />
+                <flux:select wire:model.live="akunPimpinan" label="Akun pimpinan di SINORA"
+                    description="Pilih “Tanpa akun SINORA” bila pimpinan tidak memakai SINORA.">
+                    <flux:select.option value="">Tanpa akun SINORA</flux:select.option>
+                    @foreach ($chairOptions as $option)
+                        <flux:select.option value="{{ $option->id }}">{{ $option->name }}{{ $option->jabatan ? ' ('.$option->jabatan.')' : '' }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+                <flux:input wire:model="pimpinan" label="Pimpinan Rapat" badge="Wajib" required
+                    placeholder="Contoh: Kepala BRIDA Kota Makassar"
+                    description="Tertulis di notula seperti di SIGAP. Terisi otomatis dari akun yang dipilih dan dapat diubah." />
+                <div class="flex justify-end gap-2">
+                    <flux:modal.close>
+                        <flux:button variant="ghost" type="button">Batal</flux:button>
+                    </flux:modal.close>
+                    <flux:button variant="primary" type="submit">Simpan</flux:button>
+                </div>
+            </form>
+        </flux:modal>
     @endcan
 
     {{-- Layar lebar: isi kerja di kolom utama, informasi rapat di kolom samping. --}}

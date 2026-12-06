@@ -85,20 +85,28 @@ class MeetingForm extends Component
      */
     public function updatedChairUserId(string $value): void
     {
-        $chair = $value === '' ? null : User::query()
-            ->where('role', UserRole::Pimpinan)->where('is_active', true)->whereKey($value)->first();
+        $this->chairName = self::chairNameFromAccount($this->chairName, $value) ?? $this->chairName;
+    }
+
+    /**
+     * Nama pimpinan dari akun yang dipilih, atau null bila nama tidak perlu diganti: akun tidak
+     * ada, atau notulis sudah menulis nama/jabatan sendiri (bukan nama akun pimpinan lain).
+     * Dipakai juga oleh modal "Lengkapi data rapat" di halaman rapat.
+     */
+    public static function chairNameFromAccount(string $currentName, string $userId): ?string
+    {
+        $chair = $userId === '' ? null : User::query()
+            ->where('role', UserRole::Pimpinan)->where('is_active', true)->whereKey($userId)->first();
 
         if ($chair === null) {
-            return;
+            return null;
         }
 
-        $current = trim($this->chairName);
+        $current = trim($currentName);
         $writtenByHand = $current !== ''
             && ! User::query()->where('role', UserRole::Pimpinan)->where('name', $current)->exists();
 
-        if (! $writtenByHand) {
-            $this->chairName = $chair->name;
-        }
+        return $writtenByHand ? null : $chair->name;
     }
 
     /**
@@ -257,7 +265,7 @@ class MeetingForm extends Component
         return array_values(array_unique(array_filter($names, fn (string $name): bool => $name !== '')));
     }
 
-    private static function activeUserWithRole(UserRole $role): Exists
+    public static function activeUserWithRole(UserRole $role): Exists
     {
         return Rule::exists('users', 'id')->where('role', $role->value)->where('is_active', true);
     }

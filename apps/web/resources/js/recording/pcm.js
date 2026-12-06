@@ -115,6 +115,13 @@ export function liveUrl(aiUrl, token) {
     return url.toString();
 }
 
+/** Jeda sebelum menyambung ulang transkrip live ke-n (mulai 0): 1, 2, 5, 10, 20, lalu 30 detik. */
+export function jedaSambungUlang(percobaan) {
+    const jeda = [1000, 2000, 5000, 10000, 20000];
+
+    return jeda[Math.max(0, percobaan)] ?? 30000;
+}
+
 /** MIME perekaman pertama yang didukung peramban (opus diutamakan, A6.2). */
 export function pilihMime(isSupported) {
     const kandidat = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
