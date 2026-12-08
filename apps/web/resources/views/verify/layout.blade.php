@@ -61,7 +61,7 @@
 <body>
 <main>
     <header>
-        <img src="/icon-192.png" alt="" width="52" height="52">
+        <img src="/favicon.svg" alt="" width="52" height="52">
         <div>
             <div class="app">{{ config('app.name', 'SINORA') }}</div>
             @if (filled($instansi))

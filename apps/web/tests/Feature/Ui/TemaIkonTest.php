@@ -11,8 +11,8 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Tema ikon aplikasi (Des 2026): ikon kaca PNG untuk ukuran besar, tanda vektor versi kecil untuk
- * sidebar dan favicon, gambar latar gelombang di login dan sambutan dasbor.
+ * Tema ikon aplikasi (Des 2026): satu tanda vektor (favicon.svg) untuk logo dan favicon di semua
+ * ukuran, gambar latar gelombang di login, dan gelombang vektor di sambutan dasbor.
  */
 class TemaIkonTest extends TestCase
 {
@@ -29,7 +29,7 @@ class TemaIkonTest extends TestCase
             ->assertSee('href="/favicon-32.png"', false)
             ->assertSee('href="/apple-touch-icon.png"', false)
             ->assertSee('href="/favicon.svg"', false)
-            ->assertSee('src="/icon-192.png"', false);
+            ->assertSee('src="/favicon.svg"', false);
     }
 
     public function test_login_panel_uses_committed_background_image(): void
@@ -44,10 +44,10 @@ class TemaIkonTest extends TestCase
 
     public function test_verification_page_shows_app_icon(): void
     {
-        $this->get('/v/ABCDEFGHJK')->assertSee('src="/icon-192.png"', false);
+        $this->get('/v/ABCDEFGHJK')->assertSee('src="/favicon.svg"', false);
     }
 
-    public function test_sidebar_uses_small_vector_mark(): void
+    public function test_sidebar_uses_the_vector_mark(): void
     {
         $this->actingAs(User::factory()->create())->get('/dashboard')->assertOk()
             ->assertSee('src="/favicon.svg"', false);
