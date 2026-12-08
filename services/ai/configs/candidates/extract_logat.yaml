@@ -1,0 +1,7 @@
+# Kandidat uji: `extract_v3` = `extract_v2` + aturan makna logat Makassar ("kita"/"ki" = Anda,
+# ji, mi, pi, "sebentar sore", "nabilang", "bede"). Uji lab 8 Des 2026 (qwen3.5:9b, 3 ulangan):
+# kalimat berlogat baru 17/33 -> 23/33, rapat mitra 2 setara (18 vs 17 butir). Belum bawaan:
+# pada satu kalimat uji tenggat ("sebelum Rabu") hilang, dan makna logat perlu dikonfirmasi
+# penutur asli serta diuji pada rekaman Brida berlogat sebelum dipakai.
+extract:
+  prompt: extract_v3

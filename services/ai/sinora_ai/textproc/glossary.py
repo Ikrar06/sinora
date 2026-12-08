@@ -1,9 +1,9 @@
 """Koreksi istilah pasca-ASR terhadap glosarium (R5.4, tahap `clean`).
 
 Setiap n-gram kata (1 sampai `max_ngram`) dibandingkan secara fuzzy, tanpa peduli huruf besar/kecil,
-dengan bentuk baku dan varian setiap istilah. Kandidat dengan skor ≥ `threshold` diganti ke bentuk
-baku glosarium; kandidat yang bertumpuk dipilih menurut skor tertinggi, lalu n-gram terpanjang,
-lalu posisi paling awal.
+dengan bentuk baku setiap istilah (varian hanya cocok persis, lihat di bawah). Kandidat dengan skor
+≥ `threshold` diganti ke bentuk baku glosarium; kandidat yang bertumpuk dipilih menurut skor
+tertinggi, lalu n-gram terpanjang, lalu posisi paling awal.
 
 Pengaman terhadap kata umum: n-gram yang semua katanya ada di `exceptions` tidak dikoreksi lewat
 kemiripan (juga tidak dirapikan huruf besarnya), dan n-gram yang lebih pendek dari `min_length`
@@ -223,6 +223,11 @@ def _best_form(
         return None  # partikel atau kata tugas di tepi tidak boleh ikut tertelan
     best: tuple[float, _Form] | None = None
     for form in forms:
+        # Varian salah dengar hanya berlaku bila cocok persis (di atas). Kemiripan terhadap varian
+        # menjauh dua langkah dari istilah baku dan menelan kata lain: "dokter Hadi" (nama orang)
+        # mirip varian "dokter hadir" lalu menjadi "daftar hadir".
+        if form.explicit_variant:
+            continue
         # Saring murah: panjang yang terlalu jauh tidak mungkin melewati ambang.
         longest = max(len(compact), len(form.compact))
         if abs(len(compact) - len(form.compact)) > longest * (1 - cfg.threshold / 100) + 1:
