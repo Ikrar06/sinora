@@ -384,7 +384,7 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 
 ### M2 · Pekan 7 (30 Okt s.d. 5 Nov)
 - [ ] E2E Playwright skenario utama; `ci-e2e.yml`. *(Belum: `e2e/` hanya `.gitkeep`, `ci-e2e.yml` belum ada)*
-- [ ] Perintah retensi audio lewat `DELETE /v1/uploads/{id}` (C5.6) + cadangan. *(Sebagian: cadangan dan pemulihan #72 (`backup.sh`, `restore.sh`, uji di ci-infra); `PurgeRecordings` dan klien `DELETE /v1/uploads` belum, issue #83)*
+- [x] Perintah retensi audio lewat `DELETE /v1/uploads/{id}` (C5.6) + cadangan. *(cadangan dan pemulihan #72; `sinora:purge-recordings` dengan klien `DELETE /v1/uploads` #104)*
 - [ ] Skenario dan daftar cek gladi uji mitra; contoh teks untuk uji tempel. *(Belum)*
 
 ### M3 · Pekan 8 (6 s.d. 12 Nov): MVP + gladi uji mitra
