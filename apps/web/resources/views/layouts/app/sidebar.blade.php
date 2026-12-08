@@ -27,6 +27,13 @@
                             <flux:sidebar.item icon="microphone" type="submit" class="w-full">Rekam Sekarang</flux:sidebar.item>
                         </form>
                     @endcan
+                    @php
+                        $belumDibaca = auth()->user()->unreadNotifications()->count();
+                    @endphp
+                    <flux:sidebar.item icon="bell" :href="route('notifications')" :current="request()->routeIs('notifications')"
+                        :badge="$belumDibaca > 0 ? $belumDibaca : null" wire:navigate data-test="menu-pemberitahuan">
+                        Pemberitahuan
+                    </flux:sidebar.item>
                 </flux:sidebar.group>
 
                 {{-- Modul admin milik C (C6), rutenya di routes/admin.php. --}}
@@ -40,6 +47,9 @@
                         </flux:sidebar.item>
                         <flux:sidebar.item icon="book-open" :href="route('admin.glossary')" :current="request()->routeIs('admin.glossary')" wire:navigate>
                             {{ __('Glossary') }}
+                        </flux:sidebar.item>
+                        <flux:sidebar.item icon="key" :href="route('admin.api-tokens')" :current="request()->routeIs('admin.api-tokens')" wire:navigate>
+                            Token API
                         </flux:sidebar.item>
                     </flux:sidebar.group>
                 @endcan

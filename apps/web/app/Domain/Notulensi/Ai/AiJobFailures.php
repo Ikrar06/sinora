@@ -32,5 +32,8 @@ final class AiJobFailures
             ->event('ai_job_failed')
             ->withProperties(['ai_job_id' => $job->id, 'code' => $code, 'message' => $message, 'stage' => $stage])
             ->log('Pekerjaan AI gagal');
+
+        // Pemberitahuan tidak boleh menggagalkan pencatatan status.
+        rescue(fn () => (new AiJobNotifier)->failed($job, is_string($code) ? $code : null));
     }
 }

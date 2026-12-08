@@ -10,6 +10,7 @@ use App\Livewire\Editor\SpeakerMapping;
 use App\Livewire\Editor\VersionCompare;
 use App\Livewire\Meetings\MeetingForm;
 use App\Livewire\Meetings\MeetingShow;
+use App\Livewire\Notifications\NotificationIndex;
 use App\Livewire\Signing\SignMinute;
 use App\Models\Meeting;
 use Illuminate\Support\Facades\Route;
@@ -30,6 +31,9 @@ Route::middleware(['auth'])->group(function () {
         ->whereUlid('meeting')->can('view', 'meeting');
     Route::livewire('meetings/{meeting}/edit', MeetingForm::class)->name('meetings.edit')
         ->whereUlid('meeting')->can('update', 'meeting');
+
+    // Pemberitahuan pemrosesan AI (A6.3).
+    Route::livewire('pemberitahuan', NotificationIndex::class)->name('notifications');
 
     // Editor notula (A6.4, UC-07). Pimpinan membaca saja; aksi dicek lewat MeetingPolicy::editMinute.
     Route::livewire('meetings/{meeting}/editor', NarrativeEditor::class)->name('meetings.editor')
