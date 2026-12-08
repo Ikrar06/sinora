@@ -318,7 +318,7 @@ Mitra ingin bisa mengintegrasikan sendiri ke SIGAP (Laravel). Susun kode supaya 
 ### M4 · Pekan 9 s.d. 11 (13 Nov s.d. 3 Des)
 - [x] Perekaman browser ke AI (KF-04, KNF-16): MediaRecorder, IndexedDB, uji putus koneksi 10 menit tanpa audio hilang. *(#103, #108, #114. Uji 8 Des: rekam 12 menit dengan 10 menit offline di tengah, 72/72 potongan diterima AI, durasi 719,44 detik sama dengan penghitung 11:59; 60 potongan tertunda terkirim < 30 detik setelah online)*
 - [x] Grounding lengkap dengan audio, pemetaan pembicara (KF-09), penyuntingan topik (KF-23), perbandingan versi dan pemulihan. *(grounding dengan audio #74, pemetaan pembicara #77, kelola topik #110, bandingkan dan pulihkan versi #111)*
-- [ ] Proses ulang (KF-21), notifikasi, pesan galat ramah. *(Sebagian: proses ulang dan pesan galat ramah #84, perkiraan sisa waktu proses di halaman rapat; notifikasi belum)*
+- [x] Proses ulang (KF-21), notifikasi, pesan galat ramah. *(proses ulang dan pesan galat ramah #84, perkiraan sisa waktu proses, pemberitahuan AI selesai atau gagal #116)*
 - [x] Tanda tangan pimpinan opsional + minta revisi. *(#78; `requestRevision` di `SignMinute`)*
 - [x] Transkrip live di halaman rekam (KF-05) terhadap WebSocket B. *(#103; sambung ulang otomatis #114)*
 - [x] QR verifikasi (KF-16) bila halaman verifikasi C siap. *(QR di PDF #79, halaman `/v/{code}` #91; `SINORA_VERIFIKASI_QR` kini bawaan true)*
