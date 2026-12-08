@@ -84,7 +84,7 @@ docker cp sinora-rilis:/var/www/html ./sinora-web-rilis
 docker rm sinora-rilis
 ```
 
-Folder `sinora-web-rilis/` tidak memuat `.env`, `node_modules`, log, maupun cache sesi (disaring `web.Dockerfile.dockerignore`). Kompres folder ini lalu unggah.
+Folder `sinora-web-rilis/` tidak memuat `.env`, `node_modules`, log, maupun cache sesi (disaring `web.Dockerfile.dockerignore`). Kompres folder ini lalu unggah. Dicoba 8 Des 2026: sekitar 89 MB, `vendor` tanpa paket dev (Scribe tidak ikut), `public/build` lengkap.
 
 **Cara lain: langsung di `apps/web`.** `bash infra/scripts/build-web.sh` membangun `vendor` dan `public/build` lewat container. Skrip ini memakai `--no-scripts`, jadi setelah paket diunggah jalankan `php artisan package:discover` di hosting (bagian 5, langkah 5). Folder `node_modules` yang terbentuk tidak ikut diunggah.
 
@@ -133,14 +133,13 @@ Contoh path di bawah mengikuti [`pemulihan.md`](pemulihan.md): aplikasi di `$HOM
 
    `DemoUserSeeder` dan `DemoMeetingSeeder` hanya berjalan di lingkungan `local` dan `testing`, jadi akun dan rapat contoh tidak dibuat di produksi. `GlossarySeeder` mengisi glosarium tanpa menimpa istilah yang sudah ada.
 
-6. **Buat akun administrator pertama.** Registrasi mandiri dimatikan, dan akun biasa dibuat administrator lewat menu Administrasi, Pengguna. Belum ada perintah artisan khusus untuk admin pertama, jadi buat lewat `tinker`:
+6. **Buat akun administrator pertama.** Registrasi mandiri dimatikan; pengguna lain dibuat administrator lewat menu Administrasi, Pengguna.
 
    ```bash
-   php artisan tinker
-   >>> App\Models\User::create(['name' => 'Nama Admin', 'email' => 'admin@contoh.go.id', 'password' => 'GANTI-kata-sandi-kuat', 'role' => 'admin', 'is_active' => true]);
+   php artisan sinora:buat-admin admin@contoh.go.id --nama="Nama Admin"
    ```
 
-   Kata sandi di-hash otomatis oleh model. Setelah masuk, segera ganti kata sandi di Pengaturan, Keamanan, dan aktifkan autentikasi dua faktor.
+   Kata sandi diminta dua kali tanpa ditampilkan, sehingga tidak tersimpan di riwayat shell, dan harus memenuhi aturan kata sandi aplikasi. Bila terminal hosting tidak interaktif, baca kata sandi ke variabel `SINORA_ADMIN_PASSWORD` dengan `read -rs SINORA_ADMIN_PASSWORD && export SINORA_ADMIN_PASSWORD` (tidak tercatat di riwayat), jalankan perintah di atas dengan `--no-interaction`, lalu `unset SINORA_ADMIN_PASSWORD`. Akun langsung aktif dan terverifikasi. Setelah masuk, aktifkan autentikasi dua faktor di Pengaturan, Keamanan.
 
 7. **Izin tulis.** Pengguna PHP hosting harus dapat menulis `storage/` (termasuk `storage/app/private` untuk tanda tangan, PDF terbit, dan logo) dan `bootstrap/cache/`. `php artisan storage:link` **tidak diperlukan**: berkas privat hanya disajikan lewat signed URL 15 menit, bukan lewat `public/storage`.
 8. **Pasang cron tiap menit** (ganti `php` dengan path PHP 8.3 CLI dari hosting bila berbeda):
