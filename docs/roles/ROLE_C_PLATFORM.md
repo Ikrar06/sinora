@@ -184,7 +184,7 @@ Variabel B6.1 + variabel Laravel + variabel AI, masing-masing berkomentar:
 | `ci-ai.yml` | perubahan `services/ai/**`, `contracts/**` | setup uv, `ruff check`, `mypy`, `pytest -m "not gpu"` |
 | `ci-contracts.yml` | perubahan `contracts/**` | **`contracts/validate.sh`** (semua fixture 2.0, live per baris, OpenAPI) menggantikan daftar perintah lama |
 | `ci-infra.yml` | perubahan `infra/**` | shellcheck, validasi compose (`dev`, `shared-hosting-like`, GPU), uji `gen-secrets` |
-| `ci-e2e.yml` | nightly + manual | compose profil `dev` + web, jalankan Playwright |
+| `ci-e2e.yml` | nightly + manual + PR `e2e/**` | compose profil `shared-hosting-like` (web, cron, AI mock), jalankan Playwright |
 
 Jadikan `ci-web`, `ci-ai`, dan `ci-contracts` sebagai status check wajib di proteksi `main`.
 
@@ -383,7 +383,7 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 - [x] Hari Integrasi: jalankan web di profil `shared-hosting-like` terhadap AI di PC GPU lewat tunnel. *(#68, #76, #86; data job lihat ROLE_B_AI.md R8)*
 
 ### M2 · Pekan 7 (30 Okt s.d. 5 Nov)
-- [ ] E2E Playwright skenario utama; `ci-e2e.yml`. *(Belum: `e2e/` hanya `.gitkeep`, `ci-e2e.yml` belum ada)*
+- [x] E2E Playwright skenario utama; `ci-e2e.yml`. *(#119: `e2e/tests/alur-utama.spec.js` dari login sampai verifikasi `/v/{kode}` dan cek keaslian PDF; `bash e2e/jalankan.sh` lokal pada proyek compose terpisah; CI tiap malam, manual, dan pada PR yang mengubah `e2e/`)*
 - [x] Perintah retensi audio lewat `DELETE /v1/uploads/{id}` (C5.6) + cadangan. *(cadangan dan pemulihan #72; `sinora:purge-recordings` dengan klien `DELETE /v1/uploads` #104)*
 - [ ] Skenario dan daftar cek gladi uji mitra; contoh teks untuk uji tempel. *(Belum)*
 
