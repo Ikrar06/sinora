@@ -27,7 +27,7 @@ class AuditAndTokenTablesTest extends TestCase
         activity()->causedBy($user)->performedOn($meeting)->log('rapat dibuat');
         activity()->causedBy($user)->performedOn($minute)->log('notula dibuat');
 
-        $logs = Activity::query()->orderBy('id')->get();
+        $logs = Activity::query()->with(['subject', 'causer'])->orderBy('id')->get();
 
         $this->assertCount(2, $logs);
         $this->assertTrue($logs[0]->subject->is($meeting));

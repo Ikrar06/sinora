@@ -56,6 +56,8 @@ final class MinuteReview
         }
 
         $now = now();
+        // Log per butir memakai notula dan rapatnya; pasang sekali, bukan satu kueri per butir.
+        $unresolved->each->setRelation('minute', $minute);
         foreach ($unresolved as $item) {
             $item->update(['confirmed_by' => $by->id, 'confirmed_at' => $now]);
             $this->log($item, 'minute_item_confirmed', 'Bagian bertanda dikonfirmasi (massal)');
