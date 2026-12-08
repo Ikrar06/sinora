@@ -48,7 +48,7 @@ segment:
   opening_minutes: 8
   merge_threshold: 0.85
 extract:
-  prompt: extract_v2            # extract_v1 tetap tersedia untuk perbandingan
+  prompt: extract_v2            # extract_v1 untuk perbandingan; extract_v3 (logat) kandidat uji
   window_min: 6
   overlap_min: 1
   quote_max_words: 20
@@ -78,6 +78,7 @@ glossary:
   - term: notulensi
     variants: [dokulensi, notulensih]
   - term: notula
+    variants: [notulah, matulah]
   - term: notulen
   - term: notulis
   - term: dokumentasi

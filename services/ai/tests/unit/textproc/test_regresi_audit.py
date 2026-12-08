@@ -7,7 +7,7 @@ import pytest
 
 from sinora_ai.textproc.clean import clean_rules
 from sinora_ai.textproc.facts import is_number_token
-from sinora_ai.textproc.glossary import GlossaryEntry, correct_terms
+from sinora_ai.textproc.glossary import GlossaryConfig, GlossaryEntry, correct_terms
 from sinora_ai.textproc.hallucination import assess_chunk
 
 
@@ -193,3 +193,37 @@ def test_glosarium_tidak_mengganti_kata_baku_dan_menjaga_kapital(raw: str, expec
 def test_varian_eksplisit_tetap_mengganti_kata_baku() -> None:
     glos = [GlossaryEntry("notulensi", variants=("notulen",))]
     assert correct_terms("catatan notulen", glos).text == "catatan notulensi"
+
+
+# Varian salah dengar hanya berlaku bila cocok persis. Kemiripan terhadap varian pernah mengubah
+# nama orang ("dokter Hadi") menjadi istilah ("daftar hadir").
+GLOSARIUM_VARIAN = [
+    GlossaryEntry("daftar hadir", ("dokter hadir",)),
+    GlossaryEntry("notula", ("notulah", "matulah")),
+]
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "dokter Hadi sudah datang",
+        "Dokter Hadi hadir tadi pagi.",
+        "Pak Matula yang memimpin.",
+        "mau tulah itu",
+    ],
+)
+def test_kata_yang_hanya_mirip_varian_tidak_diganti(raw: str) -> None:
+    assert correct_terms(raw, GLOSARIUM_VARIAN, GlossaryConfig(threshold=90)).text == raw
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("Ini dokter hadirnya.", "Ini daftar hadirnya."),
+        ("Nah ini notulahnya.", "Nah ini notulanya."),
+        ("satu rangkuman untuk matulah rapat", "satu rangkuman untuk notula rapat"),
+        ("Notulah rapat.", "Notula rapat."),
+    ],
+)
+def test_varian_yang_cocok_persis_tetap_diganti(raw: str, expected: str) -> None:
+    assert correct_terms(raw, GLOSARIUM_VARIAN, GlossaryConfig(threshold=90)).text == expected

@@ -98,3 +98,20 @@ def test_worker_menolak_start_bila_konfigurasi_tidak_cocok(
     assert worker_run.main([]) == 4  # gagal sebelum menyentuh Redis atau menerima job
     err = capsys.readouterr().err
     assert "kunci_dari_versi_baru" in err and "systemctl --user restart" in err
+
+
+def test_kandidat_extract_logat_memakai_prompt_v3_dan_bawaan_tetap_v2() -> None:
+    from sinora_ai.pipeline import prompts
+
+    candidate = DEFAULT_CONFIG_DIR / "candidates" / "extract_logat.yaml"
+    cfg = load_pipeline_config(DEFAULT_CONFIG_DIR, candidate, environ={})
+    assert cfg.extract.prompt == "extract_v3"
+    assert load_pipeline_config(DEFAULT_CONFIG_DIR, environ={}).extract.prompt == "extract_v2"
+
+    v2 = prompts.render("extract_v2", meeting_title="Rapat", meeting_date="2026-12-08")
+    v3 = prompts.render("extract_v3", meeting_title="Rapat", meeting_date="2026-12-08")
+    assert "Logat Makassar" in v3 and "Logat Makassar" not in v2
+    # Aturan lama utuh, dan contoh di aturan logat tidak memuat jabatan yang bisa tersalin LLM.
+    assert v3.startswith(v2.split("\nJudul rapat:")[0])
+    logat = v3.split("9. **Logat Makassar.**")[1].split("\nJudul rapat:")[0]
+    assert not any(kata in logat for kata in ("Pak ", "Bu ", "Ibu ", "Kabid", "Kadis"))

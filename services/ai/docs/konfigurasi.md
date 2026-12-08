@@ -44,7 +44,7 @@ Kunci yang salah ketik ditolak saat start (`extra="forbid"`). Ubah kandidat atau
 | `clean` | `glossary_fuzzy_threshold`, `llm` | 90, `false` | Perapian LLM mati karena memperburuk WER |
 | `llm` | `model`, `think`, `num_ctx`, `temperature` | `qwen3.5:9b`, `false`, 16384, 0 | Tag Ollama persis |
 | `segment` | `window_s`, `min_topic_min`, `max_topic_min`, `opening_minutes`, `merge_threshold` | 60 / 3 / 15 / 8 / 0,85 | Tanpa agenda: pseudo-agenda, lalu TextTiling |
-| `extract` | `prompt`, `window_min`, `overlap_min`, `quote_max_words` | `extract_v2`, 6, 1, 20 | |
+| `extract` | `prompt`, `window_min`, `overlap_min`, `quote_max_words` | `extract_v2`, 6, 1, 20 | Kandidat uji: `extract_v3` dengan aturan makna logat Makassar (`candidates/extract_logat.yaml`) |
 | `compose` | `prompt`, `mode`, `consistency`, `consistency_model`, `map_terms` | `narrative_v2`, `per_topic`, `true`, `gemma4:12b`, `true` | `consistency: false` lebih cepat |
 | `live` | `engine`, `model`, `compute_type` | `faster_whisper`, `small`, `int8` | Penantang: `candidates/live_qwen3.yaml` |
 | `glossary` | daftar `term`, `variants` | 15 istilah dasar | Digabung dengan glosarium job |

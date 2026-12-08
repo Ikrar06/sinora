@@ -157,6 +157,9 @@ bertumpuk dipilih menurut skor, lalu panjang, lalu posisi. Hasil: `text` terkore
 Varian yang tercantum selalu diganti bila cocok persis, termasuk yang lebih panjang dari
 `max_ngram` kata ("es i pe de" → "SIPD"), dan juga mengalahkan `standard_words` (glosarium dengan
 varian `notulen` untuk `notulensi` tetap mengganti).
+Varian **hanya** berlaku bila cocok persis (boleh dengan klitik `ENCLITICS`); kemiripan dihitung
+terhadap istilah baku saja. Kemiripan terhadap varian pernah mengubah nama orang: "dokter Hadi"
+mirip varian "dokter hadir" lalu menjadi "daftar hadir".
 
 Pengaman lain (audit S-05):
 - **Setiap token n-gram harus ikut cocok.** N-gram lebih dari satu kata ditolak bila token
