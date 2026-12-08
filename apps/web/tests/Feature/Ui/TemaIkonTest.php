@@ -11,8 +11,8 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Tema ikon aplikasi (Des 2026): ikon PNG dipakai sebagai logo dan favicon, panel login memakai
- * gambar latar bila tersedia, dan dasbor menampilkan sambutan dengan ringkasan status.
+ * Tema ikon aplikasi (Des 2026): ikon kaca PNG untuk ukuran besar, tanda vektor versi kecil untuk
+ * sidebar dan favicon, gambar latar gelombang di login dan sambutan dasbor.
  */
 class TemaIkonTest extends TestCase
 {
@@ -20,7 +20,7 @@ class TemaIkonTest extends TestCase
 
     public function test_icon_files_exist_and_are_linked_as_favicons(): void
     {
-        foreach (['favicon.ico', 'favicon-32.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'] as $berkas) {
+        foreach (['favicon.ico', 'favicon.svg', 'favicon-32.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'] as $berkas) {
             $this->assertFileExists(public_path($berkas));
         }
 
@@ -28,8 +28,8 @@ class TemaIkonTest extends TestCase
             ->assertSee('href="/favicon.ico"', false)
             ->assertSee('href="/favicon-32.png"', false)
             ->assertSee('href="/apple-touch-icon.png"', false)
-            ->assertSee('src="/icon-192.png"', false)
-            ->assertDontSee('favicon.svg');
+            ->assertSee('href="/favicon.svg"', false)
+            ->assertSee('src="/icon-192.png"', false);
     }
 
     public function test_login_panel_uses_committed_background_image(): void
@@ -46,17 +46,25 @@ class TemaIkonTest extends TestCase
         $this->get('/v/ABCDEFGHJK')->assertSee('src="/icon-192.png"', false);
     }
 
-    public function test_dashboard_welcome_shows_status_summary_that_filters(): void
+    public function test_sidebar_uses_small_vector_mark(): void
+    {
+        $this->actingAs(User::factory()->create())->get('/dashboard')->assertOk()
+            ->assertSee('src="/favicon.svg"', false);
+
+        $svg = (string) file_get_contents(public_path('favicon.svg'));
+        $this->assertStringContainsString('viewBox="0 0 32 32"', $svg);
+    }
+
+    public function test_dashboard_welcome_greets_user_without_repeating_status_counts(): void
     {
         $notulis = User::factory()->create(['name' => 'Rina Notulis']);
         Meeting::factory()->count(2)->status(MeetingStatus::DraftReady)->create(['secretary_user_id' => $notulis->id]);
-        Meeting::factory()->status(MeetingStatus::AwaitingSignature)->create(['secretary_user_id' => $notulis->id, 'title' => 'Tunggu TTD']);
 
         Livewire::actingAs($notulis)->test(MeetingList::class)
             ->assertSee('Selamat datang, Rina')
-            ->assertSeeInOrder(['2', 'Draf siap', '1', 'Menunggu tanda tangan', '0', 'Final'])
-            ->call('saring', 'awaiting_signature')
-            ->assertSet('status', 'awaiting_signature')
-            ->assertSee('Tunggu TTD');
+            ->assertSee('Daftar Rapat')
+            ->assertSee('src="/images/login-latar.webp"', false)
+            // Jumlah per status hanya ada di tab, tidak diulang sebagai kartu.
+            ->assertDontSee('kaca rounded-xl', false);
     }
 }

@@ -1,21 +1,14 @@
 @use('App\Domain\Notulensi\Formatters\MeetingTimeFormatter')
 
 <section class="w-full space-y-6">
-    {{-- Sambutan bergradasi mengikuti ikon aplikasi, dengan ringkasan status utama yang juga menyaring daftar. --}}
-    @php($ringkas = [
-        \App\Enums\MeetingStatus::DraftReady,
-        \App\Enums\MeetingStatus::AwaitingSignature,
-        \App\Enums\MeetingStatus::Final,
-    ])
-    <div class="relative overflow-hidden rounded-2xl bg-sinora p-6 text-white ring-1 ring-inset ring-white/10 sm:p-8">
-        <div aria-hidden="true" class="pointer-events-none absolute -end-16 -top-20 size-64 rounded-full bg-[#ff6a6f]/20 blur-3xl"></div>
-        <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-white/10 to-transparent"></div>
-        {{-- Motif gelombang samar di sisi kanan. --}}
-        <div aria-hidden="true" class="pointer-events-none absolute end-6 top-1/2 hidden h-24 -translate-y-1/2 items-center gap-1.5 opacity-15 md:flex">
-            @foreach ([30, 60, 90, 55, 100, 70, 40, 80, 50, 25] as $tinggi)
-                <span class="w-1.5 rounded-full bg-white" style="height: {{ $tinggi }}%"></span>
-            @endforeach
-        </div>
+    {{-- Sambutan: gambar gelombang yang sama dengan halaman login, memudar ke kiri agar teks terbaca.
+         Ringkasan status tidak diulang di sini; tab di bawah sudah memuat jumlahnya. --}}
+    <div class="relative overflow-hidden rounded-2xl bg-[#220507] px-6 py-7 text-white ring-1 ring-inset ring-white/10 sm:px-8 sm:py-9">
+        <img src="/images/login-latar.webp" alt="" aria-hidden="true" loading="eager"
+            class="pointer-events-none absolute inset-y-0 end-0 h-full w-full object-cover object-[center_47%] sm:w-[72%]"
+            style="-webkit-mask-image: linear-gradient(to right, transparent, #000 55%); mask-image: linear-gradient(to right, transparent, #000 55%);">
+        <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#220507] via-[#220507]/70 to-transparent sm:via-[#220507]/40"></div>
+        <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-white/[0.07] to-transparent"></div>
 
         <div class="relative flex flex-wrap items-start justify-between gap-6">
             <div class="min-w-0">
@@ -23,9 +16,10 @@
                 <flux:heading size="xl" level="1" class="mt-1 !text-2xl !font-semibold !text-white teks-glow sm:!text-3xl">Daftar Rapat</flux:heading>
                 <p class="mt-1 text-sm text-maroon-100">{{ $subtitle }}</p>
             </div>
+            <p class="kaca hidden rounded-full px-3.5 py-1.5 text-xs font-medium text-white/90 lg:block">{{ MeetingTimeFormatter::hariTanggal(now()) }}</p>
             @can('create', \App\Models\Meeting::class)
                 {{-- Di layar lebar menu samping sudah memuat Buat Notula Baru; tombol ini hanya untuk ponsel. --}}
-                <div class="flex flex-wrap gap-2 lg:hidden">
+                <div class="flex w-full flex-wrap gap-2 lg:hidden">
                     <form method="POST" action="{{ route('meetings.quick') }}">
                         @csrf
                         <flux:button type="submit" icon="microphone">Rekam Sekarang</flux:button>
@@ -33,19 +27,6 @@
                     <flux:button variant="primary" icon="plus" :href="route('meetings.create')" wire:navigate>Buat Notula Baru</flux:button>
                 </div>
             @endcan
-        </div>
-
-        <div class="relative mt-6 grid grid-cols-3 gap-2 sm:gap-3 md:max-w-2xl">
-            @foreach ($ringkas as $item)
-                <button type="button" wire:click="saring('{{ $item->value }}')" aria-pressed="{{ $status === $item->value ? 'true' : 'false' }}"
-                    @class([
-                        'kaca rounded-xl px-3 py-3 text-start transition hover:bg-white/15 sm:px-4',
-                        'ring-2 ring-white/60' => $status === $item->value,
-                    ])>
-                    <span class="block text-2xl font-semibold tabular-nums">{{ $counts[$item->value] ?? 0 }}</span>
-                    <span class="block text-xs font-medium text-maroon-100">{{ $item->label() }}</span>
-                </button>
-            @endforeach
         </div>
     </div>
 
