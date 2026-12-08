@@ -327,7 +327,7 @@ Mitra ingin bisa mengintegrasikan sendiri ke SIGAP (Laravel). Susun kode supaya 
 
 ### M5 · Pekan 12 s.d. 13 (4 s.d. 17 Des)
 - [x] API baca-saja `/api/v1/meetings/{id}/minutes` + Sanctum + throttle (KF-17, KNF-09). *(#112: ability `minutes:read`, 60/menit per token, versi terbit terakhir, 409 bila masih ada tanda)*
-- [ ] Dokumentasi API dengan Scribe → keluaran ke `docs/api/` lewat PR ke C (T11). *(Belum: Scribe belum dipasang, `docs/api/` kosong)*
+- [x] Dokumentasi API dengan Scribe → keluaran ke `docs/api/` lewat PR ke C (T11). *(`composer docs:api`; HTML, OpenAPI, dan koleksi Postman di `docs/api/`)*
 - [ ] Perbaiki temuan UAT, uji kegunaan, dan uji mitra dengan rekaman contoh.
 
 ### M6 · Pekan 14 (18 s.d. 24 Des)
