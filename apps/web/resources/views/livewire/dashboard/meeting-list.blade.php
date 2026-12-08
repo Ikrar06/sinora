@@ -1,21 +1,31 @@
 @use('App\Domain\Notulensi\Formatters\MeetingTimeFormatter')
 
 <section class="w-full space-y-6">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-        <div>
-            <flux:heading size="xl" level="1">Daftar Rapat</flux:heading>
-            <flux:text>{{ $subtitle }}</flux:text>
-        </div>
-        @can('create', \App\Models\Meeting::class)
-            {{-- Di layar lebar menu samping sudah memuat Buat Notula Baru; tombol ini hanya untuk ponsel. --}}
-            <div class="flex flex-wrap gap-2 lg:hidden">
-                <form method="POST" action="{{ route('meetings.quick') }}">
-                    @csrf
-                    <flux:button type="submit" icon="microphone">Rekam Sekarang</flux:button>
-                </form>
-                <flux:button variant="primary" icon="plus" :href="route('meetings.create')" wire:navigate>Buat Notula Baru</flux:button>
+    {{-- Sambutan: gelombang vektor (public/images/gelombang.svg, tajam di lebar berapa pun) dengan motif
+         yang sama seperti gambar login. Ringkasan status tidak diulang; tab di bawah memuat jumlahnya. --}}
+    <div class="relative overflow-hidden rounded-2xl bg-[#220507] px-6 py-7 text-white ring-1 ring-inset ring-white/10 sm:px-8 sm:py-9">
+        <img src="/images/gelombang.svg" alt="" aria-hidden="true"
+            class="pointer-events-none absolute inset-0 size-full object-cover object-center opacity-70 sm:object-right sm:opacity-100">
+        <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#220507] via-[#220507]/60 to-transparent sm:via-[#220507]/25"></div>
+
+        <div class="relative flex flex-wrap items-start justify-between gap-6">
+            <div class="min-w-0">
+                <p class="text-sm font-medium text-maroon-100">Selamat datang, {{ \Illuminate\Support\Str::of(auth()->user()->name)->before(' ') }}</p>
+                <flux:heading size="xl" level="1" class="mt-1 !text-2xl !font-semibold !text-white teks-glow sm:!text-3xl">Daftar Rapat</flux:heading>
+                <p class="mt-1 text-sm text-maroon-100">{{ $subtitle }}</p>
             </div>
-        @endcan
+            <p class="kaca hidden rounded-full px-3.5 py-1.5 text-xs font-medium text-white/90 lg:block">{{ MeetingTimeFormatter::hariTanggal(now()) }}</p>
+            @can('create', \App\Models\Meeting::class)
+                {{-- Di layar lebar menu samping sudah memuat Buat Notula Baru; tombol ini hanya untuk ponsel. --}}
+                <div class="flex w-full flex-wrap gap-2 lg:hidden">
+                    <form method="POST" action="{{ route('meetings.quick') }}">
+                        @csrf
+                        <flux:button type="submit" icon="microphone">Rekam Sekarang</flux:button>
+                    </form>
+                    <flux:button variant="primary" icon="plus" :href="route('meetings.create')" wire:navigate>Buat Notula Baru</flux:button>
+                </div>
+            @endcan
+        </div>
     </div>
 
     {{-- Saring per status (jumlah sesuai rapat yang terlihat oleh peran ini). --}}
