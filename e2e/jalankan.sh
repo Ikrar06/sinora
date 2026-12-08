@@ -5,7 +5,8 @@
 #
 # Pemakaian:  bash e2e/jalankan.sh [argumen playwright]   (mis. --headed, -g "alur utama")
 #   E2E_TETAP_HIDUP=1  stack tidak dimatikan setelah tes (untuk debug)
-#   E2E_PLAYWRIGHT=npx paksa npx; bawaan: npx bila tersedia, selain itu image Docker Playwright
+#   E2E_PLAYWRIGHT=npx paksa npx; bawaan: npx Linux bila tersedia, selain itu image Docker Playwright
+#                      (nilai lain, misalnya docker, memaksa image Docker)
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -39,7 +40,11 @@ trap selesai EXIT
 "${dc[@]}" exec -T web php artisan db:seed --class=DemoUserSeeder --force
 
 cd e2e
-if [ "${E2E_PLAYWRIGHT:-}" = npx ] || { [ -z "${E2E_PLAYWRIGHT:-}" ] && command -v npx >/dev/null; }; then
+# npx milik Windows yang terlihat dari WSL (/mnt/c/...) tidak dipakai: ia berjalan di luar Linux
+# dan tidak bisa bekerja di path WSL.
+npx_host="$(command -v npx || true)"
+case "$npx_host" in /mnt/*) npx_host='' ;; esac
+if [ "${E2E_PLAYWRIGHT:-}" = npx ] || { [ -z "${E2E_PLAYWRIGHT:-}" ] && [ -n "$npx_host" ]; }; then
   npm ci --no-audit --no-fund
   if [ -n "${CI:-}" ]; then npx playwright install --with-deps chromium; else npx playwright install chromium; fi
   npx playwright test "$@"
