@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta content="IE=edge,chrome=1" http-equiv="X-UA-Compatible">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <title>API SINORA</title>
+
+    <link href="https://fonts.googleapis.com/css?family=Open+Sans&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="./css/theme-default.style.css" media="screen">
+    <link rel="stylesheet" href="./css/theme-default.print.css" media="print">
+
+    <script src="https://cdn.jsdelivr.net/npm/lodash@4.17.10/lodash.min.js"></script>
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/@highlightjs/cdn-assets@11.6.0/styles/obsidian.min.css">
+    <script src="https://unpkg.com/@highlightjs/cdn-assets@11.6.0/highlight.min.js"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jets/0.14.1/jets.min.js"></script>
+
+    <style id="language-style">
+        /* starts out as display none and is replaced with js later  */
+                    body .content .bash-example code { display: none; }
+                    body .content .php-example code { display: none; }
+                    body .content .javascript-example code { display: none; }
+            </style>
+
+
+    <script src="./js/theme-default-5.11.0.js"></script>
+
+</head>
+
+<body data-languages="[&quot;bash&quot;,&quot;php&quot;,&quot;javascript&quot;]">
+
+<a href="#" id="nav-button">
+    <span>
+        MENU
+        <img src="./images/navbar.png" alt="navbar-image"/>
+    </span>
+</a>
+<div class="tocify-wrapper">
+    
+            <div class="lang-selector">
+                                            <button type="button" class="lang-button" data-language-name="bash">bash</button>
+                                            <button type="button" class="lang-button" data-language-name="php">php</button>
+                                            <button type="button" class="lang-button" data-language-name="javascript">javascript</button>
+                    </div>
+    
+    <div class="search">
+        <input type="text" class="search" id="input-search" placeholder="Cari">
+    </div>
+
+    <div id="toc">
+                    <ul id="tocify-header-pengantar" class="tocify-header">
+                <li class="tocify-item level-1" data-unique="pengantar">
+                    <a href="#pengantar">Pengantar</a>
+                </li>
+                            </ul>
+                    <ul id="tocify-header-autentikasi" class="tocify-header">
+                <li class="tocify-item level-1" data-unique="autentikasi">
+                    <a href="#autentikasi">Autentikasi</a>
+                </li>
+                            </ul>
+                    <ul id="tocify-header-notula" class="tocify-header">
+                <li class="tocify-item level-1" data-unique="notula">
+                    <a href="#notula">Notula</a>
+                </li>
+                                    <ul id="tocify-subheader-notula" class="tocify-subheader">
+                                                    <li class="tocify-item level-2" data-unique="notula-GETapi-v1-meetings--meeting_id--minutes">
+                                <a href="#notula-GETapi-v1-meetings--meeting_id--minutes">Ambil notula rapat</a>
+                            </li>
+                                                                        </ul>
+                            </ul>
+            </div>
+
+    <ul class="toc-footer" id="toc-footer">
+                    <li style="padding-bottom: 5px;"><a href="./collection.json">Unduh koleksi Postman</a></li>
+                            <li style="padding-bottom: 5px;"><a href="./openapi.yaml">Unduh spesifikasi OpenAPI</a></li>
+                <li><a href="http://github.com/knuckleswtf/scribe">Documentation powered by Scribe ✍</a></li>
+    </ul>
+
+    <ul class="toc-footer" id="last-updated">
+        <li>Versi API: v1</li>
+    </ul>
+</div>
+
+<div class="page-wrapper">
+    <div class="dark-box"></div>
+    <div class="content">
+        <h1 id="pengantar">Pengantar</h1>
+<p>API baca-saja untuk mengambil notula rapat dari SINORA.</p>
+<aside>
+    <strong>Alamat dasar</strong>: <code>https://sinora.example.go.id</code>
+</aside>
+<p>API ini dipakai sistem lain (misalnya SIGAP) untuk mengambil notula rapat yang disusun SINORA: metadata rapat dengan nama kolom formulir SIGAP dan bagian Jalannya Rapat sebagai teks bernomor serta larik paragraf.</p>
+<aside>API ini baca-saja. Batasnya 60 permintaan per menit untuk setiap token; permintaan berikutnya dijawab <code>429</code>. Setiap pembacaan dicatat di log aktivitas.</aside>
+
+        <h1 id="autentikasi">Autentikasi</h1>
+<p>Sertakan header <strong><code>Authorization</code></strong> bernilai <strong><code>"Bearer {TOKEN_API}"</code></strong> pada setiap permintaan.</p>
+<p>Endpoint yang memerlukan token ditandai <code>requires authentication</code> di bawah.</p>
+<p>Token dibuat admin SINORA di halaman <b>Admin, Token API</b> dengan kemampuan <code>minutes:read</code>. Token hanya ditampilkan sekali saat dibuat; simpan di sisi server sistem pemanggil, jangan di peramban.</p>
+
+        <h1 id="notula">Notula</h1>
+
+    
+
+                                <h2 id="notula-GETapi-v1-meetings--meeting_id--minutes">Ambil notula rapat</h2>
+
+<p>
+<small class="badge badge-darkred">requires authentication</small>
+</p>
+
+<p>Mengembalikan metadata rapat dengan nama kolom formulir SIGAP dan bagian Jalannya Rapat.
+Bila notula sudah terbit, yang dikembalikan adalah versi terbit terakhir (juga saat revisinya
+sedang disunting). Bila belum pernah terbit, yang dikembalikan adalah draf aktif, dengan syarat
+semua bagian bertanda sudah dikonfirmasi notulis.</p>
+
+<span id="example-requests-GETapi-v1-meetings--meeting_id--minutes">
+<blockquote>Contoh permintaan:</blockquote>
+
+
+<div class="bash-example">
+    <pre><code class="language-bash">curl --request GET \
+    --get "https://sinora.example.go.id/api/v1/meetings/01jb2v9k3m4n5p6q7r8s9t0vwx/minutes" \
+    --header "Authorization: Bearer {TOKEN_API}" \
+    --header "Accept: application/json"</code></pre></div>
+
+
+<div class="php-example">
+    <pre><code class="language-php">$client = new \GuzzleHttp\Client();
+$url = 'https://sinora.example.go.id/api/v1/meetings/01jb2v9k3m4n5p6q7r8s9t0vwx/minutes';
+$response = $client-&gt;get(
+    $url,
+    [
+        'headers' =&gt; [
+            'Authorization' =&gt; 'Bearer {TOKEN_API}',
+            'Accept' =&gt; 'application/json',
+        ],
+    ]
+);
+$body = $response-&gt;getBody();
+print_r(json_decode((string) $body));</code></pre></div>
+
+
+<div class="javascript-example">
+    <pre><code class="language-javascript">const url = new URL(
+    "https://sinora.example.go.id/api/v1/meetings/01jb2v9k3m4n5p6q7r8s9t0vwx/minutes"
+);
+
+const headers = {
+    "Authorization": "Bearer {TOKEN_API}",
+    "Accept": "application/json",
+};
+
+
+fetch(url, {
+    method: "GET",
+    headers,
+}).then(response =&gt; response.json());</code></pre></div>
+
+</span>
+
+<span id="example-responses-GETapi-v1-meetings--meeting_id--minutes">
+            <blockquote>
+            <p>Contoh respons (200, Notula terbit):</p>
+        </blockquote>
+                <pre>
+
+<code class="language-json" style="max-height: 300px;">{
+    &quot;meeting_id&quot;: &quot;01jb2v9k3m4n5p6q7r8s9t0vwx&quot;,
+    &quot;status&quot;: &quot;final&quot;,
+    &quot;versi&quot;: 1,
+    &quot;nomor_dokumen&quot;: &quot;NTL-000007&quot;,
+    &quot;diterbitkan_pada&quot;: &quot;2026-12-08T15:42:10+08:00&quot;,
+    &quot;rapat&quot;: {
+        &quot;nama_acara&quot;: &quot;Rapat Koordinasi Inovasi Daerah&quot;,
+        &quot;hari_tanggal&quot;: &quot;Selasa, 8 Desember 2026&quot;,
+        &quot;waktu_pelaksanaan&quot;: &quot;09.00 WITA s.d. selesai&quot;,
+        &quot;tempat&quot;: &quot;Ruang Rapat Lantai 2&quot;,
+        &quot;pimpinan_rapat&quot;: &quot;Kepala Bidang Inovasi&quot;,
+        &quot;nama_notulis&quot;: &quot;Notulis Demo&quot;,
+        &quot;keterangan_ringkas_peserta&quot;: &quot;Perwakilan bidang dan sekretariat&quot;
+    },
+    &quot;jalannya_rapat&quot;: {
+        &quot;teks&quot;: &quot;1. Rapat dibuka oleh pimpinan rapat pada pukul 09.00 WITA.\n2. Pimpinan rapat memaparkan agenda penyusunan laporan inovasi daerah.&quot;,
+        &quot;paragraf&quot;: [
+            &quot;Rapat dibuka oleh pimpinan rapat pada pukul 09.00 WITA.&quot;,
+            &quot;Pimpinan rapat memaparkan agenda penyusunan laporan inovasi daerah.&quot;
+        ]
+    }
+}</code>
+ </pre>
+            <blockquote>
+            <p>Contoh respons (401, Tanpa token atau token tidak dikenal):</p>
+        </blockquote>
+                <pre>
+
+<code class="language-json" style="max-height: 300px;">{
+    &quot;message&quot;: &quot;Unauthenticated.&quot;
+}</code>
+ </pre>
+            <blockquote>
+            <p>Contoh respons (403, Token tidak berhak membaca rapat ini):</p>
+        </blockquote>
+                <pre>
+
+<code class="language-json" style="max-height: 300px;">{
+    &quot;message&quot;: &quot;Token ini tidak berhak membaca rapat tersebut.&quot;
+}</code>
+ </pre>
+            <blockquote>
+            <p>Contoh respons (404, Rapat belum punya notula):</p>
+        </blockquote>
+                <pre>
+
+<code class="language-json" style="max-height: 300px;">{
+    &quot;message&quot;: &quot;Notula rapat ini belum tersedia.&quot;
+}</code>
+ </pre>
+            <blockquote>
+            <p>Contoh respons (409, Masih ada bagian bertanda yang belum dikonfirmasi):</p>
+        </blockquote>
+                <pre>
+
+<code class="language-json" style="max-height: 300px;">{
+    &quot;message&quot;: &quot;Notula masih memiliki bagian bertanda yang belum dikonfirmasi notulis.&quot;
+}</code>
+ </pre>
+            <blockquote>
+            <p>Contoh respons (429, Melebihi 60 permintaan per menit):</p>
+        </blockquote>
+                <pre>
+
+<code class="language-json" style="max-height: 300px;">{
+    &quot;message&quot;: &quot;Too Many Attempts.&quot;
+}</code>
+ </pre>
+    </span>
+<span id="execution-results-GETapi-v1-meetings--meeting_id--minutes" hidden>
+    <blockquote>Respons diterima<span
+                id="execution-response-status-GETapi-v1-meetings--meeting_id--minutes"></span>:
+    </blockquote>
+    <pre class="json"><code id="execution-response-content-GETapi-v1-meetings--meeting_id--minutes"
+      data-empty-response-text="<Respons kosong>" style="max-height: 400px;"></code></pre>
+</span>
+<span id="execution-error-GETapi-v1-meetings--meeting_id--minutes" hidden>
+    <blockquote>Permintaan gagal dengan galat:</blockquote>
+    <pre><code id="execution-error-message-GETapi-v1-meetings--meeting_id--minutes">
+
+Periksa sambungan jaringan dan pastikan API berjalan serta mengizinkan CORS.</code></pre>
+</span>
+<form id="form-GETapi-v1-meetings--meeting_id--minutes" data-method="GET"
+      data-path="api/v1/meetings/{meeting_id}/minutes"
+      data-authed="1"
+      data-hasfiles="0"
+      data-isarraybody="0"
+      autocomplete="off"
+      onsubmit="event.preventDefault(); executeTryOut('GETapi-v1-meetings--meeting_id--minutes', this);">
+    <h3>
+        Permintaan&nbsp;&nbsp;&nbsp;
+            </h3>
+            <p>
+            <small class="badge badge-green">GET</small>
+            <b><code>api/v1/meetings/{meeting_id}/minutes</code></b>
+        </p>
+                <h4 class="fancy-heading-panel"><b>Header</b></h4>
+                                <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>Authorization</code></b>&nbsp;&nbsp;
+&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="Authorization" class="auth-value"               data-endpoint="GETapi-v1-meetings--meeting_id--minutes"
+               value="Bearer {TOKEN_API}"
+               data-component="header">
+    <br>
+<p>Example: <code>Bearer {TOKEN_API}</code></p>
+            </div>
+                                <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>Accept</code></b>&nbsp;&nbsp;
+&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="Accept"                data-endpoint="GETapi-v1-meetings--meeting_id--minutes"
+               value="application/json"
+               data-component="header">
+    <br>
+<p>Example: <code>application/json</code></p>
+            </div>
+                        <h4 class="fancy-heading-panel"><b>Parameter URL</b></h4>
+                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>meeting_id</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="meeting_id"                data-endpoint="GETapi-v1-meetings--meeting_id--minutes"
+               value="01jb2v9k3m4n5p6q7r8s9t0vwx"
+               data-component="url">
+    <br>
+<p>ID rapat (ULID, 26 karakter), terlihat di alamat halaman rapat. Example: <code>01jb2v9k3m4n5p6q7r8s9t0vwx</code></p>
+            </div>
+                    </form>
+
+    <h3>Respons</h3>
+    <h4 class="fancy-heading-panel"><b>Isi respons</b></h4>
+    <div style=" padding-left: 28px;  clear: unset;">
+            <b style="line-height: 2;"><code>meeting_id</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+ &nbsp;
+ &nbsp;
+<br>
+<p>ID rapat (ULID).</p>
+        </div>
+                <div style=" padding-left: 28px;  clear: unset;">
+            <b style="line-height: 2;"><code>status</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+ &nbsp;
+ &nbsp;
+<br>
+<p>Status notula: <code>draft</code>, <code>awaiting_signature</code>, atau <code>final</code> (versi terbit).</p>
+        </div>
+                <div style=" padding-left: 28px;  clear: unset;">
+            <b style="line-height: 2;"><code>versi</code></b>&nbsp;&nbsp;
+<small>integer</small>&nbsp;
+ &nbsp;
+ &nbsp;
+<br>
+<p>Nomor versi notula; revisi setelah terbit menaikkan nomor ini.</p>
+        </div>
+                <div style=" padding-left: 28px;  clear: unset;">
+            <b style="line-height: 2;"><code>nomor_dokumen</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+ &nbsp;
+ &nbsp;
+<br>
+<p>Nomor dokumen terbit; <code>null</code> bila belum pernah terbit.</p>
+        </div>
+                <div style=" padding-left: 28px;  clear: unset;">
+            <b style="line-height: 2;"><code>diterbitkan_pada</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+ &nbsp;
+ &nbsp;
+<br>
+<p>Waktu terbit format ISO 8601 zona WITA; <code>null</code> bila belum pernah terbit.</p>
+        </div>
+                <div style=" padding-left: 28px;  clear: unset;">
+        <details>
+            <summary style="padding-bottom: 10px;">
+                <b style="line-height: 2;"><code>rapat</code></b>&nbsp;&nbsp;
+<small>object</small>&nbsp;
+ &nbsp;
+ &nbsp;
+<br>
+<p>Metadata rapat dengan nama kolom formulir SIGAP.</p>
+            </summary>
+                                                <div style="margin-left: 14px; clear: unset;">
+                        <b style="line-height: 2;"><code>nama_acara</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+ &nbsp;
+ &nbsp;
+<br>
+<p>Nama acara.</p>
+                    </div>
+                                                                <div style="margin-left: 14px; clear: unset;">
+                        <b style="line-height: 2;"><code>hari_tanggal</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+ &nbsp;
+ &nbsp;
+<br>
+<p>Hari dan tanggal dalam format Indonesia.</p>
+                    </div>
+                                                                <div style="margin-left: 14px; clear: unset;">
+                        <b style="line-height: 2;"><code>waktu_pelaksanaan</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+ &nbsp;
+ &nbsp;
+<br>
+<p>Waktu pelaksanaan seperti yang tercetak di notula.</p>
+                    </div>
+                                                                <div style="margin-left: 14px; clear: unset;">
+                        <b style="line-height: 2;"><code>tempat</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+ &nbsp;
+ &nbsp;
+<br>
+<p>Tempat rapat; <code>null</code> bila tidak diisi.</p>
+                    </div>
+                                                                <div style="margin-left: 14px; clear: unset;">
+                        <b style="line-height: 2;"><code>pimpinan_rapat</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+ &nbsp;
+ &nbsp;
+<br>
+<p>Nama atau jabatan pimpinan rapat; <code>null</code> bila tidak diisi.</p>
+                    </div>
+                                                                <div style="margin-left: 14px; clear: unset;">
+                        <b style="line-height: 2;"><code>nama_notulis</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+ &nbsp;
+ &nbsp;
+<br>
+<p>Nama notulis.</p>
+                    </div>
+                                                                <div style="margin-left: 14px; clear: unset;">
+                        <b style="line-height: 2;"><code>keterangan_ringkas_peserta</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+ &nbsp;
+ &nbsp;
+<br>
+<p>Keterangan ringkas peserta; <code>null</code> bila tidak diisi.</p>
+                    </div>
+                                    </details>
+        </div>
+                <div style=" padding-left: 28px;  clear: unset;">
+        <details>
+            <summary style="padding-bottom: 10px;">
+                <b style="line-height: 2;"><code>jalannya_rapat</code></b>&nbsp;&nbsp;
+<small>object</small>&nbsp;
+ &nbsp;
+ &nbsp;
+<br>
+<p>Bagian Jalannya Rapat.</p>
+            </summary>
+                                                <div style="margin-left: 14px; clear: unset;">
+                        <b style="line-height: 2;"><code>teks</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+ &nbsp;
+ &nbsp;
+<br>
+<p>Seluruh paragraf sebagai satu teks bernomor, dipisah baris baru; sama persis dengan hasil tombol Salin Teks.</p>
+                    </div>
+                                                                <div style="margin-left: 14px; clear: unset;">
+                        <b style="line-height: 2;"><code>paragraf</code></b>&nbsp;&nbsp;
+<small>string[]</small>&nbsp;
+ &nbsp;
+ &nbsp;
+<br>
+<p>Paragraf tanpa nomor, berurutan.</p>
+                    </div>
+                                    </details>
+        </div>
+                
+
+        
+    </div>
+    <div class="dark-box">
+                    <div class="lang-selector">
+                                                        <button type="button" class="lang-button" data-language-name="bash">bash</button>
+                                                        <button type="button" class="lang-button" data-language-name="php">php</button>
+                                                        <button type="button" class="lang-button" data-language-name="javascript">javascript</button>
+                            </div>
+            </div>
+</div>
+</body>
+</html>

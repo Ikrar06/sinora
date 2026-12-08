@@ -1,0 +1,194 @@
+openapi: 3.0.3
+info:
+  title: 'API SINORA'
+  description: 'API baca-saja untuk mengambil notula rapat dari SINORA.'
+  version: 1.0.0
+servers:
+  -
+    url: 'https://sinora.example.go.id'
+tags:
+  -
+    name: Notula
+    description: ''
+components:
+  securitySchemes:
+    default:
+      type: http
+      scheme: bearer
+      description: 'Token dibuat admin SINORA di halaman <b>Admin, Token API</b> dengan kemampuan <code>minutes:read</code>. Token hanya ditampilkan sekali saat dibuat; simpan di sisi server sistem pemanggil, jangan di peramban.'
+security:
+  -
+    default: []
+paths:
+  '/api/v1/meetings/{meeting_id}/minutes':
+    get:
+      summary: 'Ambil notula rapat'
+      operationId: ambilNotulaRapat
+      description: "Mengembalikan metadata rapat dengan nama kolom formulir SIGAP dan bagian Jalannya Rapat.\nBila notula sudah terbit, yang dikembalikan adalah versi terbit terakhir (juga saat revisinya\nsedang disunting). Bila belum pernah terbit, yang dikembalikan adalah draf aktif, dengan syarat\nsemua bagian bertanda sudah dikonfirmasi notulis."
+      parameters: []
+      responses:
+        200:
+          description: 'Notula terbit'
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  meeting_id: 01jb2v9k3m4n5p6q7r8s9t0vwx
+                  status: final
+                  versi: 1
+                  nomor_dokumen: NTL-000007
+                  diterbitkan_pada: '2026-12-08T15:42:10+08:00'
+                  rapat:
+                    nama_acara: 'Rapat Koordinasi Inovasi Daerah'
+                    hari_tanggal: 'Selasa, 8 Desember 2026'
+                    waktu_pelaksanaan: '09.00 WITA s.d. selesai'
+                    tempat: 'Ruang Rapat Lantai 2'
+                    pimpinan_rapat: 'Kepala Bidang Inovasi'
+                    nama_notulis: 'Notulis Demo'
+                    keterangan_ringkas_peserta: 'Perwakilan bidang dan sekretariat'
+                  jalannya_rapat:
+                    teks: "1. Rapat dibuka oleh pimpinan rapat pada pukul 09.00 WITA.\n2. Pimpinan rapat memaparkan agenda penyusunan laporan inovasi daerah."
+                    paragraf:
+                      - 'Rapat dibuka oleh pimpinan rapat pada pukul 09.00 WITA.'
+                      - 'Pimpinan rapat memaparkan agenda penyusunan laporan inovasi daerah.'
+                properties:
+                  meeting_id:
+                    type: string
+                    example: 01jb2v9k3m4n5p6q7r8s9t0vwx
+                    description: 'ID rapat (ULID).'
+                  status:
+                    type: string
+                    example: final
+                    description: 'Status notula: `draft`, `awaiting_signature`, atau `final` (versi terbit).'
+                  versi:
+                    type: integer
+                    example: 1
+                    description: 'Nomor versi notula; revisi setelah terbit menaikkan nomor ini.'
+                  nomor_dokumen:
+                    type: string
+                    example: NTL-000007
+                    description: 'Nomor dokumen terbit; `null` bila belum pernah terbit.'
+                  diterbitkan_pada:
+                    type: string
+                    example: '2026-12-08T15:42:10+08:00'
+                    description: 'Waktu terbit format ISO 8601 zona WITA; `null` bila belum pernah terbit.'
+                  rapat:
+                    type: object
+                    properties:
+                      nama_acara:
+                        type: string
+                        example: 'Rapat Koordinasi Inovasi Daerah'
+                        description: 'Nama acara.'
+                      hari_tanggal:
+                        type: string
+                        example: 'Selasa, 8 Desember 2026'
+                        description: 'Hari dan tanggal dalam format Indonesia.'
+                      waktu_pelaksanaan:
+                        type: string
+                        example: '09.00 WITA s.d. selesai'
+                        description: 'Waktu pelaksanaan seperti yang tercetak di notula.'
+                      tempat:
+                        type: string
+                        example: 'Ruang Rapat Lantai 2'
+                        description: 'Tempat rapat; `null` bila tidak diisi.'
+                      pimpinan_rapat:
+                        type: string
+                        example: 'Kepala Bidang Inovasi'
+                        description: 'Nama atau jabatan pimpinan rapat; `null` bila tidak diisi.'
+                      nama_notulis:
+                        type: string
+                        example: 'Notulis Demo'
+                        description: 'Nama notulis.'
+                      keterangan_ringkas_peserta:
+                        type: string
+                        example: 'Perwakilan bidang dan sekretariat'
+                        description: 'Keterangan ringkas peserta; `null` bila tidak diisi.'
+                    description: 'Metadata rapat dengan nama kolom formulir SIGAP.'
+                  jalannya_rapat:
+                    type: object
+                    properties:
+                      teks:
+                        type: string
+                        example: "1. Rapat dibuka oleh pimpinan rapat pada pukul 09.00 WITA.\n2. Pimpinan rapat memaparkan agenda penyusunan laporan inovasi daerah."
+                        description: 'Seluruh paragraf sebagai satu teks bernomor, dipisah baris baru; sama persis dengan hasil tombol Salin Teks.'
+                      paragraf:
+                        type: array
+                        example:
+                          - 'Rapat dibuka oleh pimpinan rapat pada pukul 09.00 WITA.'
+                          - 'Pimpinan rapat memaparkan agenda penyusunan laporan inovasi daerah.'
+                        description: 'Paragraf tanpa nomor, berurutan.'
+                        items:
+                          type: string
+                    description: 'Bagian Jalannya Rapat.'
+        401:
+          description: 'Tanpa token atau token tidak dikenal'
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  message: Unauthenticated.
+                properties:
+                  message:
+                    type: string
+                    example: Unauthenticated.
+        403:
+          description: 'Token tidak berhak membaca rapat ini'
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  message: 'Token ini tidak berhak membaca rapat tersebut.'
+                properties:
+                  message:
+                    type: string
+                    example: 'Token ini tidak berhak membaca rapat tersebut.'
+        404:
+          description: 'Rapat belum punya notula'
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  message: 'Notula rapat ini belum tersedia.'
+                properties:
+                  message:
+                    type: string
+                    example: 'Notula rapat ini belum tersedia.'
+        409:
+          description: 'Masih ada bagian bertanda yang belum dikonfirmasi'
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  message: 'Notula masih memiliki bagian bertanda yang belum dikonfirmasi notulis.'
+                properties:
+                  message:
+                    type: string
+                    example: 'Notula masih memiliki bagian bertanda yang belum dikonfirmasi notulis.'
+        429:
+          description: 'Melebihi 60 permintaan per menit'
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  message: 'Too Many Attempts.'
+                properties:
+                  message:
+                    type: string
+                    example: 'Too Many Attempts.'
+      tags:
+        - Notula
+    parameters:
+      -
+        in: path
+        name: meeting_id
+        description: 'ID rapat (ULID, 26 karakter), terlihat di alamat halaman rapat.'
+        example: 01jb2v9k3m4n5p6q7r8s9t0vwx
+        required: true
+        schema:
+          type: string
