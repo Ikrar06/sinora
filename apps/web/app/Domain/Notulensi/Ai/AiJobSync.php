@@ -129,6 +129,7 @@ final class AiJobSync
 
         try {
             $this->importer->importJson($meeting, $json, $job);
+            rescue(fn () => (new AiJobNotifier)->succeeded($job));
         } catch (InvalidAiResult $e) {
             $this->markFailed($job, 'LLM_INVALID_OUTPUT', 'Hasil AI ditolak: '.implode('; ', array_slice($e->problems, 0, 5)));
             activity()
