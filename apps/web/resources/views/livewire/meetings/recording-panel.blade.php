@@ -16,8 +16,8 @@
             @if ($recordings->isNotEmpty())
                 <ul class="divide-y divide-zinc-200 border-y border-zinc-200 text-sm dark:divide-zinc-700 dark:border-zinc-700">
                     @foreach ($recordings as $recording)
-                        <li wire:key="rekaman-{{ $recording->id }}" class="flex flex-wrap items-center justify-between gap-2 py-3">
-                            <div class="min-w-0">
+                        <li wire:key="rekaman-{{ $recording->id }}" class="flex flex-wrap items-center gap-2 py-3">
+                            <div class="min-w-0 flex-1">
                                 <div class="truncate font-medium">{{ $recording->filename }}</div>
                                 <div class="text-zinc-500 tabular-nums dark:text-zinc-400">
                                     {{ implode(', ', array_filter([
@@ -36,6 +36,14 @@
                                 UploadStatus::Failed => 'Gagal',
                                 UploadStatus::Deleted => 'Terhapus',
                             } }}</flux:badge>
+                            @if ($canDelete && $recording->purged_at === null && $recording->upload_status !== UploadStatus::Deleted)
+                                <flux:button size="sm" variant="ghost" icon="trash" wire:click="hapusRekaman({{ $recording->id }})"
+                                    wire:confirm="{{ $processed
+                                        ? 'Hapus audio rekaman ini? Transkrip dan notula tetap tersimpan, tetapi audio tidak dapat diputar lagi untuk memeriksa transkrip. Tindakan ini tidak dapat dibatalkan.'
+                                        : 'Hapus rekaman ini? Tindakan ini tidak dapat dibatalkan.' }}"
+                                    wire:loading.attr="disabled" wire:target="hapusRekaman({{ $recording->id }})"
+                                    aria-label="Hapus rekaman {{ $recording->filename }}" data-test="hapus-rekaman-{{ $recording->id }}">Hapus</flux:button>
+                            @endif
                         </li>
                     @endforeach
                 </ul>

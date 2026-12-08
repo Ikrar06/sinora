@@ -65,6 +65,20 @@ class MeetingPolicy
     }
 
     /**
+     * Menghapus audio rekaman dari layanan AI (KNF-07, IS-08): selama rapat belum final,
+     * siapa pun yang berhak mengubah rapat; setelah final hanya admin (sejalan dengan
+     * retensi audio). Tidak boleh selama ada pekerjaan AI yang masih berjalan.
+     */
+    public function deleteRecordings(User $user, Meeting $meeting): bool
+    {
+        if ($meeting->aiJobs()->whereIn('status', [AiJobStatus::Pending, AiJobStatus::Queued, AiJobStatus::Running])->exists()) {
+            return false;
+        }
+
+        return $user->isAdmin() || $this->update($user, $meeting);
+    }
+
+    /**
      * Mengajukan versi kerja untuk ditandatangani (UC-08): hak ubah notula.
      * Syarat isi (tidak ada bagian bertanda, akun penanda tangan aktif)
      * diperiksa `MinuteSigning::submit()` agar alasannya bisa ditampilkan.

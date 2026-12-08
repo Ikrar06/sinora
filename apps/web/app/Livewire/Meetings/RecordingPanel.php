@@ -295,6 +295,46 @@ class RecordingPanel extends Component
     }
 
     /**
+     * Menghapus audio satu rekaman di layanan AI (`DELETE /v1/uploads/{id}`). Baris rekaman
+     * tetap ada dengan status Terhapus sebagai jejak; transkrip dan notula tidak berubah.
+     */
+    public function hapusRekaman(int $recordingId): void
+    {
+        $this->authorize('deleteRecordings', $this->meeting);
+
+        $recording = $this->meeting->recordings()->whereKey($recordingId)->first();
+        if (! $recording instanceof Recording || $recording->purged_at !== null || $recording->upload_status === UploadStatus::Deleted) {
+            return;
+        }
+
+        try {
+            AiServiceClient::fromConfig()->deleteUpload($recording->ai_upload_id);
+        } catch (AiServiceError $e) {
+            // 404: unggahan sudah tidak ada di layanan AI; cukup tandai terhapus.
+            if ($e->httpStatus !== 404) {
+                Log::warning('Rekaman tidak dapat dihapus.', ['recording_id' => $recording->id, 'code' => $e->errorCode]);
+                Flux::toast(variant: 'danger', text: match ($e->errorCode) {
+                    'upload_in_use' => 'Rekaman sedang dipakai pemrosesan AI. Coba lagi setelah pemrosesan selesai.',
+                    'not_configured' => self::NOT_CONFIGURED,
+                    default => 'Layanan AI tidak dapat dihubungi. Rekaman belum dihapus, coba lagi.',
+                });
+
+                return;
+            }
+        }
+
+        $recording->update(['purged_at' => now(), 'upload_status' => UploadStatus::Deleted, 'playback_ready' => false]);
+        activity()
+            ->performedOn($this->meeting)
+            ->event('recording_deleted')
+            ->withProperties(['recording_id' => $recording->id, 'upload_id' => $recording->ai_upload_id, 'filename' => $recording->filename])
+            ->log('Audio rekaman dihapus');
+
+        Flux::toast(variant: 'success', text: 'Rekaman dihapus.');
+        $this->dispatch('rapat-diperbarui');
+    }
+
+    /**
      * Dipanggil `wire:poll` selama pekerjaan terakhir belum selesai. Status
      * diambil dari layanan AI paling sering sekali per 5 detik per pekerjaan,
      * dan hanya satu permintaan yang berjalan pada satu waktu.
@@ -339,6 +379,7 @@ class RecordingPanel extends Component
             'canManage' => $canManage,
             'canProcess' => $canManage && $recordings->contains(fn (Recording $r): bool => $r->upload_status === UploadStatus::Ready && $r->purged_at === null),
             'polling' => $job instanceof AiJob && $this->needsPolling($job),
+            'canDelete' => Gate::allows('deleteRecordings', $this->meeting),
             'canResume' => $canManage && $job instanceof AiJob && AiJobRetry::resumable($job),
             'visible' => $canManage || $recordings->isNotEmpty() || $job instanceof AiJob,
         ]);
