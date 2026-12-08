@@ -1,4 +1,6 @@
 @php($instansi = \App\Support\Settings::get('instansi.nama'))
+@php($latar = collect(['webp', 'jpg', 'png'])->map(fn ($e) => "images/login-latar.$e")->first(fn ($f) => is_file(public_path($f))))
+@php($latar = $latar ? '/'.$latar : null)
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
     <head>
@@ -14,91 +16,36 @@
         <div class="flex min-h-svh items-center justify-center p-3 sm:p-6 lg:p-10">
             <div class="grid w-full max-w-6xl overflow-hidden rounded-3xl bg-white p-2 shadow-xl shadow-zinc-900/5 ring-1 ring-zinc-200 lg:grid-cols-[1.05fr_1fr] dark:bg-zinc-900 dark:shadow-black/40 dark:ring-zinc-800">
 
-                {{-- Panel produk (layar lebar): cuplikan antarmuka SINORA yang disusun berlapis, sebagai ilustrasi alur
-                     kerja. aria-hidden karena isinya contoh, bukan data. --}}
-                <aside class="relative hidden min-h-[640px] flex-col overflow-hidden rounded-[1.25rem] bg-maroon-700 p-10 text-white lg:flex" aria-label="Tentang SINORA">
-                    {{-- Ornamen tipis di sudut: garis vertikal dan grid titik. --}}
-                    <div aria-hidden="true" class="pointer-events-none absolute end-8 top-8 grid grid-cols-4 gap-1.5 opacity-40">
-                        @for ($i = 0; $i < 12; $i++)
-                            <span class="h-4 w-0.5 rounded-full bg-white/70"></span>
-                        @endfor
-                    </div>
-                    <div aria-hidden="true" class="pointer-events-none absolute bottom-8 start-8 grid grid-cols-5 gap-2.5 opacity-30">
-                        @for ($i = 0; $i < 20; $i++)
-                            <span class="size-1 rounded-full bg-white"></span>
-                        @endfor
-                    </div>
-                    <div aria-hidden="true" class="pointer-events-none absolute -end-24 -top-24 size-80 rounded-full bg-maroon-600/50"></div>
-                    <div aria-hidden="true" class="pointer-events-none absolute -bottom-28 -start-20 size-72 rounded-full bg-maroon-900/50"></div>
-
-                    <a href="{{ route('home') }}" class="relative flex items-center gap-3" wire:navigate>
-                        <span class="flex size-10 items-center justify-center rounded-xl bg-white text-maroon-700 shadow-sm">
-                            <x-app-logo-icon decorative class="size-6 fill-current" />
-                        </span>
-                        <span class="text-lg font-semibold tracking-wide">SINORA</span>
-                    </a>
-
-                    {{-- Komposisi cuplikan produk. --}}
-                    <div aria-hidden="true" class="relative mx-auto mt-8 h-[330px] w-full max-w-[460px] select-none">
-                        {{-- Kartu utama: draf Jalannya Rapat. --}}
-                        <div class="absolute start-6 end-14 top-14 rounded-2xl bg-white p-5 text-zinc-800 shadow-2xl shadow-maroon-950/40">
-                            <div class="flex items-center gap-2">
-                                <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Jalannya Rapat</span>
-                                <span class="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700">Draf siap</span>
-                            </div>
-                            <ol class="mt-3 space-y-2.5 text-[11.5px] leading-snug">
-                                <li class="flex gap-2.5">
-                                    <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-maroon-50 text-[10px] font-semibold text-maroon-700">1</span>
-                                    <span>Rapat dibuka oleh Kepala Badan dengan agenda verifikasi berkas inovasi daerah.</span>
-                                </li>
-                                <li class="flex gap-2.5">
-                                    <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-maroon-50 text-[10px] font-semibold text-maroon-700">2</span>
-                                    <span>Peserta menyepakati batas pengumpulan berkas hari Jumat.</span>
-                                </li>
-                                <li class="flex gap-2.5">
-                                    <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-maroon-50 text-[10px] font-semibold text-maroon-700">3</span>
-                                    <span>Bidang terkait menindaklanjuti berkas yang belum lengkap.</span>
-                                </li>
-                            </ol>
-                            <div class="mt-3 flex justify-end gap-1.5 text-[10px]">
-                                <span class="rounded bg-zinc-100 px-1.5 py-0.5 font-mono tabular-nums text-zinc-600">12:04</span>
-                                <span class="rounded border border-zinc-200 px-1.5 py-0.5 text-zinc-600">Keputusan</span>
-                            </div>
+                {{-- Panel visual (layar lebar): gambar latar bertema ikon (public/images/login-latar.jpg) dengan
+                     tagline; tanpa gambar, jatuh ke gradasi bg-sinora. Dekoratif kecuali teksnya. --}}
+                <aside class="relative hidden min-h-[640px] flex-col overflow-hidden rounded-[1.25rem] bg-sinora p-10 text-white lg:flex" aria-label="Tentang SINORA">
+                    @if ($latar)
+                        <img src="{{ $latar }}" alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 size-full object-cover" fetchpriority="high">
+                    @else
+                        <div aria-hidden="true" class="pointer-events-none absolute -end-24 -top-24 size-96 rounded-full bg-[#ff6a6f]/20 blur-3xl"></div>
+                        <div aria-hidden="true" class="pointer-events-none absolute inset-x-10 top-1/2 flex h-40 -translate-y-1/2 items-center justify-center gap-2 opacity-25">
+                            @foreach ([20, 45, 70, 40, 90, 60, 100, 55, 80, 35, 65, 95, 50, 75, 30, 60, 40, 20] as $tinggi)
+                                <span class="gelombang w-2 rounded-full bg-white" style="height: {{ $tinggi }}%; animation-delay: {{ $loop->index * 80 }}ms"></span>
+                            @endforeach
                         </div>
+                    @endif
+                    {{-- Gelap di atas dan bawah agar logo dan tagline selalu terbaca di atas gambar apa pun. --}}
+                    <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/75"></div>
+                    <div aria-hidden="true" class="pointer-events-none absolute inset-0 rounded-[1.25rem] ring-1 ring-inset ring-white/10"></div>
 
-                        {{-- Kartu kanan atas: transkripsi berjalan. --}}
-                        <div class="absolute end-0 top-0 w-48 rounded-xl bg-white p-3 text-zinc-800 shadow-xl shadow-maroon-950/40">
-                            <div class="flex items-center gap-2">
-                                <span class="flex size-6 items-center justify-center rounded-full bg-maroon-50 text-maroon-700"><flux:icon.microphone variant="micro" class="size-3.5" /></span>
-                                <span class="text-[11px] font-semibold">Mentranskripsi</span>
-                                <span class="ms-auto text-[10px] tabular-nums text-zinc-500">62%</span>
-                            </div>
-                            <div class="mt-2.5 flex h-7 items-center gap-[3px]">
-                                @foreach ([30, 55, 80, 45, 95, 60, 35, 70, 90, 50, 25, 65, 85, 40, 75, 55, 30, 60] as $tinggi)
-                                    <span class="gelombang w-[3px] rounded-full {{ $loop->index < 11 ? 'bg-maroon-600' : 'bg-zinc-300' }}" style="height: {{ $tinggi }}%; animation-delay: {{ $loop->index * 70 }}ms"></span>
-                                @endforeach
-                            </div>
-                        </div>
-
-                        {{-- Kartu kiri bawah: notula final. --}}
-                        <div class="absolute start-0 bottom-0 w-52 rounded-xl bg-white p-3.5 text-zinc-800 shadow-xl shadow-maroon-950/40">
-                            <div class="flex items-center gap-2.5">
-                                <span class="flex size-8 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><flux:icon.check variant="micro" /></span>
-                                <span>
-                                    <span class="block text-[11px] font-semibold">Notula ditandatangani</span>
-                                    <span class="block text-[10px] text-zinc-500">PDF terbit dengan kode QR</span>
-                                </span>
-                            </div>
-                            <div class="mt-2.5 flex items-center justify-between border-t border-zinc-100 pt-2 text-[10px]">
-                                <span class="font-mono tabular-nums text-zinc-500">NTL-000002</span>
-                                <span class="font-medium text-emerald-700">Terverifikasi</span>
-                            </div>
-                        </div>
+                    <div class="relative flex items-center justify-between gap-4">
+                        <a href="{{ route('home') }}" class="flex items-center gap-3" wire:navigate>
+                            <x-app-logo-icon decorative class="size-11 drop-shadow-[0_6px_18px_rgb(255_106_111/0.35)]" />
+                            <span class="text-lg font-semibold tracking-wide">SINORA</span>
+                        </a>
+                        @if (filled($instansi))
+                            <span class="kaca rounded-full px-3.5 py-1.5 text-xs font-medium text-white/90">{{ \Illuminate\Support\Str::before($instansi, ' Kota') ?: $instansi }}</span>
+                        @endif
                     </div>
 
-                    <div class="relative mt-auto space-y-3 pt-10 text-center">
-                        <p class="text-3xl font-semibold leading-tight tracking-tight text-balance">Notula rapat, tersusun dari rekaman.</p>
-                        <p class="mx-auto max-w-sm text-sm leading-relaxed text-maroon-100 text-pretty">
+                    <div class="relative mt-auto space-y-4">
+                        <p class="text-4xl font-semibold leading-[1.1] tracking-tight text-balance teks-glow">Notula rapat,<br>tersusun dari rekaman.</p>
+                        <p class="max-w-md text-[15px] leading-relaxed text-white/80 text-pretty">
                             Rekam rapat, tinjau draf yang setiap paragrafnya menunjuk transkrip, lalu terbitkan PDF bertanda tangan yang dapat diverifikasi.
                         </p>
                     </div>
@@ -107,11 +54,9 @@
                 {{-- Formulir. --}}
                 <main class="flex flex-col px-5 py-10 sm:px-10 lg:px-14">
                     <div class="flex flex-1 items-center justify-center">
-                        <div class="w-full max-w-sm">
+                        <div class="w-full max-w-md">
                             <a href="{{ route('home') }}" class="mb-8 flex items-center justify-center gap-2.5 font-medium lg:hidden" wire:navigate>
-                                <span class="flex size-10 items-center justify-center rounded-xl bg-accent text-accent-foreground shadow-sm">
-                                    <x-app-logo-icon decorative class="size-6 fill-current" />
-                                </span>
+                                <x-app-logo-icon decorative class="size-11 drop-shadow-[0_6px_18px_rgb(166_64_64/0.35)]" />
                                 <span class="text-base font-semibold tracking-wide">SINORA</span>
                             </a>
                             <div class="flex flex-col gap-6">

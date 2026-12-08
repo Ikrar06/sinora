@@ -1,21 +1,52 @@
 @use('App\Domain\Notulensi\Formatters\MeetingTimeFormatter')
 
 <section class="w-full space-y-6">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-        <div>
-            <flux:heading size="xl" level="1">Daftar Rapat</flux:heading>
-            <flux:text>{{ $subtitle }}</flux:text>
+    {{-- Sambutan bergradasi mengikuti ikon aplikasi, dengan ringkasan status utama yang juga menyaring daftar. --}}
+    @php($ringkas = [
+        \App\Enums\MeetingStatus::DraftReady,
+        \App\Enums\MeetingStatus::AwaitingSignature,
+        \App\Enums\MeetingStatus::Final,
+    ])
+    <div class="relative overflow-hidden rounded-2xl bg-sinora p-6 text-white ring-1 ring-inset ring-white/10 sm:p-8">
+        <div aria-hidden="true" class="pointer-events-none absolute -end-16 -top-20 size-64 rounded-full bg-[#ff6a6f]/20 blur-3xl"></div>
+        <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-white/10 to-transparent"></div>
+        {{-- Motif gelombang samar di sisi kanan. --}}
+        <div aria-hidden="true" class="pointer-events-none absolute end-6 top-1/2 hidden h-24 -translate-y-1/2 items-center gap-1.5 opacity-15 md:flex">
+            @foreach ([30, 60, 90, 55, 100, 70, 40, 80, 50, 25] as $tinggi)
+                <span class="w-1.5 rounded-full bg-white" style="height: {{ $tinggi }}%"></span>
+            @endforeach
         </div>
-        @can('create', \App\Models\Meeting::class)
-            {{-- Di layar lebar menu samping sudah memuat Buat Notula Baru; tombol ini hanya untuk ponsel. --}}
-            <div class="flex flex-wrap gap-2 lg:hidden">
-                <form method="POST" action="{{ route('meetings.quick') }}">
-                    @csrf
-                    <flux:button type="submit" icon="microphone">Rekam Sekarang</flux:button>
-                </form>
-                <flux:button variant="primary" icon="plus" :href="route('meetings.create')" wire:navigate>Buat Notula Baru</flux:button>
+
+        <div class="relative flex flex-wrap items-start justify-between gap-6">
+            <div class="min-w-0">
+                <p class="text-sm font-medium text-maroon-100">Selamat datang, {{ \Illuminate\Support\Str::of(auth()->user()->name)->before(' ') }}</p>
+                <flux:heading size="xl" level="1" class="mt-1 !text-2xl !font-semibold !text-white teks-glow sm:!text-3xl">Daftar Rapat</flux:heading>
+                <p class="mt-1 text-sm text-maroon-100">{{ $subtitle }}</p>
             </div>
-        @endcan
+            @can('create', \App\Models\Meeting::class)
+                {{-- Di layar lebar menu samping sudah memuat Buat Notula Baru; tombol ini hanya untuk ponsel. --}}
+                <div class="flex flex-wrap gap-2 lg:hidden">
+                    <form method="POST" action="{{ route('meetings.quick') }}">
+                        @csrf
+                        <flux:button type="submit" icon="microphone">Rekam Sekarang</flux:button>
+                    </form>
+                    <flux:button variant="primary" icon="plus" :href="route('meetings.create')" wire:navigate>Buat Notula Baru</flux:button>
+                </div>
+            @endcan
+        </div>
+
+        <div class="relative mt-6 grid grid-cols-3 gap-2 sm:gap-3 md:max-w-2xl">
+            @foreach ($ringkas as $item)
+                <button type="button" wire:click="saring('{{ $item->value }}')" aria-pressed="{{ $status === $item->value ? 'true' : 'false' }}"
+                    @class([
+                        'kaca rounded-xl px-3 py-3 text-start transition hover:bg-white/15 sm:px-4',
+                        'ring-2 ring-white/60' => $status === $item->value,
+                    ])>
+                    <span class="block text-2xl font-semibold tabular-nums">{{ $counts[$item->value] ?? 0 }}</span>
+                    <span class="block text-xs font-medium text-maroon-100">{{ $item->label() }}</span>
+                </button>
+            @endforeach
+        </div>
     </div>
 
     {{-- Saring per status (jumlah sesuai rapat yang terlihat oleh peran ini). --}}

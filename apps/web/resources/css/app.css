@@ -127,3 +127,45 @@ summary:focus-visible,
     @apply rounded-sm bg-green-100 text-green-900 no-underline dark:bg-green-950/60 dark:text-green-200;
     box-shadow: inset 0 -2px 0 rgb(21 128 61 / 0.5);
 }
+
+/* ---------- Tema ikon SINORA (Des 2026): gradasi maroon gelap, kaca, dan glow merah muda ---------- */
+
+/* Latar bergradasi seperti ikon aplikasi; cahaya hangat di sudut kanan bawah. */
+@utility bg-sinora {
+    background-color: #4a0f12;
+    background-image:
+        radial-gradient(120% 90% at 100% 100%, rgb(194 72 76 / 0.55), transparent 60%),
+        radial-gradient(80% 60% at 0% 0%, rgb(0 0 0 / 0.35), transparent 70%),
+        linear-gradient(135deg, #1f0505 0%, #4a0f12 50%, #7a2222 100%);
+}
+
+/* Permukaan kaca di atas bg-sinora: isian putih tipis, tepi terang, kilau atas. */
+@utility kaca {
+    background-color: rgb(255 255 255 / 0.07);
+    border: 1px solid rgb(255 255 255 / 0.14);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 12px 32px -12px rgb(0 0 0 / 0.5);
+    backdrop-filter: blur(14px);
+}
+
+/* Glow merah muda di sekitar elemen beraksen (tanda, tahap aktif, angka utama). */
+@utility glow-sinora {
+    box-shadow: 0 0 0 1px rgb(255 106 111 / 0.22), 0 10px 28px -10px rgb(166 64 64 / 0.6);
+}
+
+/* Teks bercahaya untuk judul di atas bg-sinora. */
+@utility teks-glow {
+    text-shadow: 0 0 24px rgb(255 156 156 / 0.35);
+}
+
+/* Tombol primary Flux: kilau atas seperti ikon kaca dan glow tipis saat disorot. */
+[data-flux-button][class*="bg-[var(--color-accent)]"] {
+    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0) 55%), linear-gradient(135deg, #661b1b, var(--color-accent) 60%, #8f2f2f);
+    transition: box-shadow 160ms ease-out, filter 160ms ease-out;
+}
+[data-flux-button][class*="bg-[var(--color-accent)]"]:hover {
+    filter: brightness(1.08);
+    box-shadow: 0 8px 22px -10px rgb(166 64 64 / 0.75);
+}
+.dark [data-flux-button][class*="bg-[var(--color-accent)]"] {
+    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0) 55%), linear-gradient(135deg, #7a2222, var(--color-accent) 60%, #b04a4a);
+}
