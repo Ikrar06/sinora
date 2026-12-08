@@ -32,23 +32,13 @@ class TemaIkonTest extends TestCase
             ->assertDontSee('favicon.svg');
     }
 
-    public function test_login_panel_uses_background_image_only_when_present(): void
+    public function test_login_panel_uses_committed_background_image(): void
     {
-        $gambar = public_path('images/login-latar.webp');
-        $adaSebelumnya = collect(['webp', 'jpg', 'png'])->contains(fn ($e) => is_file(public_path("images/login-latar.$e")));
-        if ($adaSebelumnya) {
-            $this->markTestSkipped('Gambar latar asli sudah ada; tidak diubah oleh tes.');
-        }
+        $this->assertFileExists(public_path('images/login-latar.webp'));
 
-        $this->get('/login')->assertOk()->assertDontSee('images/login-latar', false)->assertSee('tersusun dari rekaman.', false);
-
-        @mkdir(dirname($gambar), 0775, true);
-        file_put_contents($gambar, 'RIFF');
-        try {
-            $this->get('/login')->assertOk()->assertSee('src="/images/login-latar.webp"', false);
-        } finally {
-            @unlink($gambar);
-        }
+        $this->get('/login')->assertOk()
+            ->assertSee('src="/images/login-latar.webp"', false)
+            ->assertSee('tersusun dari rekaman.', false);
     }
 
     public function test_verification_page_shows_app_icon(): void
