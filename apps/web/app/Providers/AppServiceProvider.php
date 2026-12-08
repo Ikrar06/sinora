@@ -9,10 +9,12 @@ use App\Models\User;
 use App\Support\Pdf\DomPdfRenderer;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -39,6 +41,15 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureAuthorization();
         $this->configureRateLimiting();
+
+        // KNF-11: lazy loading (kueri N+1) ketahuan sebelum rilis. Di tes menjadi galat;
+        // di pengembangan dan demo hanya dicatat agar halaman tidak gagal; produksi diam.
+        Model::preventLazyLoading(! $this->app->isProduction());
+        if (! $this->app->runningUnitTests()) {
+            Model::handleLazyLoadingViolationUsing(function (Model $model, string $relation): void {
+                Log::warning('Lazy loading terdeteksi (KNF-11).', ['model' => $model::class, 'relation' => $relation]);
+            });
+        }
     }
 
     /**

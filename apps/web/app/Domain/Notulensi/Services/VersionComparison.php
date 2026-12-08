@@ -32,8 +32,13 @@ final class VersionComparison
         foreach (MinuteSection::cases() as $section) {
             $oldItems = $before->filter(fn (MinuteItem $i): bool => $i->section === $section)->sortBy('position')->values();
             $newItems = $after->filter(fn (MinuteItem $i): bool => $i->section === $section)->sortBy('position')->values();
-            $seen = [];
             $rows = [];
+
+            // Bagian lama yang hilang, urut posisi; disisipkan sebelum butir pertama yang
+            // posisi lamanya lebih besar. Satu lintasan (KNF-11), bukan perulangan bersarang.
+            $newKeys = array_flip($newItems->pluck('lineage_id')->all());
+            $removed = $oldItems->reject(fn (MinuteItem $o): bool => isset($newKeys[$o->lineage_id]))->values()->all();
+            $next = 0;
 
             foreach ($newItems as $item) {
                 $prev = $before->get($item->lineage_id);
@@ -41,14 +46,9 @@ final class VersionComparison
                     $prev = null;
                 }
 
-                // Bagian lama yang hilang dan letaknya sebelum butir ini.
-                foreach ($oldItems as $o) {
-                    if (! isset($seen[$o->lineage_id]) && ! $newItems->contains('lineage_id', $o->lineage_id)
-                        && $prev !== null && $o->position < $prev->position) {
-                        $rows[] = $this->removed($o, $speakers);
-                        $seen[$o->lineage_id] = true;
-                        $counts['removed']++;
-                    }
+                while ($prev !== null && isset($removed[$next]) && $removed[$next]->position < $prev->position) {
+                    $rows[] = $this->removed($removed[$next++], $speakers);
+                    $counts['removed']++;
                 }
 
                 $text = $speakers->replaceIn($item->text);
@@ -59,7 +59,6 @@ final class VersionComparison
                     continue;
                 }
 
-                $seen[$prev->lineage_id] = true;
                 $oldText = $speakers->replaceIn($prev->text);
                 $details = $this->details($item);
                 $oldDetails = $this->details($prev);
@@ -73,11 +72,9 @@ final class VersionComparison
                 $counts['changed'] += $changed ? 1 : 0;
             }
 
-            foreach ($oldItems as $o) {
-                if (! isset($seen[$o->lineage_id]) && ! $newItems->contains('lineage_id', $o->lineage_id)) {
-                    $rows[] = $this->removed($o, $speakers);
-                    $counts['removed']++;
-                }
+            for (; isset($removed[$next]); $next++) {
+                $rows[] = $this->removed($removed[$next], $speakers);
+                $counts['removed']++;
             }
 
             if ($rows !== []) {

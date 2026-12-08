@@ -126,7 +126,16 @@ class Minute extends Model
      */
     public function isWorkingCopy(): bool
     {
-        return $this->isEditable() && $this->meeting->current_minute_id === $this->id;
+        if (! $this->isEditable()) {
+            return false;
+        }
+
+        // Tanpa memuat model rapat bila belum dimuat (KNF-11, tidak memicu N+1 di koleksi).
+        $current = $this->relationLoaded('meeting')
+            ? $this->meeting->current_minute_id
+            : Meeting::query()->whereKey($this->meeting_id)->value('current_minute_id');
+
+        return $current === $this->id;
     }
 
     /**

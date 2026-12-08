@@ -19,6 +19,7 @@ class SyncAiJobs extends Command
     public function handle(): int
     {
         $jobs = AiJob::query()
+            ->with('meeting')
             ->whereNotNull('external_job_id')
             ->where(function ($query): void {
                 $query->whereIn('status', [AiJobStatus::Queued, AiJobStatus::Running])

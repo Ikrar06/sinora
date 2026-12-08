@@ -316,14 +316,14 @@ Mitra ingin bisa mengintegrasikan sendiri ke SIGAP (Laravel). Susun kode supaya 
 - [ ] Siapkan contoh teks hasil salin untuk uji tempel mitra ke SIGAP (IS-14); sesuaikan formatter dari hasilnya. *(Sebagian: formatter bernomor/tanpa nomor #54; contoh teks uji tempel IS-14 belum)*
 
 ### M4 · Pekan 9 s.d. 11 (13 Nov s.d. 3 Des)
-- [ ] Perekaman browser ke AI (KF-04, KNF-16): MediaRecorder, IndexedDB, uji putus koneksi 10 menit tanpa audio hilang. *(Sebagian: perekam AudioWorklet + antrean IndexedDB + unggah bertahap #103, Rekam Sekarang #108, penjaga navigasi dan Hentikan tahan gangguan #114 (uji Playwright offline); uji putus koneksi 10 menit belum tercatat)*
+- [x] Perekaman browser ke AI (KF-04, KNF-16): MediaRecorder, IndexedDB, uji putus koneksi 10 menit tanpa audio hilang. *(#103, #108, #114. Uji 8 Des: rekam 12 menit dengan 10 menit offline di tengah, 72/72 potongan diterima AI, durasi 719,44 detik sama dengan penghitung 11:59; 60 potongan tertunda terkirim < 30 detik setelah online)*
 - [x] Grounding lengkap dengan audio, pemetaan pembicara (KF-09), penyuntingan topik (KF-23), perbandingan versi dan pemulihan. *(grounding dengan audio #74, pemetaan pembicara #77, kelola topik #110, bandingkan dan pulihkan versi #111)*
 - [ ] Proses ulang (KF-21), notifikasi, pesan galat ramah. *(Sebagian: proses ulang dan pesan galat ramah #84, perkiraan sisa waktu proses di halaman rapat; notifikasi belum)*
 - [x] Tanda tangan pimpinan opsional + minta revisi. *(#78; `requestRevision` di `SignMinute`)*
 - [x] Transkrip live di halaman rekam (KF-05) terhadap WebSocket B. *(#103; sambung ulang otomatis #114)*
 - [x] QR verifikasi (KF-16) bila halaman verifikasi C siap. *(QR di PDF #79, halaman `/v/{code}` #91; `SINORA_VERIFIKASI_QR` kini bawaan true)*
 - [x] Pakai `Settings` milik C untuk kop, logo, dan penanda tangan (KF-20). *(#78, #79)*
-- [ ] Kinerja: pastikan 95% halaman ≤ 2 detik (KNF-11), indeks DB, eager loading. *(Sebagian: indeks #46 dan eager loading; pengukuran KNF-11 dan `preventLazyLoading` belum)*
+- [x] Kinerja: pastikan 95% halaman ≤ 2 detik (KNF-11), indeks DB, eager loading. *(indeks #46; `preventLazyLoading` dan perbaikan N+1 di PR KNF-11. Ukur 8 Des di demo: 131/131 halaman ≤ 2 detik, p95 260 ms, maks 1,19 detik)*
 
 ### M5 · Pekan 12 s.d. 13 (4 s.d. 17 Des)
 - [x] API baca-saja `/api/v1/meetings/{id}/minutes` + Sanctum + throttle (KF-17, KNF-09). *(#112: ability `minutes:read`, 60/menit per token, versi terbit terakhir, 409 bila masih ada tanda)*

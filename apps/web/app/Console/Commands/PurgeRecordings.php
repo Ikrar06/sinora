@@ -36,6 +36,7 @@ class PurgeRecordings extends Command
 
         $cutoff = now()->subDays($days);
         $recordings = Recording::query()
+            ->with('meeting')
             ->whereNull('purged_at')
             ->whereNotNull('ai_upload_id')
             ->where('upload_status', '!=', UploadStatus::Deleted)
