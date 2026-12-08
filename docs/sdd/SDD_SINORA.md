@@ -404,14 +404,14 @@ Matriks kebutuhan dari `docs/srs/kebutuhan.md` ke bagian SDD, kode, dan tes, per
 | KNF-05 | 8.3 | `SESSION_LIFETIME=30` di `apps/web/.env.example` dan `infra/env/.env.example` | `tests/Feature/ShellCompatibilityTest.php` (hanya nilai di `.env.example`) |
 | KNF-06 | 3.4 | `MeetingPolicy::editMinute`, `MinuteRevision`, `MinutePublishing` | `tests/Feature/Publishing/MinuteRevisionTest.php`, `tests/Feature/Domain/MinuteVersionsTest.php` |
 | KNF-07 | 4.5, 5.5 | `app/Console/Commands/PurgeRecordings.php`, `SettingsForm` (`retensi.audio_hari`), `MeetingPolicy::deleteRecordings` | `tests/Feature/Console/PurgeRecordingsTest.php`, `tests/Feature/Meetings/RecordingDeleteTest.php`, `tests/Feature/Admin/SettingsFormTest.php` |
-| KNF-08 | 3.2 | `activity()` di service domain, Livewire admin, dan `MeetingMinutesController` | `tests/Feature/Admin/AdminAuditLogTest.php`, `tests/Feature/Database/AuditAndTokenTablesTest.php`. Celah: aktivitas masuk (login) belum dicatat |
+| KNF-08 | 3.2 | `activity()` di service domain, Livewire admin, dan `MeetingMinutesController` | `tests/Feature/Admin/AdminAuditLogTest.php`, `tests/Feature/Database/AuditAndTokenTablesTest.php`; aktivitas masuk, gagal masuk, dan keluar lewat `app/Listeners/RecordAuthActivity.php` (`tests/Feature/Auth/AuthAuditLogTest.php`) |
 | KNF-09 | 4.2 | `app/Livewire/Admin/ApiTokenIndex.php`, limiter `api-minutes` di `app/Providers/AppServiceProvider.php` | `tests/Feature/Admin/ApiTokenTest.php`, `tests/Feature/Api/MeetingMinutesApiTest.php` |
 | KNF-10 | 6 | `RecordingPanel::setujuiPerekaman()`, `resources/js/recording/perekam.js` | `tests/Feature/Meetings/RecordingPanelTest.php` (persetujuan tercatat di log audit) |
-| KNF-11 | 4 | Pencegahan lazy loading di `app/Providers/AppServiceProvider.php` | Belum ada uji waktu muat |
+| KNF-11 | 4 | Pencegahan lazy loading di `app/Providers/AppServiceProvider.php` | Diukur: 131/131 halaman ≤ 2 detik (#117) dan p95 86 ms di bawah beban (`eval/results/20261208_kinerja.md`); belum ada uji otomatis di CI |
 | KNF-12 | 5.6 | `sinora_ai/live/segmenter.py` (`partial_interval_ms`, `final_silence_ms`) | Belum ada uji jeda; `tests/unit/test_live.py` hanya alur pesan |
-| KNF-13 | 5.2, 5.4 | `sinora_ai/pipeline/progress.py`, `app/Domain/Notulensi/Ai/ProcessingEstimate.php` | `eval/scripts/report.py`; ukuran 19,1 menit untuk audio 59,7 menit tercatat di `services/ai/CHANGELOG.md`; `tests/unit/test_progress.py`, `tests/Unit/Domain/Notulensi/Ai/ProcessingEstimateTest.php` |
+| KNF-13 | 5.2, 5.4 | `sinora_ai/pipeline/progress.py`, `app/Domain/Notulensi/Ai/ProcessingEstimate.php` | `eval/scripts/report.py`; ukuran 19,1 menit untuk audio 59,7 menit tercatat di `services/ai/CHANGELOG.md` dan diulang C: 19 menit 3 detik untuk 59 menit 44 detik (`eval/results/20261208_kinerja.md`); `tests/unit/test_progress.py`, `tests/Unit/Domain/Notulensi/Ai/ProcessingEstimateTest.php` |
 | KNF-14 | 5.5 | `MAX_DURATION_MS` di `sinora_ai/config.py` | `tests/unit/test_uploads.py`, `tests/unit/test_kontrak_21.py` (`audio_too_long`) |
-| KNF-15 | 4.5 | Antrean `database`, pemrosesan di mesin AI terpisah | Belum ada uji beban |
+| KNF-15 | 4.5 | Antrean `database`, pemrosesan di mesin AI terpisah | `eval/scripts/uji_beban.py` (`eval/tests/test_uji_beban.py`); 10 pengguna saat pemrosesan berjalan: 0 gagal, p95 86 ms (`eval/results/20261208_kinerja.md`) |
 | KNF-16 | 6 | `resources/js/recording/antrean.js`, `resources/js/recording/pengirim.js` | `resources/js/recording/pengirim.test.js` |
 | KNF-17 | 3.4, 6 | `NarrativeEditor` (simpan otomatis paling lama tiap 30 detik), `MinuteEditing` (`edited_at`) | `tests/Feature/Domain/MinuteEditingTest.php`, `tests/Feature/Editor/NarrativeEditorTest.php` |
 | KNF-18 | 8.6 | `infra/scripts/backup.sh`, `infra/scripts/restore.sh`, `docs/manual/pemulihan.md` | `infra/tests/backup-restore.sh` (`ci-infra`); uji pemulihan manual belum dicatat |
@@ -425,4 +425,4 @@ Matriks kebutuhan dari `docs/srs/kebutuhan.md` ke bagian SDD, kode, dan tes, per
 | KNF-26 | 8.1 | `infra/docker-compose.yml`, `infra/docker-compose.gpu.yml`, `infra/README.md` | `ci-infra` (validasi compose, profil `dev` dan `shared-hosting-like`) |
 | KNF-27 | 5.2 | `configs/default.yaml`, `configs/candidates/`, `sinora_ai/engines/factory.py` | `tests/unit/test_pipeline_config.py`, `tests/unit/engines/test_factory.py` |
 | KNF-28 | 8.5 | Pint preset `laravel` (`apps/web/pint.json`), PHPStan, Ruff (aturan `E`, `W`), mypy | `ci-web`, `ci-ai` |
-| KNF-29 | - | `docs/api/` (OpenAPI dari Scribe), `docs/manual/`, `services/ai/docs/`, SDD ini | `tests/Feature/Api/ApiDocsTest.php`; panduan pengguna dan video tutorial belum ada |
+| KNF-29 | - | `docs/api/` (OpenAPI dari Scribe), `docs/manual/`, `services/ai/docs/`, SDD ini | `tests/Feature/Api/ApiDocsTest.php`; panduan pengguna di `docs/manual/panduan-pengguna.md`; video tutorial belum ada |

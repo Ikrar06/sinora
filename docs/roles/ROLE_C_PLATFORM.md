@@ -370,7 +370,7 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 - [ ] Rekam simulasi skenario 1 sampai 3; anotasi transkrip 10 menit, RTTM, topik, notula dan narasi acuan. *(Belum: kerangka skenario dan formulir persetujuan #14; rekaman dan anotasi belum, `eval/manifest.yaml` sim01 belum direkam)*
 - [ ] Benchmark ASR (whisper turbo vs Qwen3-ASR-1.7B: WER, CER, RTF, VRAM) dan diarisasi community-1. *(skrip `services/ai/scripts/bench/asr_bench.py` dari B tersedia; menunggu rekaman dan anotasi)*
 - [x] `Settings` + `GlossaryTerm` + halaman pengaturan dan glosarium. *(PR #44)*
-- [x] SDD selesai (target jadwal SRS pekan 3 s.d. 4). *(Infrastruktur dan risiko di #16, #26, #35; bagian 3 s.d. 6 (data, web, layanan AI, antarmuka), 8.6 cadangan, dan 11 keterlacakan diisi dari kode per 8 Des 2026. Celah yang tercatat di matriks 11: log masuk (KNF-08), uji waktu muat, jeda live, dan beban (KNF-11, KNF-12, KNF-15), pengukuran KNF-19 s.d. KNF-22 dan KNF-24, panduan pengguna dan video (KNF-29))*
+- [x] SDD selesai (target jadwal SRS pekan 3 s.d. 4). *(Infrastruktur dan risiko di #16, #26, #35; bagian 3 s.d. 6 (data, web, layanan AI, antarmuka), 8.6 cadangan, dan 11 keterlacakan diisi dari kode per 8 Des 2026. Celah yang tersisa di matriks 11: uji jeda live oleh C (KNF-12), pengukuran KNF-19 s.d. KNF-22 dan KNF-24, dan video tutorial (KNF-29); log masuk (#127), beban, dan panduan pengguna (#128) sudah ditutup)*
 
 ### M1 · Pekan 5 (16 s.d. 22 Okt)
 - [ ] Rekam skenario 4 dan 5 (termasuk satu rekaman 60 menit untuk gladi); lengkapi anotasi. *(Belum: skenario 4 (60 menit) dirancang di `eval/scenarios/04_kajian_akademisi.md`, belum direkam)*
@@ -396,7 +396,7 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 - [x] Halaman verifikasi `/v/{code}` (KF-16, Sedang) setelah T5. *(#91; QR dari #79 kini bawaan aktif)*
 - [ ] Evaluasi berkala setiap kali B merilis perubahan pipeline (hasil ke `eval/results/`). *(Belum: `eval/results/` belum ada)*
 - [ ] Evaluasi dengan vs tanpa agenda (KF-22), koreksi glosarium (KF-13), `hotwords`, dan `short_segments: merge`. *(Belum: kode B siap (#56, #58, #59); pengukuran belum)*
-- [ ] Uji kinerja (KNF-11, KNF-13, KNF-15). *(Belum: KNF-13 baru dari data job B (60 menit dalam 19,1 menit, #49))*
+- [x] Uji kinerja (KNF-11, KNF-13, KNF-15). *(`eval/results/20261208_kinerja.md`: KNF-13 59 menit 44 detik dalam 19 menit 3 detik; KNF-15 10 pengguna saat pemrosesan, 0 gagal, p95 86 ms; skrip `eval/scripts/uji_beban.py`. Ulangi di perangkat acuan Brida saat gladi)*
 - [ ] Panduan instalasi (shared hosting + mesin GPU); siapkan protokol uji kegunaan, skenario UAT, dan skenario uji mitra. *(Sebagian: bahan instalasi di `infra/README.md` (#68, #86), runbook AI (#49, #51, #60), `docs/manual/pemulihan.md` (#72); `docs/manual/instalasi.md`, protokol uji kegunaan, UAT, dan uji mitra belum)*
 
 ### M5 · Pekan 12 s.d. 13 (4 s.d. 17 Des)
