@@ -313,7 +313,7 @@ Mitra ingin bisa mengintegrasikan sendiri ke SIGAP (Laravel). Susun kode supaya 
 ### M3 · Pekan 8 (6 s.d. 12 Nov): MVP + gladi uji mitra
 - [ ] Perbaiki bug dari Hari Integrasi. Uji skenario MVP: KF-01, 02, 03, 06, 07, 10, 12, 14, 15, 19, 24. *(Sebagian: perbaikan pascaintegrasi #65, #75, #76; uji skenario MVP belum tercatat)*
 - [ ] Gladi uji mitra bersama B dan C: unggah rekaman 60 menit lewat jaringan setara kantor, selesai ≤ 20 menit, sunting, salin, PDF. *(Belum: gladi dengan mitra belum dilakukan)*
-- [ ] Siapkan contoh teks hasil salin untuk uji tempel mitra ke SIGAP (IS-14); sesuaikan formatter dari hasilnya. *(Sebagian: formatter bernomor/tanpa nomor #54; contoh teks uji tempel IS-14 belum)*
+- [ ] Siapkan contoh teks hasil salin untuk uji tempel mitra ke SIGAP (IS-14); sesuaikan formatter dari hasilnya. *(Sebagian: formatter bernomor/tanpa nomor #54; contoh teks di `docs/mitra/contoh-uji-tempel-is14.md`, dijaga tes `ContohUjiTempelTest`; penyesuaian menunggu hasil uji tempel mitra)*
 
 ### M4 · Pekan 9 s.d. 11 (13 Nov s.d. 3 Des)
 - [x] Perekaman browser ke AI (KF-04, KNF-16): MediaRecorder, IndexedDB, uji putus koneksi 10 menit tanpa audio hilang. *(#103, #108, #114. Uji 8 Des: rekam 12 menit dengan 10 menit offline di tengah, 72/72 potongan diterima AI, durasi 719,44 detik sama dengan penghitung 11:59; 60 potongan tertunda terkirim < 30 detik setelah online)*

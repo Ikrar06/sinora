@@ -1,0 +1,57 @@
+# Daftar cek demo Expo
+
+Daftar cek untuk demo SINORA di Expo (M6). Langkah teknis sisi AI ada di `services/ai/docs/demo.md`; bagian ini merangkum yang harus siap dari semua peran. Prinsipnya: demo tetap berjalan bila internet mati, bila PC GPU bermasalah, atau bila pemrosesan langsung terlalu lama.
+
+## Tiga lapis cadangan
+
+| Lapis | Dipakai bila | Isi |
+|---|---|---|
+| 1. Langsung | Semua normal | Web dan AI di jaringan lokal, rekam atau unggah sampel pendek, proses langsung |
+| 2. Hasil tersimpan | Pemrosesan lambat atau AI bermasalah | Rapat yang sudah diproses: satu final ber-QR, satu siap disunting |
+| 3. Video | Laptop atau PC GPU tidak menyala | Video layar alur lengkap, disimpan di dua perangkat dan satu flashdisk |
+
+## H-7
+
+- [ ] Uji demo tanpa internet sesuai `services/ai/docs/demo.md` bagian "Demo tanpa internet": Wi-Fi dimatikan, layanan dinyalakan ulang, `doctor`, satu job sampel, satu sesi live. Log worker tidak boleh berisi percobaan unduh.
+- [ ] Rekam video cadangan alur lengkap (masuk, rekam, proses, editor, Salin Teks, tanda tangan, PDF, pindai QR), 3 sampai 5 menit, tanpa data rapat Brida asli.
+- [ ] Laptop cadangan: repo di versi yang sama, `vendor` dan `public/build` sudah dibangun, data demo sudah dimuat, dan dapat menjalankan web dengan AI dari PC GPU maupun dengan AI mock bila PC GPU tidak ada.
+- [ ] Poster atau kartu QR menuju dokumentasi (`docs/`) dan halaman verifikasi contoh.
+
+## H-1
+
+- [ ] Perbarui kode: `git pull`, `composer install --no-dev`, bangun aset, `php artisan package:discover`; perbarui layanan AI.
+- [ ] `APP_URL`, `AI_PUBLIC_URL`, dan `AI_SERVICE_URL` sesuai alamat yang dipakai di lokasi (IP lokal tanpa tunnel, atau alamat tunnel). Setelah mengubah `APP_URL`, buat ulang `web` **dan** `cron`.
+- [ ] `APP_ENV=production` dan `APP_DEBUG=false`.
+- [ ] Nyalakan dengan `bash infra/scripts/start.sh`; halaman masuk menjawab 200, `/v1/health` AI menjawab.
+- [ ] Data demo: satu rapat 60 menit sudah diproses dan final (ber-QR), satu rapat siap disunting, dan sampel pendek (`contracts/fixtures/sample_meeting_30s.wav`, sekitar 30 detik) untuk proses langsung.
+- [ ] Hapus rapat uji yang tidak dipakai agar dasbor rapi.
+- [ ] Tidak ada job berat di antrean dan tidak ada benchmark terjadwal di PC GPU.
+- [ ] Mode tidur PC GPU dimatikan (lihat `services/ai/docs/demo.md`).
+- [ ] Ponsel untuk memindai QR dapat membuka alamat web.
+
+## Hari H, sebelum pengunjung datang
+
+- [ ] `nvidia-smi` tidak menunjukkan aplikasi lain; `curl localhost:11434/api/ps` kosong.
+- [ ] Satu kali proses sampel pendek berhasil (sekitar 1 menit).
+- [ ] Mikrofon diuji di halaman rekam; perekaman dan transkrip live dari peramban di PC GPU sendiri (`localhost`), karena perekaman butuh HTTPS atau `localhost`.
+- [ ] Video cadangan terbuka di tab atau pemutar terpisah.
+- [ ] Akun demo masuk di dua tab: notulis dan pimpinan (untuk tanda tangan).
+
+## Alur demo singkat (5 menit)
+
+1. Masalah: notula SIGAP diketik manual dari ingatan atau rekaman.
+2. Rekam 30 detik percakapan pengunjung, tunjukkan transkrip live (pratinjau).
+3. Sambil menunggu, buka rapat yang sudah diproses: editor dengan bukti per paragraf dan paragraf bertanda yang wajib dikonfirmasi.
+4. **Salin Teks** dan tempel ke kolom contoh SIGAP.
+5. Tanda tangan, PDF terbit, pindai QR dengan ponsel pengunjung.
+6. Kembali ke rapat 30 detik yang tadi diproses.
+
+## Bila terjadi masalah
+
+| Gejala | Tindakan |
+|---|---|
+| Pemrosesan tidak bergerak | Lanjut ke lapis 2; periksa log worker setelah sesi |
+| Halaman web galat 500 | `docker compose logs web`; periksa pemilik `storage/` dan `package:discover` |
+| Peramban menolak mikrofon | Pakai peramban di PC GPU (`localhost`) atau unggah sampel |
+| QR tidak bisa dibuka ponsel | Ponsel belum di jaringan yang sama atau `APP_URL` salah; tunjukkan halaman verifikasi di laptop |
+| PC GPU mati | Lapis 3 (video), atau laptop cadangan dengan AI mock untuk menunjukkan antarmuka |

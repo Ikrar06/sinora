@@ -1,11 +1,12 @@
 name: ci-web
 on:
   pull_request:
-    paths: ["apps/web/**", "contracts/**", ".github/workflows/ci-web.yml"]
+    # docs/api dan contoh IS-14 dijaga tes web (ApiDocsTest, ContohUjiTempelTest).
+    paths: ["apps/web/**", "contracts/**", "docs/api/**", "docs/mitra/contoh-uji-tempel-is14.md", ".github/workflows/ci-web.yml"]
   push:
     branches: [main]
     # Tes web memvalidasi terhadap skema dan fixture kontrak.
-    paths: ["apps/web/**", "contracts/**"]
+    paths: ["apps/web/**", "contracts/**", "docs/api/**", "docs/mitra/contoh-uji-tempel-is14.md"]
 jobs:
   test:
     runs-on: ubuntu-latest
