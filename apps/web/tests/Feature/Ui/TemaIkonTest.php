@@ -35,6 +35,7 @@ class TemaIkonTest extends TestCase
     public function test_login_panel_uses_committed_background_image(): void
     {
         $this->assertFileExists(public_path('images/login-latar.webp'));
+        $this->assertFileExists(public_path('images/gelombang.svg'));
 
         $this->get('/login')->assertOk()
             ->assertSee('src="/images/login-latar.webp"', false)
@@ -63,7 +64,7 @@ class TemaIkonTest extends TestCase
         Livewire::actingAs($notulis)->test(MeetingList::class)
             ->assertSee('Selamat datang, Rina')
             ->assertSee('Daftar Rapat')
-            ->assertSee('src="/images/login-latar.webp"', false)
+            ->assertSee('src="/images/gelombang.svg"', false)
             // Jumlah per status hanya ada di tab, tidak diulang sebagai kartu.
             ->assertDontSee('kaca rounded-xl', false);
     }

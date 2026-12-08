@@ -1,14 +1,12 @@
 @use('App\Domain\Notulensi\Formatters\MeetingTimeFormatter')
 
 <section class="w-full space-y-6">
-    {{-- Sambutan: gambar gelombang yang sama dengan halaman login, memudar ke kiri agar teks terbaca.
-         Ringkasan status tidak diulang di sini; tab di bawah sudah memuat jumlahnya. --}}
+    {{-- Sambutan: gelombang vektor (public/images/gelombang.svg, tajam di lebar berapa pun) dengan motif
+         yang sama seperti gambar login. Ringkasan status tidak diulang; tab di bawah memuat jumlahnya. --}}
     <div class="relative overflow-hidden rounded-2xl bg-[#220507] px-6 py-7 text-white ring-1 ring-inset ring-white/10 sm:px-8 sm:py-9">
-        <img src="/images/login-latar.webp" alt="" aria-hidden="true" loading="eager"
-            class="pointer-events-none absolute inset-y-0 end-0 h-full w-full object-cover object-[center_47%] sm:w-[72%]"
-            style="-webkit-mask-image: linear-gradient(to right, transparent, #000 55%); mask-image: linear-gradient(to right, transparent, #000 55%);">
-        <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#220507] via-[#220507]/70 to-transparent sm:via-[#220507]/40"></div>
-        <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-white/[0.07] to-transparent"></div>
+        <img src="/images/gelombang.svg" alt="" aria-hidden="true"
+            class="pointer-events-none absolute inset-0 size-full object-cover object-center opacity-70 sm:object-right sm:opacity-100">
+        <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#220507] via-[#220507]/60 to-transparent sm:via-[#220507]/25"></div>
 
         <div class="relative flex flex-wrap items-start justify-between gap-6">
             <div class="min-w-0">
