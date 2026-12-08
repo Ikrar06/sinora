@@ -370,7 +370,7 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 - [ ] Rekam simulasi skenario 1 sampai 3; anotasi transkrip 10 menit, RTTM, topik, notula dan narasi acuan. *(Belum: kerangka skenario dan formulir persetujuan #14; rekaman dan anotasi belum, `eval/manifest.yaml` sim01 belum direkam)*
 - [ ] Benchmark ASR (whisper turbo vs Qwen3-ASR-1.7B: WER, CER, RTF, VRAM) dan diarisasi community-1. *(skrip `services/ai/scripts/bench/asr_bench.py` dari B tersedia; menunggu rekaman dan anotasi)*
 - [x] `Settings` + `GlossaryTerm` + halaman pengaturan dan glosarium. *(PR #44)*
-- [ ] SDD selesai (target jadwal SRS pekan 3 s.d. 4). *(Sebagian: bagian infrastruktur dan risiko selesai (#16, #26, #35); bagian 3 s.d. 6 (A/B) masih kerangka, 8.6 cadangan belum diisi padahal skrip ada di #72, bagian 11 keterlacakan kosong)*
+- [x] SDD selesai (target jadwal SRS pekan 3 s.d. 4). *(Infrastruktur dan risiko di #16, #26, #35; bagian 3 s.d. 6 (data, web, layanan AI, antarmuka), 8.6 cadangan, dan 11 keterlacakan diisi dari kode per 8 Des 2026. Celah yang tercatat di matriks 11: log masuk (KNF-08), uji waktu muat, jeda live, dan beban (KNF-11, KNF-12, KNF-15), pengukuran KNF-19 s.d. KNF-22 dan KNF-24, panduan pengguna dan video (KNF-29))*
 
 ### M1 · Pekan 5 (16 s.d. 22 Okt)
 - [ ] Rekam skenario 4 dan 5 (termasuk satu rekaman 60 menit untuk gladi); lengkapi anotasi. *(Belum: skenario 4 (60 menit) dirancang di `eval/scenarios/04_kajian_akademisi.md`, belum direkam)*
