@@ -3,12 +3,32 @@
 @php($segmentList = $segments->map(fn ($s) => ['seq' => $s->seq, 'start_ms' => $s->start_ms])->values()->all())
 
 {{-- Sorotan bukti dari klik teks & pelacakan audio real-time saat diputar. --}}
-<div class="rounded-lg border border-zinc-200 overflow-hidden dark:border-zinc-700"
+<div class="overflow-hidden rounded-lg border border-zinc-200 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col dark:border-zinc-700"
     x-data="{
         marked: [],
         activePlayingSeq: null,
         autoFollow: true,
         segments: @js($segmentList),
+        // Gulir hanya kotak transkrip, bukan halaman: kolom kanan menempel, jadi gulir bawaan peramban akan ikut menggeser narasi.
+        gulirKe(el, posisi) {
+            const kotak = el?.closest('.transcript-scroll-panel');
+            if (!kotak) {
+                return;
+            }
+            const atas = el.offsetTop;
+            const bawah = atas + el.offsetHeight;
+            let tujuan = null;
+            if (posisi === 'center') {
+                tujuan = atas - (kotak.clientHeight - el.offsetHeight) / 2;
+            } else if (atas < kotak.scrollTop) {
+                tujuan = atas;
+            } else if (bawah > kotak.scrollTop + kotak.clientHeight) {
+                tujuan = bawah - kotak.clientHeight;
+            }
+            if (tujuan !== null) {
+                kotak.scrollTo({ top: Math.max(0, tujuan), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+            }
+        },
         mark(seqs) {
             this.marked.forEach((el) => el.classList.remove('segmen-evidence'));
             if (!seqs || seqs.length === 0) {
@@ -17,7 +37,7 @@
             }
             this.marked = seqs.map((seq) => document.getElementById('segmen-' + seq)).filter(Boolean);
             this.marked.forEach((el) => el.classList.add('segmen-evidence'));
-            this.marked[0]?.scrollIntoView({ block: 'center', behavior: (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth') });
+            this.gulirKe(this.marked[0], 'center');
         },
         selectAndSeek(seq, ms) {
             if (this.activePlayingSeq !== null) {
@@ -48,7 +68,7 @@
                 const el = document.getElementById('segmen-' + current);
                 if (el) {
                     el.classList.add('segmen-playing');
-                    el.scrollIntoView({ block: 'nearest', behavior: (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth') });
+                    this.gulirKe(el, 'nearest');
                 }
             }
         }
@@ -81,10 +101,18 @@
     .transcript-scroll-panel {
         /* Acuan posisi untuk teks sr-only di dalamnya; tanpa ini teks itu memanjangkan halaman. */
         position: relative;
-        max-height: calc(100vh - 280px) !important;
-        min-height: 350px !important;
-        overflow-y: auto !important;
+        max-height: calc(100vh - 280px);
+        min-height: 350px;
+        overflow-y: auto;
         overscroll-behavior: contain;
+    }
+    /* Layar lebar: kolom kanan setinggi jendela, transkrip mengisi sisa tinggi di bawah pemutar. */
+    @media (min-width: 64rem) {
+        .transcript-scroll-panel {
+            flex: 1 1 0%;
+            max-height: none;
+            min-height: 0;
+        }
     }
     .transcript-scroll-panel::-webkit-scrollbar {
         width: 6px;

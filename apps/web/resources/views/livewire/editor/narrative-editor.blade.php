@@ -67,27 +67,10 @@
         background-color: color-mix(in srgb, var(--color-zinc-500) 10%, transparent);
     }
 
-    /* Kontainer scroll mandiri kolom notula */
+    /* Kolom notula mengikuti gulir halaman (tanpa gulir sendiri) agar hanya ada satu bilah gulir utama. */
     .editor-scroll-panel {
         /* Acuan posisi untuk teks sr-only di dalamnya; tanpa ini teks itu memanjangkan halaman. */
         position: relative;
-        max-height: calc(100vh - 140px) !important;
-        min-height: 420px !important;
-        overflow-y: auto !important;
-        overscroll-behavior: contain;
-    }
-    .editor-scroll-panel::-webkit-scrollbar {
-        width: 6px;
-    }
-    .editor-scroll-panel::-webkit-scrollbar-track {
-        background: transparent;
-    }
-    .editor-scroll-panel::-webkit-scrollbar-thumb {
-        background-color: rgba(156, 163, 175, 0.4);
-        border-radius: 9999px;
-    }
-    .dark .editor-scroll-panel::-webkit-scrollbar-thumb {
-        background-color: rgba(113, 113, 122, 0.5);
     }
     </style>
     <div class="flex flex-wrap items-start justify-between gap-4">
@@ -160,7 +143,7 @@
         {{-- Bilah alat editor: kemajuan tinjauan bagian bertanda (KF-11, KNF-21), Salin Teks (KF-24), Ajukan Tanda
              Tangan (UC-08, KF-14), dan Versi (KF-12). Menempel di atas saat halaman digulir. --}}
         @php($reviewed = $flaggedTotal - $unresolved)
-        <div class="sticky top-0 z-20 -mx-1 rounded-xl border border-zinc-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-white/80 dark:border-zinc-700 dark:bg-zinc-900/95 dark:supports-[backdrop-filter]:bg-zinc-900/80"
+        <div x-init="new ResizeObserver(() => document.documentElement.style.setProperty('--tinggi-bilah', $el.offsetHeight + 'px')).observe($el)" class="sticky top-0 z-20 -mx-1 rounded-xl border border-zinc-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-white/80 dark:border-zinc-700 dark:bg-zinc-900/95 dark:supports-[backdrop-filter]:bg-zinc-900/80"
             x-data="{ panel: null, buka(nama) { this.panel = this.panel === nama ? null : nama } }" data-test="bilah-editor">
             <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
                 <div class="min-w-56 flex-1" role="status">
@@ -420,7 +403,8 @@
                 </div>
             </div>
 
-            <div class="space-y-4">
+            {{-- Layar lebar: pemutar dan transkrip menempel di bawah bilah alat setinggi jendela, sejajar dengan narasi yang digulir. --}}
+            <div class="space-y-4 lg:sticky lg:top-[calc(var(--tinggi-bilah,5rem)+1rem)] lg:flex lg:h-[calc(100dvh-var(--tinggi-bilah,5rem)-2rem)] lg:flex-col lg:self-start">
                 @if ($playbackUrl)
                     <div class="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-800"
                         x-data="{

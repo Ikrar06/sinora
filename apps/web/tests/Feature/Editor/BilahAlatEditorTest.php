@@ -3,6 +3,7 @@
 namespace Tests\Feature\Editor;
 
 use App\Livewire\Editor\NarrativeEditor;
+use App\Livewire\Editor\TranscriptPanel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\Support\CreatesImportedMeeting;
@@ -55,5 +56,26 @@ class BilahAlatEditorTest extends TestCase
         Livewire::actingAs($meeting->secretary)->test(NarrativeEditor::class, ['meeting' => $meeting])
             ->assertSee('x-on:dblclick="$wire.edit(', escape: false)
             ->assertSee('Klik dua kali untuk menyunting');
+    }
+
+    public function test_transcript_column_sticks_beside_page_scrolled_narrative(): void
+    {
+        $meeting = $this->importedMeeting();
+
+        $html = Livewire::actingAs($meeting->secretary)->test(NarrativeEditor::class, ['meeting' => $meeting])->html();
+
+        // Kolom kanan menempel di bawah bilah alat setinggi jendela; narasi tidak punya gulir sendiri.
+        $this->assertStringContainsString('lg:sticky lg:top-[calc(var(--tinggi-bilah,5rem)+1rem)]', $html);
+        $this->assertStringContainsString("setProperty('--tinggi-bilah'", $html);
+        $this->assertStringNotContainsString('calc(100vh - 140px)', $html);
+    }
+
+    public function test_transcript_scrolls_inside_its_box_only(): void
+    {
+        $meeting = $this->importedMeeting();
+
+        Livewire::actingAs($meeting->secretary)->test(TranscriptPanel::class, ['meeting' => $meeting])
+            ->assertSee('gulirKe(el, posisi)', escape: false)
+            ->assertDontSee('scrollIntoView', escape: false);
     }
 }
