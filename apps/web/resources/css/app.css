@@ -175,3 +175,10 @@ summary:focus-visible,
     from { opacity: 0; transform: translateY(6px) scale(.98); }
     to { opacity: 1; transform: none; }
 }
+
+/* Latar gelap di balik modal Flux dan sidebar layar sempit. Bawaan Flux hanya hitam 10%, nyaris
+   tidak terlihat di mode gelap; disamakan dengan dialog konfirmasi SINORA (zinc-950 55%). */
+[data-flux-modal] > dialog::backdrop,
+[data-flux-sidebar-backdrop] {
+    background-color: color-mix(in oklab, var(--color-zinc-950) 55%, transparent);
+}
