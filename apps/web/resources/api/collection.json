@@ -1,0 +1,100 @@
+{
+    "variable": [
+        {
+            "id": "baseUrl",
+            "key": "baseUrl",
+            "type": "string",
+            "name": "string",
+            "value": "https:\/\/sinora.example.go.id"
+        }
+    ],
+    "info": {
+        "name": "API SINORA",
+        "_postman_id": "c8485cb4-f295-44f1-b537-8477aa1695fa",
+        "description": "API baca-saja untuk mengambil notula rapat dari SINORA.",
+        "schema": "https:\/\/schema.getpostman.com\/json\/collection\/v2.1.0\/collection.json"
+    },
+    "item": [
+        {
+            "name": "Notula",
+            "description": "",
+            "item": [
+                {
+                    "name": "Ambil notula rapat",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/meetings\/:meeting_id\/minutes",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/meetings\/:meeting_id\/minutes",
+                            "variable": [
+                                {
+                                    "id": "meeting_id",
+                                    "key": "meeting_id",
+                                    "value": "01jb2v9k3m4n5p6q7r8s9t0vwx",
+                                    "description": "ID rapat (ULID, 26 karakter), terlihat di alamat halaman rapat."
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": "Mengembalikan metadata rapat dengan nama kolom formulir SIGAP dan bagian Jalannya Rapat.\nBila notula sudah terbit, yang dikembalikan adalah versi terbit terakhir (juga saat revisinya\nsedang disunting). Bila belum pernah terbit, yang dikembalikan adalah draf aktif, dengan syarat\nsemua bagian bertanda sudah dikonfirmasi notulis."
+                    },
+                    "response": [
+                        {
+                            "header": [],
+                            "code": 200,
+                            "body": "{\"meeting_id\":\"01jb2v9k3m4n5p6q7r8s9t0vwx\",\"status\":\"final\",\"versi\":1,\"nomor_dokumen\":\"NTL-000007\",\"diterbitkan_pada\":\"2026-12-08T15:42:10+08:00\",\"rapat\":{\"nama_acara\":\"Rapat Koordinasi Inovasi Daerah\",\"hari_tanggal\":\"Selasa, 8 Desember 2026\",\"waktu_pelaksanaan\":\"09.00 WITA s.d. selesai\",\"tempat\":\"Ruang Rapat Lantai 2\",\"pimpinan_rapat\":\"Kepala Bidang Inovasi\",\"nama_notulis\":\"Notulis Demo\",\"keterangan_ringkas_peserta\":\"Perwakilan bidang dan sekretariat\"},\"jalannya_rapat\":{\"teks\":\"1. Rapat dibuka oleh pimpinan rapat pada pukul 09.00 WITA.\\n2. Pimpinan rapat memaparkan agenda penyusunan laporan inovasi daerah.\",\"paragraf\":[\"Rapat dibuka oleh pimpinan rapat pada pukul 09.00 WITA.\",\"Pimpinan rapat memaparkan agenda penyusunan laporan inovasi daerah.\"]}}",
+                            "name": "Notula terbit"
+                        },
+                        {
+                            "header": [],
+                            "code": 401,
+                            "body": "{\"message\":\"Unauthenticated.\"}",
+                            "name": "Tanpa token atau token tidak dikenal"
+                        },
+                        {
+                            "header": [],
+                            "code": 403,
+                            "body": "{\"message\":\"Token ini tidak berhak membaca rapat tersebut.\"}",
+                            "name": "Token tidak berhak membaca rapat ini"
+                        },
+                        {
+                            "header": [],
+                            "code": 404,
+                            "body": "{\"message\":\"Notula rapat ini belum tersedia.\"}",
+                            "name": "Rapat belum punya notula"
+                        },
+                        {
+                            "header": [],
+                            "code": 409,
+                            "body": "{\"message\":\"Notula masih memiliki bagian bertanda yang belum dikonfirmasi notulis.\"}",
+                            "name": "Masih ada bagian bertanda yang belum dikonfirmasi"
+                        },
+                        {
+                            "header": [],
+                            "code": 429,
+                            "body": "{\"message\":\"Too Many Attempts.\"}",
+                            "name": "Melebihi 60 permintaan per menit"
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "auth": {
+        "type": "bearer",
+        "bearer": [
+            {
+                "key": "Authorization",
+                "type": "string"
+            }
+        ]
+    }
+}

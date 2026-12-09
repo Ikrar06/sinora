@@ -310,7 +310,7 @@ Klik **Simpan pengaturan**. Penanda tangan bawaan dan masa simpan berlaku untuk 
 2. Salin token yang tampil. Token **hanya ditampilkan sekali**. Klik **Sudah saya salin** setelah disimpan di tempat aman.
 3. **Cabut** menghentikan akses sistem yang memakai token itu.
 
-Dokumentasi API ada di [`docs/api/`](../api/).
+Tombol **Dokumentasi API** di halaman itu membuka panduan pemakaian API dengan alamat SINORA yang sedang dipakai: langkah mulai, contoh perintah `curl` dan PHP yang bisa disalin, kolom respons, contoh respons, dan kode status. Dari halaman itu juga tersedia unduhan spesifikasi **OpenAPI** dan **Koleksi Postman** yang sudah berisi alamat SINORA tersebut. Versi lengkap untuk pengembang ada di [`docs/api/`](../api/).
 
 ## 10. Pertanyaan umum
 

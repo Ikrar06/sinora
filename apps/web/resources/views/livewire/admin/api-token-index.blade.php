@@ -1,7 +1,10 @@
 <section class="w-full space-y-6">
-    <div>
-        <flux:heading size="xl" level="1">Token API</flux:heading>
-        <flux:text>Token baca-saja untuk sistem lain (misalnya SIGAP) yang mengambil jalannya rapat lewat API. Setiap token hanya boleh membaca notula (<code>{{ \App\Livewire\Admin\ApiTokenIndex::ABILITY }}</code>).</flux:text>
+    <div class="flex flex-wrap items-start justify-between gap-4">
+        <div class="max-w-[70ch] space-y-1">
+            <flux:heading size="xl" level="1">Token API</flux:heading>
+            <flux:text>Token baca-saja untuk sistem lain (misalnya SIGAP) yang mengambil jalannya rapat lewat API. Setiap token hanya boleh membaca notula (<code>{{ \App\Livewire\Admin\ApiTokenIndex::ABILITY }}</code>).</flux:text>
+        </div>
+        <flux:button icon="book-open" :href="route('admin.api-tokens.docs')" wire:navigate data-test="buka-dokumentasi-api">Dokumentasi API</flux:button>
     </div>
 
     @if ($plainToken)

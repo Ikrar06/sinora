@@ -48,7 +48,7 @@
                         <flux:sidebar.item icon="book-open" :href="route('admin.glossary')" :current="request()->routeIs('admin.glossary')" wire:navigate>
                             {{ __('Glossary') }}
                         </flux:sidebar.item>
-                        <flux:sidebar.item icon="key" :href="route('admin.api-tokens')" :current="request()->routeIs('admin.api-tokens')" wire:navigate>
+                        <flux:sidebar.item icon="key" :href="route('admin.api-tokens')" :current="request()->routeIs('admin.api-tokens', 'admin.api-tokens.*')" wire:navigate>
                             Token API
                         </flux:sidebar.item>
                     </flux:sidebar.group>
