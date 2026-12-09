@@ -49,6 +49,8 @@ docker compose -f infra/docker-compose.yml --profile shared-hosting-like exec -u
 docker compose -f infra/docker-compose.yml --profile shared-hosting-like exec -u www-data web php artisan migrate --seed --force
 ```
 
+`start.sh` sudah menjalankan `package:discover` dan `migrate --force` (tanpa `--seed`) setiap kali dipanggil, jadi migrasi baru setelah `git pull` ikut terpasang. Perintah manual di atas untuk instalasi pertama atau bila tidak memakai `start.sh`.
+
 `build-web.sh` memakai `--no-scripts`, jadi `package:discover` wajib setelah `vendor/` diganti; tanpa itu paket baru (misalnya `chillerlan/php-qrcode` untuk PDF ber-QR) tidak terdaftar. `--jika-berubah` tidak mengganti `vendor/` yang berisi paket dev (mesin pengembang), supaya tes lokal tidak rusak.
 
 **Jalankan `php artisan` dengan `-u www-data`.** Perintah `exec` tanpa `-u` berjalan sebagai root, dan berkas yang dibuatnya (misalnya `storage/logs/laravel.log`) tidak dapat ditulis Apache, sehingga setiap peringatan log menjadi galat 500.

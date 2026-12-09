@@ -3,7 +3,7 @@
 # luar diganti stub yang mencatat panggilan. Memeriksa catatan deploy dari PC GPU (#96):
 # vendor/aset dibangun ulang bila lock berubah, package:discover dijalankan, artisan tidak
 # berjalan sebagai root, pemilik storage/ dipulihkan, dan pemulihan bind mount membuat ulang
-# web dan cron.
+# web dan cron, serta migrasi baru dijalankan.
 # Pemakaian: bash infra/tests/start.sh
 set -euo pipefail
 
@@ -38,7 +38,8 @@ case "\$a" in
   *" exec -T -u www-data web php artisan "*)
       perintah="\${a#* artisan }"; perintah="\${perintah%% *}"
       echo "artisan www-data \$perintah" >> "$log"
-      [ "\$perintah" != package:discover ] || [ -z "\${STUB_DISCOVER_GAGAL:-}" ] ;;
+      [ "\$perintah" != package:discover ] || [ -z "\${STUB_DISCOVER_GAGAL:-}" ] || exit 1
+      [ "\$perintah" != migrate ] || [ -z "\${STUB_MIGRATE_GAGAL:-}" ] ;;
   *" php artisan "*) echo "artisan ROOT \$*" >> "$log" ;;
   *) echo "docker lain \$*" >> "$log" ;;
 esac
@@ -84,6 +85,8 @@ ada "vendor dibangun" "build composer"
 ada "aset dibangun" "build node"
 sebelum "build sebelum container dinyalakan" "build composer" "up mysql web cron"
 ada "package:discover sebagai www-data" "artisan www-data package:discover"
+ada "migrate sebagai www-data" "artisan www-data migrate"
+sebelum "migrate setelah package:discover" "artisan www-data package:discover" "artisan www-data migrate"
 ada "view:clear sebagai www-data" "artisan www-data view:clear"
 ada "config:clear sebagai www-data" "artisan www-data config:clear"
 tidak_ada "tidak ada artisan sebagai root" "artisan ROOT"
@@ -96,6 +99,7 @@ jalankan
 keluar "start berhasil" 0
 tidak_ada "tidak membangun ulang" "build "
 ada "package:discover tetap dijalankan" "artisan www-data package:discover"
+ada "migrate tetap dijalankan (migrasi baru dari git pull)" "artisan www-data migrate"
 
 echo "-- composer.lock berubah setelah git pull (paket QR baru)"
 echo '{"packages":["chillerlan/php-qrcode"]}' > "$web/composer.lock"
@@ -140,6 +144,11 @@ echo "-- package:discover gagal"
 STUB_DISCOVER_GAGAL=1 jalankan
 keluar "start tetap berhasil" 0
 tertulis "peringatan package:discover" "Peringatan: php artisan package:discover gagal"
+
+echo "-- migrate gagal"
+STUB_MIGRATE_GAGAL=1 jalankan
+keluar "start tetap berhasil" 0
+tertulis "peringatan migrate" "Peringatan: php artisan migrate gagal"
 
 echo "-- infra/.env belum ada"
 rm "$root/infra/.env"
