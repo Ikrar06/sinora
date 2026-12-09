@@ -36,7 +36,7 @@ Callback AI ke web bersifat *best effort*. Bila callback tidak sampai, scheduler
 - Domain dengan **HTTPS**. Rekam langsung dari mikrofon dan transkrip live hanya berjalan di origin aman (HTTPS atau `localhost`).
 - Document root dapat diarahkan ke folder `public/` aplikasi.
 - Cron tiap menit (menu Cron Jobs cPanel atau `crontab`).
-- Batas unggah PHP minimal **8 MB** (`upload_max_filesize` dan `post_max_size`). Batas ini cukup karena audio tidak lewat web; unggahan terbesar ke web adalah PDF di halaman verifikasi (8 MB).
+- Batas unggah PHP: `upload_max_filesize` minimal **9M** dan `post_max_size` minimal **10M**. Audio tidak lewat web; unggahan terbesar ke web adalah PDF di halaman verifikasi (batas aplikasi 8 MB). Batas PHP harus sedikit di atasnya karena permintaan multipart membawa data tambahan; bila `post_max_size` tepat 8M, PDF yang mendekati 8 MB ditolak dengan galat 413, bukan pesan validasi berbahasa Indonesia.
 - Akses SSH atau terminal untuk menjalankan `php artisan`. Bila hosting tidak menyediakannya, catat di IS-09 dan bicarakan dengan Orang C sebelum memasang.
 - Akun email SMTP instansi. Akun pengguna baru menerima tautan aktivasi lewat email, dan "Lupa kata sandi?" juga memakai email.
 
@@ -95,7 +95,9 @@ Sebelum rilis, jalankan uji profil `shared-hosting-like` dan catat hasilnya di [
 Contoh path di bawah mengikuti [`pemulihan.md`](pemulihan.md): aplikasi di `$HOME/sinora/apps/web`, skrip operasional di `$HOME/sinora/infra/scripts`. Sesuaikan dengan hosting.
 
 1. **Unggah paket** ke `$HOME/sinora/apps/web`. Unggah juga `infra/scripts/backup.sh` dan `restore.sh` ke `$HOME/sinora/infra/scripts/` untuk cadangan.
-2. **Arahkan document root** domain ke `$HOME/sinora/apps/web/public`. Jangan menaruh seluruh folder aplikasi di bawah `public_html`, karena `.env` dan `storage/` akan dapat diunduh dari internet.
+2. **Arahkan document root** domain ke `$HOME/sinora/apps/web/public`. Jangan menaruh seluruh folder aplikasi di bawah `public_html`, karena `.env` dan `storage/` akan dapat diunduh dari internet. Banyak cPanel tidak mengizinkan document root domain utama diubah; bila begitu, pilih salah satu dan catat pilihannya di IS-09:
+   - **Subdomain** (mis. `sinora.domain-brida`) dengan document root sendiri ke `$HOME/sinora/apps/web/public`. Ini cara yang disarankan.
+   - **Symlink**: pindahkan atau kosongkan `public_html`, lalu `ln -s $HOME/sinora/apps/web/public $HOME/public_html`. Pastikan hosting mengizinkan symlink (`FollowSymLinks`).
 3. **Buat basis data** MySQL dan penggunanya (kolasi `utf8mb4_unicode_ci`).
 4. **Buat `.env`** dari `apps/web/.env.example`, lalu ubah nilai berikut:
 
@@ -140,6 +142,8 @@ Contoh path di bawah mengikuti [`pemulihan.md`](pemulihan.md): aplikasi di `$HOM
    ```
 
    Kata sandi diminta dua kali tanpa ditampilkan, sehingga tidak tersimpan di riwayat shell, dan harus memenuhi aturan kata sandi aplikasi. Bila terminal hosting tidak interaktif, baca kata sandi ke variabel `SINORA_ADMIN_PASSWORD` dengan `read -rs SINORA_ADMIN_PASSWORD && export SINORA_ADMIN_PASSWORD` (tidak tercatat di riwayat), jalankan perintah di atas dengan `--no-interaction`, lalu `unset SINORA_ADMIN_PASSWORD`. Akun langsung aktif dan terverifikasi. Setelah masuk, aktifkan autentikasi dua faktor di Pengaturan, Keamanan.
+
+   Bila sudah ada administrator, perintah ini meminta konfirmasi dulu, dan tanpa terminal interaktif ditolak kecuali diberi `--tambahan`. Administrator berikutnya sebaiknya dibuat dari menu Pengguna supaya tercatat di log audit atas nama pembuatnya.
 
 7. **Izin tulis.** Pengguna PHP hosting harus dapat menulis `storage/` (termasuk `storage/app/private` untuk tanda tangan, PDF terbit, dan logo) dan `bootstrap/cache/`. `php artisan storage:link` **tidak diperlukan**: berkas privat hanya disajikan lewat signed URL 15 menit, bukan lewat `public/storage`.
 8. **Pasang cron tiap menit** (ganti `php` dengan path PHP 8.3 CLI dari hosting bila berbeda):

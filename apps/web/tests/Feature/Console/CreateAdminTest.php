@@ -54,3 +54,40 @@ it('gagal tanpa kata sandi bila tidak interaktif', function () {
         ->expectsOutputToContain('SINORA_ADMIN_PASSWORD')
         ->assertFailed();
 });
+
+it('meminta konfirmasi bila sudah ada administrator dan batal bila ditolak', function () {
+    User::factory()->create(['role' => UserRole::Admin]);
+
+    $this->artisan('sinora:buat-admin', ['email' => 'kedua@brida.test'])
+        ->expectsOutputToContain('Sudah ada 1 administrator')
+        ->expectsConfirmation('Tetap buat administrator tambahan?', 'no')
+        ->assertFailed();
+
+    expect(User::query()->where('email', 'kedua@brida.test')->exists())->toBeFalse();
+});
+
+it('membuat administrator tambahan setelah dikonfirmasi', function () {
+    User::factory()->create(['role' => UserRole::Admin]);
+
+    $this->artisan('sinora:buat-admin', ['email' => 'kedua@brida.test'])
+        ->expectsConfirmation('Tetap buat administrator tambahan?', 'yes')
+        ->expectsQuestion('Kata sandi (tidak ditampilkan)', 'rahasia-panjang-123')
+        ->expectsQuestion('Ulangi kata sandi', 'rahasia-panjang-123')
+        ->assertSuccessful();
+
+    expect(User::query()->where('role', UserRole::Admin)->count())->toBe(2);
+});
+
+it('menolak administrator tambahan tanpa --tambahan bila tidak interaktif', function () {
+    User::factory()->create(['role' => UserRole::Admin]);
+    putenv('SINORA_ADMIN_PASSWORD=rahasia-panjang-123');
+
+    $this->artisan('sinora:buat-admin', ['email' => 'kedua@brida.test', '--no-interaction' => true])
+        ->expectsOutputToContain('--tambahan')
+        ->assertFailed();
+
+    $this->artisan('sinora:buat-admin', ['email' => 'ketiga@brida.test', '--tambahan' => true, '--no-interaction' => true])
+        ->assertSuccessful();
+
+    expect(User::query()->where('role', UserRole::Admin)->count())->toBe(2);
+});

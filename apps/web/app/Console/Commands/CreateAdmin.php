@@ -18,7 +18,8 @@ class CreateAdmin extends Command
 {
     protected $signature = 'sinora:buat-admin
         {email : Email administrator}
-        {--nama=Administrator : Nama yang tampil di aplikasi}';
+        {--nama=Administrator : Nama yang tampil di aplikasi}
+        {--tambahan : Tetap buat walau sudah ada administrator (tanpa pertanyaan konfirmasi)}';
 
     protected $description = 'Buat akun administrator pertama (instalasi baru)';
 
@@ -26,6 +27,21 @@ class CreateAdmin extends Command
     {
         $email = mb_strtolower(trim((string) $this->argument('email')));
         $name = trim((string) $this->option('nama'));
+
+        $existingAdmins = User::query()->where('role', UserRole::Admin)->count();
+        if ($existingAdmins > 0 && ! $this->option('tambahan')) {
+            $this->warn("Sudah ada {$existingAdmins} administrator. Administrator berikutnya sebaiknya dibuat dari menu Pengguna.");
+            if (! $this->input->isInteractive()) {
+                $this->error('Dibatalkan. Tambahkan --tambahan bila memang perlu administrator lain dari terminal.');
+
+                return self::FAILURE;
+            }
+            if (! $this->confirm('Tetap buat administrator tambahan?', false)) {
+                $this->info('Dibatalkan.');
+
+                return self::FAILURE;
+            }
+        }
 
         $password = getenv('SINORA_ADMIN_PASSWORD');
         $confirmation = $password;
