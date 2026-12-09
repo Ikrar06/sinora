@@ -397,7 +397,7 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 - [ ] Evaluasi berkala setiap kali B merilis perubahan pipeline (hasil ke `eval/results/`). *(Belum: `eval/results/` belum ada)*
 - [ ] Evaluasi dengan vs tanpa agenda (KF-22), koreksi glosarium (KF-13), `hotwords`, dan `short_segments: merge`. *(Belum: kode B siap (#56, #58, #59); pengukuran belum)*
 - [ ] Uji kinerja (KNF-11, KNF-13, KNF-15). *(Belum: KNF-13 baru dari data job B (60 menit dalam 19,1 menit, #49))*
-- [ ] Panduan instalasi (shared hosting + mesin GPU); siapkan protokol uji kegunaan, skenario UAT, dan skenario uji mitra. *(Sebagian: bahan instalasi di `infra/README.md` (#68, #86), runbook AI (#49, #51, #60), `docs/manual/pemulihan.md` (#72); `docs/manual/instalasi.md`, protokol uji kegunaan, UAT, dan uji mitra belum)*
+- [x] Panduan instalasi (shared hosting + mesin GPU); siapkan protokol uji kegunaan, skenario UAT, dan skenario uji mitra. *(`docs/manual/instalasi.md` dengan `sinora:buat-admin` untuk admin pertama; `uji-kegunaan.md`, `uat.md`, dan `uji-mitra.md` di #126)*
 
 ### M5 · Pekan 12 s.d. 13 (4 s.d. 17 Des)
 - [ ] Uji mitra dengan rekaman contoh; demo berakhir dengan mitra menempelkan hasil ke SIGAP di perangkatnya sendiri.
@@ -406,7 +406,7 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 - [ ] Integrasikan dokumentasi API dari A (T11). *(Belum: `docs/api/` kosong)*
 
 ### M6 · Pekan 14 (18 s.d. 24 Des)
-- [ ] Panduan pengguna, video tutorial, paket serah terima (repo, dokumen, kredensial awal, cara instal).
+- [ ] Panduan pengguna, video tutorial, paket serah terima (repo, dokumen, kredensial awal, cara instal). *(Sebagian: panduan pengguna per peran di `docs/manual/panduan-pengguna.md` (tangkapan layar menyusul) dan cara instal di `docs/manual/instalasi.md`; video tutorial dan paket serah terima belum)*
 - [ ] Daftar cek Expo: demo tanpa internet, laptop cadangan, rekaman yang sudah diproses, video cadangan, poster/QR ke dokumentasi.
 
 ## C13. Titik tunggu khusus kamu
