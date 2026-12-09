@@ -37,6 +37,8 @@ Aplikasi web SINORA akan dibuat "full Laravel" agar bisa dipasang di shared host
 
 > **Usulan tim:** teks bernomor "1.", "2.", ... dengan satu baris baru antarbutir, sesuai contoh isian pada kolom SIGAP.
 
+Contoh teks kedua format dan lembar hasil uji tempel: `docs/mitra/contoh-uji-tempel-is14.md`.
+
 ## 4. Judul bagian dan kop PDF (IS-11, IS-02)
 
 9. Judul bagian kedua di PDF mandiri: **"B. PELAKSANA KEGIATAN"** (seperti PDF SIGAP) atau **"B. PELAKSANAAN KEGIATAN"**?
