@@ -19,7 +19,8 @@ Daftar cek untuk demo SINORA di Expo (M6). Langkah teknis sisi AI ada di `servic
 
 ## H-1
 
-- [ ] Perbarui kode: `git pull`, `composer install --no-dev`, bangun aset, `php artisan package:discover`; perbarui layanan AI.
+- [ ] Perbarui kode: checkout utama di branch `main`, lalu `git pull` dan perbarui layanan AI. `start.sh` membangun ulang vendor/aset bila berubah dan menjalankan `package:discover` serta `migrate --force`.
+- [ ] Checkout yang di-mount container web (mis. `~/sinora`) tetap di `main` sampai Expo selesai. Container menyajikan berkas checkout itu langsung, jadi pindah branch di sana mengubah aplikasi yang sedang didemokan. Kerja pengembangan dilakukan di worktree terpisah (`git worktree add`).
 - [ ] `APP_URL` dan `AI_PUBLIC_URL` sesuai alamat yang dipakai di lokasi (IP lokal tanpa tunnel, atau alamat tunnel). Setelah mengubah `APP_URL`, buat ulang `web` **dan** `cron`.
 - [ ] Di `infra/.env` (jalur compose, `start.sh`), `WEB_AI_SERVICE_URL` dan `WEB_AI_CALLBACK_URL` terisi alamat AI asli dan callback web. Container web membaca keduanya, bukan `AI_SERVICE_URL`; bila `WEB_AI_SERVICE_URL` kosong, web diam-diam memakai `ai-mock`. Cek dengan `docker compose exec web printenv AI_SERVICE_URL`.
 - [ ] `APP_ENV=production` dan `APP_DEBUG=false`.
@@ -32,6 +33,7 @@ Daftar cek untuk demo SINORA di Expo (M6). Langkah teknis sisi AI ada di `servic
 
 ## Hari H, sebelum pengunjung datang
 
+- [ ] Jalankan ulang `bash infra/scripts/start.sh` walau stack sudah menyala sejak H-1, lalu pastikan halaman masuk menjawab 200. Di WSL, bind mount web bisa putus diam-diam (web menjawab 404 untuk semua halaman); `start.sh` mendeteksi dan membuat ulang `web` dan `cron`.
 - [ ] `nvidia-smi` tidak menunjukkan aplikasi lain; `curl localhost:11434/api/ps` kosong.
 - [ ] Satu kali proses sampel pendek berhasil (sekitar 1 menit).
 - [ ] Mikrofon diuji di halaman rekam, dan **Salin Teks** diuji di editor. Keduanya dijalankan dari peramban di PC GPU sendiri (`localhost`), karena perekaman dan Clipboard API butuh HTTPS atau `localhost`. Lewat IP LAN dengan HTTP, mikrofon ditolak dan Salin Teks jatuh ke salin manual.
@@ -52,7 +54,8 @@ Daftar cek untuk demo SINORA di Expo (M6). Langkah teknis sisi AI ada di `servic
 | Gejala | Tindakan |
 |---|---|
 | Pemrosesan tidak bergerak | Lanjut ke lapis 2; periksa log worker setelah sesi |
-| Halaman web galat 500 | `docker compose logs web`; periksa pemilik `storage/` dan `package:discover` |
+| Halaman web galat 500 | `docker compose logs web`; periksa pemilik `storage/`, `package:discover`, dan migrasi (`start.sh` menjalankan ketiganya) |
+| Semua halaman web 404 | Bind mount putus: jalankan ulang `bash infra/scripts/start.sh` (membuat ulang `web` dan `cron`) |
 | Peramban menolak mikrofon | Pakai peramban di PC GPU (`localhost`) atau unggah sampel |
 | QR tidak bisa dibuka ponsel | Ponsel belum di jaringan yang sama atau `APP_URL` salah; tunjukkan halaman verifikasi di laptop |
 | PC GPU mati | Lapis 3 (video), atau laptop cadangan dengan AI mock untuk menunjukkan antarmuka |
