@@ -70,7 +70,7 @@ sql "DELETE FROM glossary_terms WHERE term IN ('UJI-CADANGAN','UJI-SETELAH');"
 private 'rm -f uji-*.txt'
 
 echo "== mode hosting (mysqldump native, .env Laravel) + data AI tanpa audio, di container Linux"
-project="$(grep -E '^COMPOSE_PROJECT_NAME=' "$root/infra/.env" | cut -d= -f2)"
+project="${COMPOSE_PROJECT_NAME:-$(grep -E '^COMPOSE_PROJECT_NAME=' "$root/infra/.env" | cut -d= -f2)}"
 docker run --rm --network "${project:-sinora}_default" -v "$root/infra:/repo/infra:ro" \
   -e DB_PW="$(grep -E '^DB_PASSWORD=' "$root/infra/.env" | cut -d= -f2)" mysql:8.4 bash -euo pipefail -c '
 fail() { echo "GAGAL: $1" >&2; exit 1; }
