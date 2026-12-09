@@ -17,14 +17,9 @@
         return trim(($jam > 0 ? $jam.' jam ' : '').($sisa > 0 ? $sisa.' menit' : ''));
     };
     $kartu = [
-        ['label' => 'Draf siap ditinjau', 'status' => MeetingStatus::DraftReady, 'ikon' => 'document-text', 'warna' => 'sky', 'ket' => 'Hasil AI menunggu suntingan'],
-        ['label' => 'Menunggu tanda tangan', 'status' => MeetingStatus::AwaitingSignature, 'ikon' => 'pencil-square', 'warna' => 'violet', 'ket' => 'Notula diajukan ke pimpinan'],
-        ['label' => 'Notula final', 'status' => MeetingStatus::Final, 'ikon' => 'check-badge', 'warna' => 'emerald', 'ket' => 'Terbit dengan PDF dan kode verifikasi'],
-    ];
-    $warnaKartu = [
-        'sky' => 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/20',
-        'violet' => 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/20',
-        'emerald' => 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20',
+        ['label' => 'Draf siap ditinjau', 'status' => MeetingStatus::DraftReady, 'titik' => 'bg-sky-500', 'ket' => 'Hasil AI menunggu suntingan'],
+        ['label' => 'Menunggu tanda tangan', 'status' => MeetingStatus::AwaitingSignature, 'titik' => 'bg-violet-500', 'ket' => 'Diajukan ke penanda tangan'],
+        ['label' => 'Notula final', 'status' => MeetingStatus::Final, 'titik' => 'bg-emerald-500', 'ket' => 'Terbit dengan PDF dan kode verifikasi'],
     ];
 @endphp
 
@@ -45,12 +40,9 @@
             <div class="hidden flex-col items-end gap-3 lg:flex">
                 <p class="kaca rounded-full px-3.5 py-1.5 text-xs font-medium text-white/90">{{ MeetingTimeFormatter::hariTanggal(now()) }}</p>
                 @if ($recordedMs > 0)
-                    <div class="kaca flex items-center gap-3 rounded-xl px-4 py-2.5" data-test="rekaman-diolah">
-                        <span class="flex size-9 items-center justify-center rounded-lg bg-white/10"><flux:icon.microphone class="size-5 text-white" /></span>
-                        <div>
-                            <div class="text-lg font-semibold leading-tight tabular-nums">{{ $durasi($recordedMs) }}</div>
-                            <div class="text-xs text-maroon-100">rekaman rapat diolah AI</div>
-                        </div>
+                    <div class="kaca rounded-xl px-4 py-2.5 text-right" data-test="rekaman-diolah">
+                        <div class="text-xl font-semibold leading-tight tracking-tight tabular-nums">{{ $durasi($recordedMs) }}</div>
+                        <div class="text-xs text-maroon-100">rekaman rapat diolah AI</div>
                     </div>
                 @endif
             </div>
@@ -67,33 +59,31 @@
         </div>
     </div>
 
-    {{-- Kartu ringkasan. Kartu status menyaring daftar seperti tab di bawahnya. --}}
-    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4" data-test="kartu-ringkasan">
-        <div class="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900">
-            <div class="flex items-center justify-between gap-2">
-                <span class="text-sm font-medium text-zinc-500 dark:text-zinc-400">Rapat bulan ini</span>
-                <span class="flex size-8 items-center justify-center rounded-lg bg-maroon-50 text-maroon-700 ring-1 ring-inset ring-maroon-200 dark:bg-maroon-500/15 dark:text-red-300 dark:ring-maroon-500/30">
-                    <flux:icon.calendar-days class="size-4" />
-                </span>
-            </div>
-            <div class="mt-2 text-3xl font-semibold tabular-nums text-zinc-900 dark:text-white">{{ $thisMonth }}</div>
+    {{-- Ringkasan: satu panel empat bagian. Titik warna sama dengan lencana status, jadi angka dan
+         daftar memakai bahasa warna yang sama; bagian status menyaring daftar seperti tab. --}}
+    <div class="grid grid-cols-2 overflow-hidden rounded-xl border border-zinc-200 bg-white lg:grid-cols-4 dark:border-zinc-700 dark:bg-zinc-900" data-test="kartu-ringkasan">
+        <div class="border-zinc-200 p-5 dark:border-zinc-700">
+            <div class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Rapat bulan ini</div>
+            <div class="mt-2 text-3xl font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-white">{{ $thisMonth }}</div>
             <div class="mt-1 hidden text-xs text-zinc-500 sm:block dark:text-zinc-400">dari {{ $total }} rapat tercatat</div>
         </div>
         @foreach ($kartu as $k)
             @php($aktif = $status === $k['status']->value)
             <button type="button" wire:click="saring('{{ $k['status']->value }}')" aria-pressed="{{ $aktif ? 'true' : 'false' }}"
                 @class([
-                    'group rounded-xl border bg-white p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md dark:bg-zinc-900',
-                    'border-accent ring-1 ring-accent' => $aktif,
-                    'border-zinc-200 hover:border-zinc-300 dark:border-zinc-700 dark:hover:border-zinc-600' => ! $aktif,
+                    'relative border-zinc-200 p-5 text-left transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-white/[0.03]',
+                    'border-l' => true,
+                    'max-lg:border-l-0 max-lg:border-t' => $loop->index === 1,
+                    'max-lg:border-t' => $loop->index === 2,
+                    'bg-zinc-50 dark:bg-white/[0.04]' => $aktif,
                 ])>
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-sm font-medium text-zinc-500 dark:text-zinc-400">{{ $k['label'] }}</span>
-                    <span class="flex size-8 items-center justify-center rounded-lg ring-1 ring-inset {{ $warnaKartu[$k['warna']] }}">
-                        <flux:icon :name="$k['ikon']" class="size-4" />
-                    </span>
+                @if ($aktif)
+                    <span aria-hidden="true" class="absolute inset-x-0 top-0 h-0.5 bg-accent"></span>
+                @endif
+                <div class="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+                    <span aria-hidden="true" class="size-2 rounded-full {{ $k['titik'] }}"></span>{{ $k['label'] }}
                 </div>
-                <div class="mt-2 text-3xl font-semibold tabular-nums text-zinc-900 dark:text-white">{{ $counts[$k['status']->value] ?? 0 }}</div>
+                <div class="mt-2 text-3xl font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-white">{{ $counts[$k['status']->value] ?? 0 }}</div>
                 <div class="mt-1 hidden text-xs text-zinc-500 sm:block dark:text-zinc-400">{{ $k['ket'] }}</div>
             </button>
         @endforeach

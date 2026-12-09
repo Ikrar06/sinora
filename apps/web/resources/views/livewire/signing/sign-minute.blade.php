@@ -16,16 +16,10 @@
         {{-- Kartu dokumen terbit: identitas dokumen, kode verifikasi, dan penanda tangan. --}}
         <div class="grid gap-6 lg:grid-cols-5" data-test="dokumen-terbit">
             <div class="overflow-hidden rounded-2xl border border-zinc-200 bg-white lg:col-span-3 dark:border-zinc-700 dark:bg-zinc-900">
-                <div class="relative overflow-hidden bg-gradient-to-br from-emerald-50 to-white px-6 py-6 dark:from-emerald-500/10 dark:to-zinc-900">
-                    <div class="flex items-start gap-4">
-                        <span class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-lg shadow-emerald-600/25">
-                            <flux:icon.check-badge class="size-7" />
-                        </span>
-                        <div class="min-w-0">
-                            <flux:heading size="lg" level="2">Notula final telah terbit</flux:heading>
-                            <flux:text class="mt-1">Dokumen bertanda tangan ini tidak dapat diubah. Perbaikan dilakukan lewat versi revisi dengan nomor dokumen baru.</flux:text>
-                        </div>
-                    </div>
+                <div class="border-t-2 border-emerald-500 px-6 py-5">
+                    <x-meeting-status-badge :status="\App\Enums\MeetingStatus::Final" />
+                    <flux:heading size="lg" level="2" class="mt-2">Notula final telah terbit</flux:heading>
+                    <flux:text class="mt-1">Dokumen bertanda tangan ini tidak dapat diubah. Perbaikan dilakukan lewat versi revisi dengan nomor dokumen baru.</flux:text>
                 </div>
                 <dl class="grid gap-x-6 gap-y-4 border-t border-zinc-200 px-6 py-5 text-sm sm:grid-cols-2 dark:border-zinc-700">
                     <div>
@@ -64,7 +58,7 @@
                                 @if ($penanda['imageUrl'])
                                     <img src="{{ $penanda['imageUrl'] }}" alt="Tanda tangan {{ $penanda['signer']?->name }}" class="max-h-12 max-w-20 object-contain">
                                 @else
-                                    <flux:icon.pencil class="size-5 text-zinc-300" />
+                                    <span class="text-xs text-zinc-400">Belum ada</span>
                                 @endif
                             </div>
                             <div class="min-w-0">

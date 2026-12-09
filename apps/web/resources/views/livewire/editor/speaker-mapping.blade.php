@@ -31,9 +31,11 @@
             <article wire:key="pembicara-{{ $speaker->id }}" data-test="pembicara-{{ $speaker->label }}"
                 class="rounded-lg border p-4 {{ $speaker->merged_into_id ? 'border-dashed border-zinc-300 dark:border-zinc-600' : 'border-zinc-200 dark:border-zinc-700' }}">
                 <div class="flex items-start gap-3">
-                    <span aria-hidden="true" class="flex size-10 shrink-0 items-center justify-center rounded-full {{ $speaker->name ? 'bg-accent text-accent-foreground' : 'bg-accent/10 text-accent-content' }}">
-                        <flux:icon.user variant="mini" class="size-5" />
-                    </span>
+                    {{-- Inisial nama bila sudah dipetakan; nomor pembicara bila belum. --}}
+                    @php($inisial = $speaker->name
+                        ? \Illuminate\Support\Str::of($speaker->name)->explode(' ')->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('')
+                        : (preg_match('/(\d+)$/', $speaker->label, $cocok) ? $cocok[1] : '?'))
+                    <span aria-hidden="true" class="flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums {{ $speaker->name ? 'bg-accent text-accent-foreground' : 'bg-zinc-100 text-zinc-600 ring-1 ring-inset ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-600' }}">{{ $inisial }}</span>
                     <div class="min-w-0 flex-1 space-y-1">
                         <div class="flex flex-wrap items-center gap-2">
                             <flux:heading size="lg" level="2">{{ $names->fullNameFor($speaker->label) }}</flux:heading>

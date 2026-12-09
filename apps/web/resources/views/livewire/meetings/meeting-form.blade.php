@@ -10,10 +10,7 @@
     <div class="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,1fr)_22rem]">
     <form wire:submit="save" class="min-w-0 space-y-6" novalidate>
         <div class="space-y-6 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8 dark:border-zinc-700 dark:bg-zinc-900">
-        <div class="flex items-center gap-3">
-            <span class="flex size-9 items-center justify-center rounded-lg bg-accent/10 text-accent-content"><flux:icon.calendar-days variant="mini" /></span>
-            <flux:heading size="lg" level="2">Informasi rapat</flux:heading>
-        </div>
+        <flux:heading size="lg" level="2">Informasi rapat</flux:heading>
 
         <flux:input wire:model="title" label="Nama Acara / Pembahasan Rapat" badge="Wajib"
             placeholder="Contoh: Rapat Koordinasi Teknis Evaluasi Litbang Sesi 1" required autofocus />
@@ -71,12 +68,9 @@
         </div>
 
         <div class="space-y-6 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8 dark:border-zinc-700 dark:bg-zinc-900">
-        <div class="flex items-center gap-3">
-            <span class="flex size-9 items-center justify-center rounded-lg bg-accent/10 text-accent-content"><flux:icon.user-group variant="mini" /></span>
-            <div>
-                <flux:heading size="lg" level="2">Peserta dan agenda</flux:heading>
-                <flux:text class="text-sm">Opsional, tetapi membantu AI mengenali pembicara dan membagi topik.</flux:text>
-            </div>
+        <div>
+            <flux:heading size="lg" level="2">Peserta dan agenda</flux:heading>
+            <flux:text class="mt-1 text-sm">Opsional, tetapi membantu AI mengenali pembicara dan membagi topik.</flux:text>
         </div>
         <flux:input wire:model="participantsSummary" label="Keterangan Ringkas Peserta"
             placeholder="Contoh: Seluruh Pejabat Struktural dan Tim Fungsional" description="Opsional." />

@@ -14,13 +14,8 @@
     @endif
 
     <section class="card">
-        <div class="terdaftar">
-            <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m8.8 12.2 2.2 2.2 4.3-4.6"/></svg>
-            <div>
-                <span class="badge">Dokumen terdaftar</span>
-                <h1>Notula rapat</h1>
-            </div>
-        </div>
+        <span class="badge"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Dokumen terdaftar</span>
+        <h1 style="margin-top:12px">Notula rapat</h1>
         <div class="kode">Kode verifikasi <code>{{ $document->verification_code }}</code></div>
 
         <dl>
