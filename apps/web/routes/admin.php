@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\ApiDocsDownloadController;
+use App\Livewire\Admin\ApiDocs;
 use App\Livewire\Admin\ApiTokenIndex;
 use App\Livewire\Admin\GlossaryIndex;
 use App\Livewire\Admin\SettingsForm;
@@ -30,3 +32,7 @@ Route::livewire('glossary', GlossaryIndex::class)->name('glossary');
 
 // Token API baca-saja (KF-17, KNF-09)
 Route::livewire('api-tokens', ApiTokenIndex::class)->name('api-tokens');
+Route::livewire('api-tokens/dokumentasi', ApiDocs::class)->name('api-tokens.docs');
+Route::get('api-tokens/dokumentasi/{file}', ApiDocsDownloadController::class)
+    ->whereIn('file', ['openapi.yaml', 'collection.json'])
+    ->name('api-tokens.docs.download');

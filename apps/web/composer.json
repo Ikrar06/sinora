@@ -58,7 +58,8 @@
             "npm run build"
         ],
         "docs:api": [
-            "@php artisan scribe:generate --no-interaction"
+            "@php artisan scribe:generate --no-interaction",
+            "@php -r \"copy('../../docs/api/openapi.yaml', 'resources/api/openapi.yaml'); copy('../../docs/api/collection.json', 'resources/api/collection.json');\""
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
