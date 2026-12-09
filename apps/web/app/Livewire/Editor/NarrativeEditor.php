@@ -326,6 +326,8 @@ class NarrativeEditor extends Component
             'speakers' => $this->speakers(),
             'segmentStarts' => $this->meeting->transcriptSegments()->pluck('start_ms', 'seq'),
             'unresolved' => $items->filter(fn (MinuteItem $item): bool => $item->isUnresolvedFlag())->count(),
+            // Kemajuan tinjauan di bilah alat: bagian bertanda yang sudah dan belum dikonfirmasi.
+            'flaggedTotal' => $items->filter(fn (MinuteItem $item): bool => (bool) $item->flagged)->count(),
             'sigapText' => $minute !== null ? $review->sigapText($minute) : null,
             'canEdit' => Gate::allows('editMinute', $this->meeting),
             // reorder(): relasi minutes() sudah mengurutkan naik.

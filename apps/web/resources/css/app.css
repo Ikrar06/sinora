@@ -169,3 +169,9 @@ summary:focus-visible,
 .dark [data-flux-button][class*="bg-[var(--color-accent)]"] {
     background-image: linear-gradient(180deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0) 55%), linear-gradient(135deg, #7a2222, var(--color-accent) 60%, #b04a4a);
 }
+
+/* Dialog konfirmasi SINORA (components/dialog-konfirmasi.blade.php). */
+@keyframes muncul {
+    from { opacity: 0; transform: translateY(6px) scale(.98); }
+    to { opacity: 1; transform: none; }
+}

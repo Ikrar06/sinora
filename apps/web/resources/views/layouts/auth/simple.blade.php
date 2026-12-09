@@ -78,6 +78,8 @@
             </flux:toast.group>
         @endpersist
 
+        <x-dialog-konfirmasi />
+
         @fluxScripts
     </body>
 </html>

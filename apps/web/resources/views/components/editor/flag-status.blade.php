@@ -12,8 +12,8 @@
                 Perlu ditinjau: {{ FlagReason::labelFor($item->flag_reason) }}
             </p>
             @if ($canEdit)
-                <flux:button size="xs" wire:click="confirm({{ $item->id }})"
-                    wire:confirm="Konfirmasi bahwa isi bagian ini sudah Anda periksa terhadap rekaman?">Konfirmasi</flux:button>
+                {{-- Tanpa dialog: konfirmasi dapat dibatalkan lewat "Batalkan konfirmasi". --}}
+                <flux:button size="xs" variant="primary" icon="check" wire:click="confirm({{ $item->id }})">Konfirmasi</flux:button>
             @endif
         </div>
     @else
