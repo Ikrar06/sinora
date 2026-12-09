@@ -1,0 +1,1 @@
+@include('errors.layout', ['kode' => 500, 'judul' => 'Terjadi kesalahan pada server', 'pesan' => 'Permintaan Anda belum dapat diproses. Data yang sudah tersimpan tidak hilang. Coba muat ulang beberapa saat lagi.', 'muatUlang' => true])
