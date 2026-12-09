@@ -2,7 +2,7 @@
     <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="max-w-[70ch] space-y-1">
             <flux:heading size="xl" level="1">Token API</flux:heading>
-            <flux:text>Token baca-saja untuk sistem lain (misalnya SIGAP) yang mengambil jalannya rapat lewat API. Setiap token hanya boleh membaca notula (<code>{{ \App\Livewire\Admin\ApiTokenIndex::ABILITY }}</code>).</flux:text>
+            <flux:text>Token untuk sistem lain (misalnya SIGAP) yang mengambil rapat, notula, dan PDF bertanda tangan lewat API. Setiap token boleh membaca (<code>{{ \App\Livewire\Admin\ApiTokenIndex::ABILITY }}</code>); membuat rapat hanya bila dicentang.</flux:text>
         </div>
         <flux:button icon="book-open" :href="route('admin.api-tokens.docs')" wire:navigate data-test="buka-dokumentasi-api">Dokumentasi API</flux:button>
     </div>
@@ -25,6 +25,8 @@
             <flux:select.option value="365">1 tahun</flux:select.option>
             <flux:select.option value="">Tanpa batas</flux:select.option>
         </flux:select>
+        <flux:checkbox wire:model="canCreateMeetings" label="Boleh membuat rapat"
+            description="Sistem pemanggil dapat membuat rapat berstatus Dijadwalkan, misalnya dari undangan SIGAP. Perekaman, tinjauan, dan tanda tangan tetap di SINORA." />
         <flux:button variant="primary" type="submit">Buat token</flux:button>
     </form>
 
@@ -33,6 +35,7 @@
             <thead class="bg-zinc-50 text-left text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
                 <tr>
                     <th class="px-4 py-3 font-medium">Nama</th>
+                    <th class="px-4 py-3 font-medium">Kemampuan</th>
                     <th class="px-4 py-3 font-medium">Dibuat oleh</th>
                     <th class="px-4 py-3 font-medium">Dibuat</th>
                     <th class="px-4 py-3 font-medium">Terakhir dipakai</th>
@@ -44,6 +47,14 @@
                 @forelse ($tokens as $token)
                     <tr wire:key="token-{{ $token->id }}">
                         <td class="px-4 py-3 font-medium">{{ $token->name }}</td>
+                        <td class="px-4 py-3">
+                            <div class="flex flex-wrap gap-1">
+                                <flux:badge size="sm" color="zinc">Baca</flux:badge>
+                                @if ($token->can(\App\Livewire\Admin\ApiTokenIndex::WRITE_ABILITY))
+                                    <flux:badge size="sm" color="amber">Buat rapat</flux:badge>
+                                @endif
+                            </div>
+                        </td>
                         <td class="px-4 py-3">{{ $token->tokenable?->name ?? '-' }}</td>
                         <td class="px-4 py-3">{{ $token->created_at?->translatedFormat('j M Y H:i') }}</td>
                         <td class="px-4 py-3">{{ $token->last_used_at?->translatedFormat('j M Y H:i') ?? 'Belum pernah' }}</td>
@@ -64,7 +75,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="px-4 py-6 text-center text-zinc-500">Belum ada token API.</td>
+                        <td colspan="7" class="px-4 py-6 text-center text-zinc-500">Belum ada token API.</td>
                     </tr>
                 @endforelse
             </tbody>

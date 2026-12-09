@@ -38,7 +38,7 @@ Kepemilikan juga dipaksakan oleh `.github/CODEOWNERS`.
 - SRS lengkap: `docs/srs/SRS_SINORA_v0.4.md` (resmi: `docs/srs/SRS_SINORA_v0.4_draf.docx`, isi sama)
 - Kontrak 2.0: `contracts/README.md`, lalu skema terkait di `contracts/schemas/`
 - Panduan peran: `docs/roles/ROLE_*.md` (bagian bersama B1 sampai B8 sama di ketiganya)
-- Keputusan arsitektur: `docs/adr/` (ADR-002 model, ADR-003 shared hosting, ADR-004 versi stack web); catatan mitra: `docs/mitra/`; integrasi: `docs/integrasi-sigap.md`
+- Keputusan arsitektur: `docs/adr/` (ADR-002 model, ADR-003 shared hosting, ADR-004 versi stack web, ADR-005 API integrasi); catatan mitra: `docs/mitra/`; integrasi: `docs/integrasi-sigap.md`
 
 ## Perintah
 

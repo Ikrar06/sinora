@@ -3,12 +3,16 @@
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Support\TrustedHosts;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Laravel\Sanctum\Exceptions\MissingAbilityException;
 use Laravel\Sanctum\Http\Middleware\CheckAbilities;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -51,4 +55,26 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // API integrasi (KF-17): pesan berbahasa Indonesia, tanpa nama kelas model di pesan 404.
+        $exceptions->render(function (NotFoundHttpException $e, Request $request) {
+            if (! $request->is('api/v1/*')) {
+                return null;
+            }
+
+            return response()->json([
+                'message' => $e->getPrevious() instanceof ModelNotFoundException ? 'Rapat tidak ditemukan.' : 'Alamat API tidak ditemukan.',
+            ], 404);
+        });
+        // Sanctum melempar MissingAbilityException; Laravel mengubahnya menjadi 403 sebelum callback ini.
+        $exceptions->render(function (AccessDeniedHttpException $e, Request $request) {
+            $missing = $e->getPrevious();
+            if (! $request->is('api/*') || ! $missing instanceof MissingAbilityException) {
+                return null;
+            }
+
+            return response()->json([
+                'message' => 'Token ini tidak punya kemampuan '.implode(', ', $missing->abilities()).'. Minta admin SINORA membuat token dengan kemampuan itu.',
+            ], 403);
+        });
     })->create();

@@ -10,11 +10,244 @@
     ],
     "info": {
         "name": "API SINORA",
-        "_postman_id": "c8485cb4-f295-44f1-b537-8477aa1695fa",
-        "description": "API baca-saja untuk mengambil notula rapat dari SINORA.",
+        "_postman_id": "3714bae2-c82f-42b9-984f-a8ed4bdfc46e",
+        "description": "API untuk sistem lain (misalnya SIGAP): mencari rapat, mengambil notula, mengunduh PDF bertanda tangan, dan membuat rapat.",
         "schema": "https:\/\/schema.getpostman.com\/json\/collection\/v2.1.0\/collection.json"
     },
     "item": [
+        {
+            "name": "Rapat",
+            "description": "",
+            "item": [
+                {
+                    "name": "Daftar rapat",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/meetings",
+                            "query": [
+                                {
+                                    "key": "status",
+                                    "value": "final,awaiting_signature",
+                                    "description": "Saring status rapat, beberapa nilai dipisah koma: `scheduled`, `recording`, `processing`, `failed`, `draft_ready`, `awaiting_signature`, `final`.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "dari",
+                                    "value": "2026-12-01",
+                                    "description": "Tanggal rapat paling awal (YYYY-MM-DD).",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "sampai",
+                                    "value": "2026-12-31",
+                                    "description": "Tanggal rapat paling akhir (YYYY-MM-DD).",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "q",
+                                    "value": "inovasi",
+                                    "description": "Cari di nama acara, tempat, atau pimpinan rapat.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "referensi",
+                                    "value": "SIGAP-UND-2026-0142",
+                                    "description": "Cari rapat dengan referensi eksternal tertentu (ID dari sistem pemanggil).",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "diperbarui_sejak",
+                                    "value": "2026-12-08T00:00:00+08:00",
+                                    "description": "Hanya rapat yang berubah sejak waktu ini (ISO 8601).",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "per_halaman",
+                                    "value": "20",
+                                    "description": "Jumlah rapat per halaman, 1 sampai 100. Bawaan 20.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "halaman",
+                                    "value": "1",
+                                    "description": "Nomor halaman, mulai 1.",
+                                    "disabled": false
+                                }
+                            ],
+                            "raw": "{{baseUrl}}\/api\/v1\/meetings?status=final%2Cawaiting_signature&dari=2026-12-01&sampai=2026-12-31&q=inovasi&referensi=SIGAP-UND-2026-0142&diperbarui_sejak=2026-12-08T00%3A00%3A00%2B08%3A00&per_halaman=20&halaman=1"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"status\":\"b\",\"dari\":\"2026-12-09\",\"sampai\":\"2053-01-01\",\"q\":\"n\",\"referensi\":\"g\",\"diperbarui_sejak\":\"2026-12-09T17:13:52\",\"per_halaman\":16,\"halaman\":27}"
+                        },
+                        "description": "Mengembalikan rapat yang boleh dilihat pemilik token, terbaru dulu (tanggal rapat), dengan status notula\ndan tautan ke endpoint lain. Untuk sinkronisasi berkala, simpan waktu permintaan terakhir lalu kirim\nsebagai `diperbarui_sejak`; hanya rapat yang rapatnya, notulanya, atau dokumen terbitnya berubah sejak\nwaktu itu yang dikembalikan."
+                    },
+                    "response": [
+                        {
+                            "header": [],
+                            "code": 200,
+                            "body": "{\"data\":[{\"meeting_id\":\"01jb2v9k3m4n5p6q7r8s9t0vwx\",\"referensi_eksternal\":\"SIGAP-UND-2026-0142\",\"status\":\"final\",\"status_label\":\"Final\",\"rapat\":{\"nama_acara\":\"Rapat Koordinasi Inovasi Daerah\",\"tanggal\":\"2026-12-08\",\"hari_tanggal\":\"Selasa, 8 Desember 2026\",\"waktu_mulai\":\"09:00\",\"waktu_pelaksanaan\":\"09.00 WITA s.d. selesai\",\"tempat\":\"Ruang Rapat Lantai 2\",\"pimpinan_rapat\":\"Kepala Bidang Inovasi\",\"nama_notulis\":\"Notulis Demo\",\"keterangan_ringkas_peserta\":\"Perwakilan bidang dan sekretariat\"},\"notula\":{\"tersedia\":true,\"versi\":1,\"terbit_terakhir\":{\"versi\":1,\"nomor_dokumen\":\"NTL-000007\",\"diterbitkan_pada\":\"2026-12-08T15:42:10+08:00\",\"sha256\":\"9f2c4e0b7a1d3c5e8f6a2b4d6c8e0f1a3b5c7d9e1f2a4b6c8d0e2f4a6b8c0d2e\",\"kode_verifikasi\":\"K7M2QX9P\",\"url_verifikasi\":\"https:\/\/sinora.example.go.id\/v\/K7M2QX9P\"}},\"dibuat_pada\":\"2026-12-07T10:12:00+08:00\",\"diperbarui_pada\":\"2026-12-08T15:42:10+08:00\",\"tautan\":{\"detail\":\"https:\/\/sinora.example.go.id\/api\/v1\/meetings\/01jb2v9k3m4n5p6q7r8s9t0vwx\",\"notula\":\"https:\/\/sinora.example.go.id\/api\/v1\/meetings\/01jb2v9k3m4n5p6q7r8s9t0vwx\/minutes\",\"dokumen\":\"https:\/\/sinora.example.go.id\/api\/v1\/meetings\/01jb2v9k3m4n5p6q7r8s9t0vwx\/document\"}}],\"meta\":{\"halaman\":1,\"per_halaman\":20,\"total\":1,\"halaman_terakhir\":1},\"tautan\":{\"sebelumnya\":null,\"berikutnya\":null}}",
+                            "name": "Daftar rapat"
+                        },
+                        {
+                            "header": [],
+                            "code": 401,
+                            "body": "{\"message\":\"Unauthenticated.\"}",
+                            "name": "Tanpa token atau token tidak dikenal"
+                        },
+                        {
+                            "header": [],
+                            "code": 422,
+                            "body": "{\"message\":\"status.0 yang dipilih tidak sah.\",\"errors\":{\"status.0\":[\"status.0 yang dipilih tidak sah.\"]}}",
+                            "name": "Parameter tidak valid"
+                        },
+                        {
+                            "header": [],
+                            "code": 429,
+                            "body": "{\"message\":\"Too Many Attempts.\"}",
+                            "name": "Melebihi 60 permintaan per menit"
+                        }
+                    ]
+                },
+                {
+                    "name": "Detail rapat",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/meetings\/:id",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/meetings\/:id",
+                            "variable": [
+                                {
+                                    "id": "id",
+                                    "key": "id",
+                                    "value": "01jb2v9k3m4n5p6q7r8s9t0vwx",
+                                    "description": "ID rapat (ULID, 26 karakter), sama dengan `meeting_id` di daftar rapat."
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": "Sama dengan satu baris daftar rapat, ditambah daftar peserta, agenda, dan riwayat semua versi yang\npernah terbit (terbaru dulu). Dipakai untuk memeriksa apakah notula sudah bisa diambil atau sudah terbit."
+                    },
+                    "response": [
+                        {
+                            "header": [],
+                            "code": 200,
+                            "body": "{\"meeting_id\":\"01jb2v9k3m4n5p6q7r8s9t0vwx\",\"referensi_eksternal\":\"SIGAP-UND-2026-0142\",\"status\":\"final\",\"status_label\":\"Final\",\"rapat\":{\"nama_acara\":\"Rapat Koordinasi Inovasi Daerah\",\"tanggal\":\"2026-12-08\",\"hari_tanggal\":\"Selasa, 8 Desember 2026\",\"waktu_mulai\":\"09:00\",\"waktu_pelaksanaan\":\"09.00 WITA s.d. selesai\",\"tempat\":\"Ruang Rapat Lantai 2\",\"pimpinan_rapat\":\"Kepala Bidang Inovasi\",\"nama_notulis\":\"Notulis Demo\",\"keterangan_ringkas_peserta\":\"Perwakilan bidang dan sekretariat\",\"peserta\":[\"Kepala Bidang Inovasi\",\"Sekretaris Brida\"],\"agenda\":\"Penyusunan laporan inovasi daerah\"},\"notula\":{\"tersedia\":true,\"versi\":1,\"terbit_terakhir\":{\"versi\":1,\"nomor_dokumen\":\"NTL-000007\",\"diterbitkan_pada\":\"2026-12-08T15:42:10+08:00\",\"sha256\":\"9f2c4e0b7a1d3c5e8f6a2b4d6c8e0f1a3b5c7d9e1f2a4b6c8d0e2f4a6b8c0d2e\",\"kode_verifikasi\":\"K7M2QX9P\",\"url_verifikasi\":\"https:\/\/sinora.example.go.id\/v\/K7M2QX9P\"},\"riwayat_terbit\":[{\"versi\":1,\"nomor_dokumen\":\"NTL-000007\",\"diterbitkan_pada\":\"2026-12-08T15:42:10+08:00\",\"sha256\":\"9f2c4e0b7a1d3c5e8f6a2b4d6c8e0f1a3b5c7d9e1f2a4b6c8d0e2f4a6b8c0d2e\",\"kode_verifikasi\":\"K7M2QX9P\",\"url_verifikasi\":\"https:\/\/sinora.example.go.id\/v\/K7M2QX9P\"}]},\"dibuat_pada\":\"2026-12-07T10:12:00+08:00\",\"diperbarui_pada\":\"2026-12-08T15:42:10+08:00\",\"tautan\":{\"detail\":\"https:\/\/sinora.example.go.id\/api\/v1\/meetings\/01jb2v9k3m4n5p6q7r8s9t0vwx\",\"notula\":\"https:\/\/sinora.example.go.id\/api\/v1\/meetings\/01jb2v9k3m4n5p6q7r8s9t0vwx\/minutes\",\"dokumen\":\"https:\/\/sinora.example.go.id\/api\/v1\/meetings\/01jb2v9k3m4n5p6q7r8s9t0vwx\/document\"}}",
+                            "name": "Detail rapat"
+                        },
+                        {
+                            "header": [],
+                            "code": 401,
+                            "body": "{\"message\":\"Unauthenticated.\"}",
+                            "name": "Tanpa token atau token tidak dikenal"
+                        },
+                        {
+                            "header": [],
+                            "code": 403,
+                            "body": "{\"message\":\"Token ini tidak berhak membaca rapat tersebut.\"}",
+                            "name": "Token tidak berhak membaca rapat ini"
+                        },
+                        {
+                            "header": [],
+                            "code": 404,
+                            "body": "{\"message\":\"Rapat tidak ditemukan.\"}",
+                            "name": "Rapat tidak ditemukan"
+                        },
+                        {
+                            "header": [],
+                            "code": 429,
+                            "body": "{\"message\":\"Too Many Attempts.\"}",
+                            "name": "Melebihi 60 permintaan per menit"
+                        }
+                    ]
+                },
+                {
+                    "name": "Buat rapat",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/meetings",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/meetings"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"nama_acara\":\"Rapat Koordinasi Inovasi Daerah\",\"tanggal\":\"2026-12-15\",\"waktu_mulai\":\"09:00\",\"keterangan_waktu\":\"09.00 WITA s.d. 12.00 WITA\",\"tempat\":\"Ruang Rapat Lantai 2\",\"pimpinan_rapat\":\"Kepala Bidang Inovasi\",\"notulis_email\":\"notulis@sinora.test\",\"pimpinan_email\":\"pimpinan@sinora.test\",\"tanda_tangan_pimpinan\":true,\"keterangan_ringkas_peserta\":\"Perwakilan bidang dan sekretariat\",\"peserta\":[\"Kepala Bidang Inovasi\",\"Sekretaris Brida\"],\"agenda\":\"Penyusunan laporan inovasi daerah\",\"referensi_eksternal\":\"SIGAP-UND-2026-0142\"}"
+                        },
+                        "description": "Membuat rapat berstatus `scheduled` dengan notulis dan (opsional) akun pimpinan yang dipilih lewat email\nakun SINORA. Aturan isian sama dengan formulir Buat Notula Baru. Kirim `referensi_eksternal` (misalnya\nID undangan SIGAP) agar pengiriman ulang aman: bila referensi itu sudah dipakai, rapat yang sudah ada\ndikembalikan dengan status 200 tanpa membuat rapat baru."
+                    },
+                    "response": [
+                        {
+                            "header": [],
+                            "code": 200,
+                            "body": "{\"meeting_id\":\"01jb2v9k3m4n5p6q7r8s9t0vwx\",\"referensi_eksternal\":\"SIGAP-UND-2026-0142\",\"status\":\"scheduled\"}",
+                            "name": "Referensi eksternal sudah dipakai: rapat yang ada dikembalikan"
+                        },
+                        {
+                            "header": [],
+                            "code": 201,
+                            "body": "{\"meeting_id\":\"01jb2v9k3m4n5p6q7r8s9t0vwx\",\"referensi_eksternal\":\"SIGAP-UND-2026-0142\",\"status\":\"scheduled\",\"status_label\":\"Dijadwalkan\",\"rapat\":{\"nama_acara\":\"Rapat Koordinasi Inovasi Daerah\",\"tanggal\":\"2026-12-15\",\"hari_tanggal\":\"Selasa, 15 Desember 2026\",\"waktu_mulai\":\"09:00\",\"waktu_pelaksanaan\":\"09.00 WITA s.d. selesai\",\"tempat\":\"Ruang Rapat Lantai 2\",\"pimpinan_rapat\":\"Kepala Bidang Inovasi\",\"nama_notulis\":\"Notulis Demo\",\"keterangan_ringkas_peserta\":\"Perwakilan bidang dan sekretariat\",\"peserta\":[\"Kepala Bidang Inovasi\",\"Sekretaris Brida\"],\"agenda\":\"Penyusunan laporan inovasi daerah\"},\"notula\":{\"tersedia\":false,\"versi\":null,\"terbit_terakhir\":null,\"riwayat_terbit\":[]},\"dibuat_pada\":\"2026-12-10T09:30:00+08:00\",\"diperbarui_pada\":\"2026-12-10T09:30:00+08:00\",\"tautan\":{\"detail\":\"https:\/\/sinora.example.go.id\/api\/v1\/meetings\/01jb2v9k3m4n5p6q7r8s9t0vwx\",\"notula\":null,\"dokumen\":null}}",
+                            "name": "Rapat dibuat"
+                        },
+                        {
+                            "header": [],
+                            "code": 401,
+                            "body": "{\"message\":\"Unauthenticated.\"}",
+                            "name": "Tanpa token atau token tidak dikenal"
+                        },
+                        {
+                            "header": [],
+                            "code": 403,
+                            "body": "{\"message\":\"Token ini tidak punya kemampuan meetings:write. Minta admin SINORA membuat token dengan kemampuan itu.\"}",
+                            "name": "Token tanpa kemampuan meetings:write"
+                        },
+                        {
+                            "header": [],
+                            "code": 422,
+                            "body": "{\"message\":\"Kolom tempat wajib diisi.\",\"errors\":{\"tempat\":[\"Kolom tempat wajib diisi.\"]}}",
+                            "name": "Isian tidak valid"
+                        },
+                        {
+                            "header": [],
+                            "code": 429,
+                            "body": "{\"message\":\"Too Many Attempts.\"}",
+                            "name": "Melebihi 60 permintaan per menit"
+                        }
+                    ]
+                }
+            ]
+        },
         {
             "name": "Notula",
             "description": "",
@@ -25,14 +258,21 @@
                         "url": {
                             "host": "{{baseUrl}}",
                             "path": "api\/v1\/meetings\/:meeting_id\/minutes",
-                            "query": [],
-                            "raw": "{{baseUrl}}\/api\/v1\/meetings\/:meeting_id\/minutes",
+                            "query": [
+                                {
+                                    "key": "versi",
+                                    "value": "1",
+                                    "description": "Ambil versi terbit tertentu (lihat `riwayat_terbit` di detail rapat); bawaan versi terbit terakhir.",
+                                    "disabled": false
+                                }
+                            ],
+                            "raw": "{{baseUrl}}\/api\/v1\/meetings\/:meeting_id\/minutes?versi=1",
                             "variable": [
                                 {
                                     "id": "meeting_id",
                                     "key": "meeting_id",
                                     "value": "01jb2v9k3m4n5p6q7r8s9t0vwx",
-                                    "description": "ID rapat (ULID, 26 karakter), terlihat di alamat halaman rapat."
+                                    "description": "ID rapat (ULID, 26 karakter), dari daftar rapat atau alamat halaman rapat."
                                 }
                             ]
                         },
@@ -50,7 +290,7 @@
                         {
                             "header": [],
                             "code": 200,
-                            "body": "{\"meeting_id\":\"01jb2v9k3m4n5p6q7r8s9t0vwx\",\"status\":\"final\",\"versi\":1,\"nomor_dokumen\":\"NTL-000007\",\"diterbitkan_pada\":\"2026-12-08T15:42:10+08:00\",\"rapat\":{\"nama_acara\":\"Rapat Koordinasi Inovasi Daerah\",\"hari_tanggal\":\"Selasa, 8 Desember 2026\",\"waktu_pelaksanaan\":\"09.00 WITA s.d. selesai\",\"tempat\":\"Ruang Rapat Lantai 2\",\"pimpinan_rapat\":\"Kepala Bidang Inovasi\",\"nama_notulis\":\"Notulis Demo\",\"keterangan_ringkas_peserta\":\"Perwakilan bidang dan sekretariat\"},\"jalannya_rapat\":{\"teks\":\"1. Rapat dibuka oleh pimpinan rapat pada pukul 09.00 WITA.\\n2. Pimpinan rapat memaparkan agenda penyusunan laporan inovasi daerah.\",\"paragraf\":[\"Rapat dibuka oleh pimpinan rapat pada pukul 09.00 WITA.\",\"Pimpinan rapat memaparkan agenda penyusunan laporan inovasi daerah.\"]}}",
+                            "body": "{\"meeting_id\":\"01jb2v9k3m4n5p6q7r8s9t0vwx\",\"status\":\"final\",\"versi\":1,\"nomor_dokumen\":\"NTL-000007\",\"diterbitkan_pada\":\"2026-12-08T15:42:10+08:00\",\"rapat\":{\"nama_acara\":\"Rapat Koordinasi Inovasi Daerah\",\"hari_tanggal\":\"Selasa, 8 Desember 2026\",\"waktu_pelaksanaan\":\"09.00 WITA s.d. selesai\",\"tempat\":\"Ruang Rapat Lantai 2\",\"pimpinan_rapat\":\"Kepala Bidang Inovasi\",\"nama_notulis\":\"Notulis Demo\",\"keterangan_ringkas_peserta\":\"Perwakilan bidang dan sekretariat\"},\"jalannya_rapat\":{\"teks\":\"1. Rapat dibuka oleh pimpinan rapat pada pukul 09.00 WITA.\\n2. Pimpinan rapat memaparkan agenda penyusunan laporan inovasi daerah.\",\"paragraf\":[\"Rapat dibuka oleh pimpinan rapat pada pukul 09.00 WITA.\",\"Pimpinan rapat memaparkan agenda penyusunan laporan inovasi daerah.\"]},\"rincian\":[{\"bagian\":\"keputusan\",\"judul\":\"Keputusan\",\"butir\":[{\"teks\":\"Laporan inovasi daerah disusun per bidang.\",\"topik\":\"Laporan inovasi daerah\",\"penanggung_jawab\":null,\"tenggat\":null}]},{\"bagian\":\"tindak_lanjut\",\"judul\":\"Tindak Lanjut\",\"butir\":[{\"teks\":\"Setiap bidang mengirim bahan laporan ke sekretariat.\",\"topik\":\"Laporan inovasi daerah\",\"penanggung_jawab\":\"Sekretariat\",\"tenggat\":\"2026-12-15\"}]}],\"verifikasi\":{\"kode\":\"K7M2QX9P\",\"url\":\"https:\/\/sinora.example.go.id\/v\/K7M2QX9P\",\"sha256\":\"9f2c4e0b7a1d3c5e8f6a2b4d6c8e0f1a3b5c7d9e1f2a4b6c8d0e2f4a6b8c0d2e\"}}",
                             "name": "Notula terbit"
                         },
                         {
@@ -69,13 +309,80 @@
                             "header": [],
                             "code": 404,
                             "body": "{\"message\":\"Notula rapat ini belum tersedia.\"}",
-                            "name": "Rapat belum punya notula"
+                            "name": "Rapat belum punya notula, atau versi yang diminta belum pernah terbit"
                         },
                         {
                             "header": [],
                             "code": 409,
                             "body": "{\"message\":\"Notula masih memiliki bagian bertanda yang belum dikonfirmasi notulis.\"}",
                             "name": "Masih ada bagian bertanda yang belum dikonfirmasi"
+                        },
+                        {
+                            "header": [],
+                            "code": 429,
+                            "body": "{\"message\":\"Too Many Attempts.\"}",
+                            "name": "Melebihi 60 permintaan per menit"
+                        }
+                    ]
+                },
+                {
+                    "name": "Unduh PDF notula",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/meetings\/:meeting_id\/document",
+                            "query": [
+                                {
+                                    "key": "versi",
+                                    "value": "1",
+                                    "description": "Nomor versi terbit yang diminta; bawaan versi terbit terakhir.",
+                                    "disabled": false
+                                }
+                            ],
+                            "raw": "{{baseUrl}}\/api\/v1\/meetings\/:meeting_id\/document?versi=1",
+                            "variable": [
+                                {
+                                    "id": "meeting_id",
+                                    "key": "meeting_id",
+                                    "value": "01jb2v9k3m4n5p6q7r8s9t0vwx",
+                                    "description": "ID rapat (ULID, 26 karakter)."
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": "Mengembalikan berkas PDF notula bertanda tangan versi terbit terakhir, atau versi tertentu dengan\n`versi`. Header `X-Sinora-Sha256` berisi SHA-256 berkas, sama dengan yang tercatat di halaman\nverifikasi; header `X-Sinora-Kode-Verifikasi` dan `X-Sinora-Versi` menyertainya."
+                    },
+                    "response": [
+                        {
+                            "header": [],
+                            "code": 200,
+                            "body": "{}",
+                            "name": "Berkas PDF (application\/pdf)"
+                        },
+                        {
+                            "header": [],
+                            "code": 401,
+                            "body": "{\"message\":\"Unauthenticated.\"}",
+                            "name": "Tanpa token atau token tidak dikenal"
+                        },
+                        {
+                            "header": [],
+                            "code": 403,
+                            "body": "{\"message\":\"Token ini tidak berhak membaca rapat tersebut.\"}",
+                            "name": "Token tidak berhak membaca rapat ini"
+                        },
+                        {
+                            "header": [],
+                            "code": 404,
+                            "body": "{\"message\":\"Notula rapat ini belum terbit.\"}",
+                            "name": "Notula belum terbit atau versi tidak ada"
                         },
                         {
                             "header": [],

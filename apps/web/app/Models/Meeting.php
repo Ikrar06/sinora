@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  * Rapat (ROLE_A_WEB.md A4). Nama field mengikuti SIGAP (A6.9).
  *
  * @property string $id
+ * @property string|null $external_ref
  * @property string $title
  * @property Carbon $date
  * @property string $start_time
@@ -41,6 +42,7 @@ class Meeting extends Model
     use HasFactory, HasUlids;
 
     protected $fillable = [
+        'external_ref',
         'title',
         'date',
         'start_time',

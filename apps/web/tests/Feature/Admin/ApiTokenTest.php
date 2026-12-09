@@ -64,6 +64,25 @@ class ApiTokenTest extends TestCase
         $this->assertStringNotContainsString(explode('|', $plain)[1], (string) json_encode($activity->properties));
     }
 
+    public function test_token_can_also_create_meetings_when_checked(): void
+    {
+        $component = Livewire::test(ApiTokenIndex::class)
+            ->set('name', 'SIGAP Undangan')
+            ->set('canCreateMeetings', true)
+            ->call('create')
+            ->assertHasNoErrors()
+            ->assertSet('canCreateMeetings', false);
+
+        $token = PersonalAccessToken::findToken((string) $component->get('plainToken'));
+        $this->assertNotNull($token);
+        $this->assertTrue($token->can('minutes:read'));
+        $this->assertTrue($token->can('meetings:write'));
+        $this->assertSame(['minutes:read', 'meetings:write'], Activity::query()->where('event', 'api_token_created')->sole()->properties['abilities']);
+
+        // Tabel token menampilkan kemampuan tambahan.
+        $this->get('/admin/api-tokens')->assertSee('Boleh membuat rapat')->assertSee('Buat rapat');
+    }
+
     public function test_token_without_expiry_and_validation(): void
     {
         Livewire::test(ApiTokenIndex::class)->set('name', ' ')->call('create')->assertHasErrors(['name' => 'required']);
