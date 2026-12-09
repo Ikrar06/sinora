@@ -3,6 +3,8 @@ pyyaml>=6
 jiwer>=4.0
 nltk>=3.9
 pyannote.metrics>=3.2
+# Uji beban web (eval/scripts/uji_beban.py)
+httpx>=0.27
 # Pengembangan dan CI
 pytest>=7
 ruff>=0.6

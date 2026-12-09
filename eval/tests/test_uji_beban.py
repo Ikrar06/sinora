@@ -42,3 +42,12 @@ def test_halaman_per_peran_memuat_halaman_rapat():
     assert "/meetings/R1/editor" in hal["notulis"]
     assert "/meetings/R2" in hal["admin"]
     assert hal["pimpinan"] == ["/dashboard", "/pemberitahuan"]
+
+
+def test_ringkas_menghitung_vu_aktif():
+    hasil = [
+        {"vu": 0, "url": "/dashboard", "status": 200, "detik": 0.1},
+        {"vu": 0, "url": "/dashboard", "status": 200, "detik": 0.1},
+        {"vu": 2, "url": "/dashboard", "status": 200, "detik": 0.1},
+    ]
+    assert ringkas(hasil)["vu_aktif"] == 2

@@ -4,7 +4,7 @@ Setiap pengguna maya masuk dengan sesinya sendiri, lalu berulang membuka halaman
 daftar sesuai perannya dengan jeda berpikir. Waktu diukur dari permintaan dikirim sampai seluruh
 badan respons diterima. Jalankan saat layanan AI sedang memproses rekaman agar sesuai KNF-15.
 
-Pemakaian (butuh httpx, misalnya dari services/ai: `uv run python ../../eval/scripts/uji_beban.py`):
+Pemakaian (butuh httpx dari eval/requirements.txt, atau dari services/ai: `uv run python ../../eval/scripts/uji_beban.py`):
   uji_beban.py --base http://127.0.0.1:8000 --rapat ID1,ID2 --rapat-admin ID3 \
       --akun notulis@sinora.test,admin@sinora.test,pimpinan@sinora.test --detik 600 --out hasil.json
 Kata sandi akun dibaca dari variabel SINORA_UJI_PASSWORD (bawaan akun demo: "password").
@@ -73,6 +73,9 @@ def ringkas(
     for h in hasil:
         per_halaman.setdefault(kelompok(h["url"]), []).append(h["detik"])
     return {
+        # Utas yang gagal login mati tanpa mencatat apa pun; jumlah ini membuktikan berapa
+        # pengguna yang benar-benar aktif.
+        "vu_aktif": len({h["vu"] for h in hasil}),
         "permintaan": len(hasil),
         "gagal": len(gagal),
         "status_gagal": sorted({h["status"] for h in gagal}),
@@ -161,6 +164,11 @@ def main() -> None:
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump({"ringkas": r, "hasil": hasil}, f, indent=1)
     print(json.dumps(r, indent=1))
+    if r["vu_aktif"] < a.vu:
+        raise SystemExit(
+            f"Hanya {r['vu_aktif']} dari {a.vu} pengguna aktif (login gagal atau kena "
+            "batas percobaan masuk); hasil tidak sah untuk KNF-15."
+        )
 
 
 if __name__ == "__main__":
