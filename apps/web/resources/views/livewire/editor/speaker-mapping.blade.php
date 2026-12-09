@@ -117,14 +117,13 @@
                             @if ($targets->count() > 1)
                                 <div x-show="gabung" x-cloak class="mt-3 flex min-w-0 max-w-full flex-wrap items-center gap-2 rounded-lg bg-zinc-50 p-3 dark:bg-zinc-800/60">
                                     <span class="text-sm text-zinc-600 dark:text-zinc-300">Suara yang sama dengan</span>
-                                    <select x-model="tujuan" aria-label="Gabungkan {{ $speaker->label }} ke"
-                                        class="min-w-0 max-w-full rounded-md border border-zinc-200 bg-white px-2 py-1 text-sm dark:border-zinc-600 dark:bg-zinc-800">
-                                        <option value="">pilih pembicara…</option>
+                                    <flux:select size="sm" x-model="tujuan" aria-label="Gabungkan {{ $speaker->label }} ke" class="w-auto! min-w-0 max-w-full">
+                                        <flux:select.option value="">Pilih pembicara…</flux:select.option>
                                         @foreach ($targets as $target)
                                             @continue($target->id === $speaker->id)
-                                            <option value="{{ $target->id }}">{{ $target->label }} ({{ $names->fullNameFor($target->label) }})</option>
+                                            <flux:select.option value="{{ $target->id }}">{{ $target->label }} ({{ $names->fullNameFor($target->label) }})</flux:select.option>
                                         @endforeach
-                                    </select>
+                                    </flux:select>
                                     <flux:button size="sm" x-bind:disabled="tujuan === ''"
                                         x-on:click="if (tujuan !== '') window.sinoraKonfirmasi('Gabungkan {{ $speaker->label }} ke pembicara yang dipilih? Semua segmennya akan dipindahkan.').then((ok) => ok && $wire.merge({{ $speaker->id }}, Number(tujuan)))">Gabungkan</flux:button>
                                 </div>
@@ -146,15 +145,15 @@
                                             <span class="font-mono text-xs text-zinc-500 dark:text-zinc-400">{{ MeetingTimeFormatter::offset($segment->start_ms) }}</span>
                                             <p class="min-w-48 flex-1">{{ $segment->text_clean }}</p>
                                             @if ($canEdit && $targets->count() > 1)
-                                                <select aria-label="Pindahkan segmen {{ $segment->seq }} ke"
+                                                <flux:select size="sm" aria-label="Pindahkan segmen {{ $segment->seq }} ke"
                                                     x-on:change="if ($event.target.value !== '') $wire.moveSegment({{ $segment->id }}, Number($event.target.value))"
-                                                    class="min-w-0 max-w-full rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs dark:border-zinc-600 dark:bg-zinc-800">
-                                                    <option value="">Pindahkan ke…</option>
+                                                    class="w-auto! min-w-0 max-w-full">
+                                                    <flux:select.option value="">Pindahkan ke…</flux:select.option>
                                                     @foreach ($targets as $target)
                                                         @continue($target->id === $speaker->id)
-                                                        <option value="{{ $target->id }}">{{ $target->label }} ({{ $names->fullNameFor($target->label) }})</option>
+                                                        <flux:select.option value="{{ $target->id }}">{{ $target->label }} ({{ $names->fullNameFor($target->label) }})</flux:select.option>
                                                     @endforeach
-                                                </select>
+                                                </flux:select>
                                             @endif
                                         </li>
                                     @endforeach
