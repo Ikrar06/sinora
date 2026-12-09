@@ -44,14 +44,17 @@ class ApiDocsPageTest extends TestCase
         $response = $this->actingAs($this->admin)->get('/admin/api-tokens/dokumentasi')
             ->assertOk()
             ->assertSee('Dokumentasi API')
+            ->assertSee('data-test="buka-semua"', false)
             ->assertSee('minutes:read')
             ->assertSee('meetings:write')
             ->assertDontSee(ApiDocumentation::PLACEHOLDER_URL);
 
         foreach (app(ApiDocumentation::class)->endpoints() as $endpoint) {
-            $response->assertSee('href="#'.$endpoint->anchor().'"', false)
-                ->assertSee('id="'.$endpoint->anchor().'"', false)
-                ->assertSee($endpoint->path)
+            // Tiap endpoint laci tertutup; isinya tetap ada di HTML.
+            $response->assertSee('<details id="'.$endpoint->anchor().'"', false)
+                ->assertDontSee('<details id="'.$endpoint->anchor().'" open', false)
+                // Jalur boleh patah baris hanya setelah garis miring.
+                ->assertSee(str_replace('/', '/<wbr>', e($endpoint->path)), false)
                 ->assertSee($endpoint->summary());
             foreach ($endpoint->responses() as $status) {
                 $response->assertSee('data-test="status-'.$endpoint->anchor().'-'.$status['status'].'"', false);
