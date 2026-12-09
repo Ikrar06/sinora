@@ -8,6 +8,7 @@
 // menyambung ulang sendiri bila koneksi putus; bila gagal, perekaman tetap berjalan.
 import { UploadError, completeUpload, createUpload, galatPanggilanWeb, messageFor, putPart } from '../ai-upload/uploader.js';
 import { pasangPenjagaNavigasi } from '../penjaga-navigasi.js';
+import { konfirmasi } from '../konfirmasi.js';
 import { antreanIndexedDb, sesiRekaman } from './antrean.js';
 import { FrameBuffer, LIVE_SAMPLE_RATE, downsample, formatDurasi, jedaSambungUlang, level, liveUrl, namaBerkas, pilihMime } from './pcm.js';
 import { PengirimBagian, ulangiSelamaSementara } from './pengirim.js';
@@ -315,7 +316,7 @@ document.addEventListener('alpine:init', () => {
             if (!this._sedangMerekam()) {
                 return;
             }
-            if (!window.confirm('Hentikan perekaman? Rekaman akan dikirim lengkap ke layanan AI.')) {
+            if (!(await konfirmasi('Hentikan perekaman? Rekaman akan dikirim lengkap ke layanan AI.', { bahaya: false }))) {
                 return;
             }
 

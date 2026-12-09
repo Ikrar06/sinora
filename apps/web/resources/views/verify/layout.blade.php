@@ -29,7 +29,9 @@
         header .org { color:#f0d1d1; font-size:14px; }
         header .judul { color:#fff; opacity:.85; font-size:13px; margin-top:2px; }
         .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:16px; }
-        h1 { font-size:20px; margin:0 0 4px; }
+        h1 { font-size:22px; font-weight:700; letter-spacing:-.01em; margin:0 0 4px; }
+        .kode { margin-top:14px; padding:10px 12px; border-radius:10px; background:var(--bg); color:var(--muted); font-size:14px; }
+        .kode code { color:var(--ink); font-size:15px; font-weight:700; }
         h2 { font-size:16px; margin:0 0 12px; }
         .muted { color:var(--muted); font-size:14px; }
         dl { margin:16px 0 0; display:grid; grid-template-columns:1fr; gap:12px; }
@@ -38,7 +40,7 @@
         ul.signers { list-style:none; padding:0; margin:4px 0 0; }
         ul.signers li { padding:6px 0; border-top:1px solid var(--line); }
         ul.signers li:first-child { border-top:0; }
-        .badge { display:inline-block; padding:4px 10px; border-radius:999px; font-size:13px; font-weight:600; background:var(--ok-bg); color:var(--ok); }
+        .badge { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:13px; font-weight:600; background:var(--ok-bg); color:var(--ok); }
         .notice { position:relative; border-radius:12px; padding:14px 16px 14px 58px; margin-bottom:16px; font-weight:700; font-size:17px; }
         .notice::before { position:absolute; left:16px; top:14px; width:28px; height:28px; border-radius:999px; display:grid; place-items:center; font-size:16px; color:#fff; }
         .notice.ok::before { content:"\2713"; background:var(--ok); }

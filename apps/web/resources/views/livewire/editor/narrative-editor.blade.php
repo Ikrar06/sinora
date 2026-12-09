@@ -21,6 +21,19 @@
             this.active = null;
             this.$dispatch('sorot-segmen', { seqs: [] });
         },
+        // Lompat ke bagian bertanda berikutnya yang belum dikonfirmasi (paragraf lalu butir rincian).
+        berikutnya() {
+            const semua = [...document.querySelectorAll('[data-perlu-tinjau]')];
+            if (semua.length === 0) { return; }
+            const posisi = semua.findIndex((el) => el.id === this.active);
+            const tujuan = semua[(posisi + 1) % semua.length];
+            this.tab = tujuan.id.startsWith('butir-') ? 'rincian' : 'jalannya';
+            this.$nextTick(() => {
+                tujuan.scrollIntoView({ block: 'center', behavior: (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth') });
+                tujuan.focus({ preventScroll: true });
+                if (this.active !== tujuan.id) { this.sorot(tujuan.id, JSON.parse(tujuan.dataset.seqs || '[]')); }
+            });
+        },
         showItem(id) {
             this.tab = 'rincian';
             this.$nextTick(() => document.getElementById('butir-' + id)?.scrollIntoView({ block: 'center', behavior: (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth') }));
@@ -144,90 +157,121 @@
             </flux:callout>
         @endif
 
-        {{-- Versi (KF-12): Simpan versi membekukan versi kerja; versi 1 berisi draf asli dari AI. --}}
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border border-zinc-200 px-4 py-3 dark:border-zinc-700">
-            @if ($canEdit)
-                <form wire:submit="saveVersion" novalidate class="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:flex-1">
-                    <div class="min-w-0 flex-1">
-                        <flux:input wire:model="versionNote" size="sm" label="Catatan versi" label:sr-only aria-label="Catatan versi" placeholder="Catatan versi (opsional), mis. setelah dicek dengan rekaman…" />
-                    </div>
-                    <flux:button type="submit" size="sm" icon="bookmark-square">Simpan versi</flux:button>
-                </form>
-            @endif
-            <details class="group text-sm">
-                <summary class="cursor-pointer select-none font-medium text-zinc-700 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white">Riwayat versi ({{ $savedVersions->count() }})</summary>
-                <ul class="mt-2 space-y-1">
-                    @foreach ($savedVersions as $saved)
-                        <li wire:key="versi-{{ $saved->id }}">
-                            <span class="font-medium">Versi {{ $saved->version }}</span>
-                            @if ($saved->revision_note)
-                                ({{ $saved->revision_note }})
-                            @endif
-                            oleh {{ $saved->creator?->name ?? 'Sistem' }}, {{ MeetingTimeFormatter::stempel($saved->saved_at) }}
-                            @if ($minute && $saved->id !== $minute->id)
-                                <a href="{{ route('meetings.versions', ['meeting' => $meeting, 'dari' => $saved->version, 'ke' => $minute->version]) }}" wire:navigate
-                                    class="ms-1 font-medium text-accent-content underline-offset-2 hover:underline">Bandingkan{{ $canEdit ? ' atau pulihkan' : '' }}</a>
-                            @endif
-                        </li>
-                    @endforeach
-                </ul>
-            </details>
-        </div>
-
-        @if ($unresolved > 0)
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm dark:border-amber-800 dark:bg-amber-950/30" role="status">
-                <flux:icon.lock-closed variant="mini" class="size-5 shrink-0 text-amber-600 dark:text-amber-400" />
-                <p class="min-w-56 flex-1 text-amber-900 dark:text-amber-100">
-                    <span class="font-semibold">{{ $unresolved }} bagian belum dikonfirmasi.</span>
-                    Salin Teks, Ajukan Tanda Tangan, dan Ekspor PDF dikunci sampai semua bagian bertanda dikonfirmasi atau dihapus.
-                </p>
-                @if ($canEdit)
-                    <flux:button size="sm" wire:click="confirmAll">Konfirmasi Semua</flux:button>
-                @endif
-            </div>
-        @elseif ($sigapText !== null)
-            {{-- Salin Teks (KF-24): teks ada di halaman hanya bila tidak terkunci. Clipboard API butuh HTTPS atau
-                 localhost, jadi ada cadangan seleksi textarea. --}}
-            <div class="rounded-lg border border-zinc-200 p-4 dark:border-zinc-700"
-                x-data="{
-                    status: null,
-                    async copy() {
-                        const area = this.$refs.sigapText;
-                        let copied = false;
-                        if (navigator.clipboard && window.isSecureContext) {
-                            try { await navigator.clipboard.writeText(area.value); copied = true; } catch (e) {}
-                        }
-                        if (! copied) {
-                            area.select();
-                            try { copied = document.execCommand('copy'); } catch (e) {}
-                            window.getSelection()?.removeAllRanges();
-                        }
-                        this.status = copied ? 'ok' : 'gagal';
-                        if (copied) { this.$wire.recordCopy(); }
-                    },
-                }">
-                <div class="flex flex-wrap items-center gap-3">
-                    <flux:button variant="primary" icon="clipboard-document" x-on:click="copy()">Salin Teks</flux:button>
-                    <flux:text>Teks bernomor siap ditempel ke kolom Catatan Notulensi / Jalannya Rapat di SIGAP.</flux:text>
-                    <span x-show="status === 'ok'" x-cloak class="text-sm font-medium text-green-700 dark:text-green-400">Teks disalin</span>
-                    <span x-show="status === 'gagal'" x-cloak class="text-sm font-medium text-red-700 dark:text-red-400">Teks tidak dapat disalin otomatis. Salin dari pratinjau di bawah.</span>
+        {{-- Bilah alat editor: kemajuan tinjauan bagian bertanda (KF-11, KNF-21), Salin Teks (KF-24), Ajukan Tanda
+             Tangan (UC-08, KF-14), dan Versi (KF-12). Menempel di atas saat halaman digulir. --}}
+        @php($reviewed = $flaggedTotal - $unresolved)
+        <div class="sticky top-0 z-20 -mx-1 rounded-xl border border-zinc-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-white/80 dark:border-zinc-700 dark:bg-zinc-900/95 dark:supports-[backdrop-filter]:bg-zinc-900/80"
+            x-data="{ panel: null, buka(nama) { this.panel = this.panel === nama ? null : nama } }" data-test="bilah-editor">
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+                <div class="min-w-56 flex-1" role="status">
+                    @if ($unresolved > 0)
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                            <span class="font-semibold text-amber-800 dark:text-amber-200">{{ $unresolved }} bagian belum dikonfirmasi</span>
+                            <span class="text-zinc-500 dark:text-zinc-400">{{ $reviewed }} dari {{ $flaggedTotal }} bagian bertanda sudah ditinjau</span>
+                        </div>
+                        <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-amber-100 dark:bg-amber-950/60" aria-hidden="true">
+                            <div class="h-full rounded-full bg-amber-500 transition-[width] duration-300" style="width: {{ $flaggedTotal > 0 ? round($reviewed / $flaggedTotal * 100) : 0 }}%"></div>
+                        </div>
+                    @elseif ($flaggedTotal > 0)
+                        <p class="flex items-center gap-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-400"><flux:icon.check-circle variant="mini" class="size-4" /> Semua {{ $flaggedTotal }} bagian bertanda sudah ditinjau</p>
+                    @else
+                        <p class="text-sm text-zinc-600 dark:text-zinc-300">Tidak ada bagian bertanda. Periksa isi notula, lalu salin atau ajukan.</p>
+                    @endif
                 </div>
-                <details class="mt-3">
-                    <summary class="cursor-pointer text-sm">Pratinjau teks</summary>
-                    <pre class="mt-2 whitespace-pre-wrap break-words rounded bg-zinc-50 p-3 font-sans text-sm dark:bg-zinc-800">{{ $sigapText }}</pre>
-                </details>
-                <textarea x-ref="sigapText" class="sr-only" readonly tabindex="-1" aria-hidden="true">{{ $sigapText }}</textarea>
-            </div>
-        @endif
 
-        @if ($canEdit && $unresolved === 0)
-            {{-- Ajukan Tanda Tangan (UC-08, KF-14): dikunci selama ada bagian bertanda (KNF-21). --}}
-            <div class="flex flex-wrap items-center gap-3 rounded-lg border border-zinc-200 p-4 dark:border-zinc-700">
-                <flux:button icon="pencil-square" wire:click="submitForSignature"
-                    wire:confirm="Ajukan versi kerja ini untuk ditandatangani? Setelah diajukan, notula tidak dapat disunting kecuali pengajuan ditarik atau revisi diminta.">Ajukan Tanda Tangan</flux:button>
-                <flux:text>Penanda tangan: {{ collect($signerRoles)->map(fn ($role) => $role->label())->implode(' dan ') }}.</flux:text>
+                <div class="flex flex-wrap items-center gap-2">
+                    @if ($unresolved > 0)
+                        <flux:button size="sm" icon="arrow-down" x-on:click="berikutnya()">Berikutnya</flux:button>
+                        @if ($canEdit)
+                            <flux:button size="sm" wire:click="confirmAll" wire:confirm="Konfirmasi semua {{ $unresolved }} bagian bertanda? Lakukan ini hanya bila isinya sudah Anda periksa terhadap rekaman.">Konfirmasi Semua</flux:button>
+                        @endif
+                    @endif
+                    <flux:button size="sm" variant="ghost" icon="clock" x-on:click="buka('versi')" ::aria-expanded="panel === 'versi'">Versi</flux:button>
+                    @if ($sigapText !== null && $unresolved === 0)
+                        <flux:button size="sm" icon="eye" variant="ghost" x-on:click="buka('pratinjau')" ::aria-expanded="panel === 'pratinjau'">Pratinjau</flux:button>
+                    @endif
+                    @if ($canEdit && $unresolved === 0)
+                        <flux:button size="sm" icon="pencil-square" wire:click="submitForSignature"
+                            wire:confirm="Ajukan versi kerja ini untuk ditandatangani? Setelah diajukan, notula tidak dapat disunting kecuali pengajuan ditarik atau revisi diminta. Penanda tangan: {{ collect($signerRoles)->map(fn ($role) => $role->label())->implode(' dan ') }}.">Ajukan Tanda Tangan</flux:button>
+                    @elseif ($canEdit)
+                        <flux:tooltip content="Dikunci sampai semua bagian bertanda dikonfirmasi atau dihapus">
+                            <div><flux:button size="sm" icon="lock-closed" disabled>Ajukan Tanda Tangan</flux:button></div>
+                        </flux:tooltip>
+                    @endif
+                    @if ($sigapText !== null && $unresolved === 0)
+                        {{-- Salin Teks: teks ada di halaman hanya bila tidak terkunci. Clipboard API butuh HTTPS atau
+                             localhost, jadi ada cadangan seleksi textarea. --}}
+                        <div x-data="{
+                                async copy() {
+                                    const area = this.$refs.sigapText;
+                                    let copied = false;
+                                    if (navigator.clipboard && window.isSecureContext) {
+                                        try { await navigator.clipboard.writeText(area.value); copied = true; } catch (e) {}
+                                    }
+                                    if (! copied) {
+                                        area.select();
+                                        try { copied = document.execCommand('copy'); } catch (e) {}
+                                        window.getSelection()?.removeAllRanges();
+                                    }
+                                    if (copied) {
+                                        this.$wire.recordCopy();
+                                        $flux.toast({ variant: 'success', text: 'Teks disalin. Tempel ke kolom Jalannya Rapat di SIGAP.' });
+                                    } else {
+                                        $flux.toast({ variant: 'warning', text: 'Teks tidak dapat disalin otomatis. Salin dari Pratinjau.' });
+                                        panel = 'pratinjau';
+                                    }
+                                },
+                            }">
+                            <flux:button size="sm" variant="primary" icon="clipboard-document" x-on:click="copy()">Salin Teks</flux:button>
+                            <textarea x-ref="sigapText" class="sr-only" readonly tabindex="-1" aria-hidden="true">{{ $sigapText }}</textarea>
+                        </div>
+                    @elseif ($unresolved > 0)
+                        <flux:tooltip content="Dikunci sampai semua bagian bertanda dikonfirmasi atau dihapus">
+                            <div><flux:button size="sm" icon="lock-closed" disabled>Salin Teks</flux:button></div>
+                        </flux:tooltip>
+                    @endif
+                </div>
             </div>
-        @endif
+
+            {{-- Panel Versi: simpan versi dan riwayat. --}}
+            <div x-show="panel === 'versi'" x-cloak class="mt-3 space-y-3 border-t border-zinc-200 pt-3 dark:border-zinc-700">
+                @if ($canEdit)
+                    <form wire:submit="saveVersion" novalidate class="flex flex-wrap items-center gap-2">
+                        <div class="min-w-48 flex-1">
+                            <flux:input wire:model="versionNote" size="sm" label="Catatan versi" label:sr-only aria-label="Catatan versi" placeholder="Catatan versi (opsional), mis. setelah dicek dengan rekaman…" />
+                        </div>
+                        <flux:button type="submit" size="sm" icon="bookmark-square">Simpan versi</flux:button>
+                    </form>
+                @endif
+                <div class="text-sm">
+                    <div class="font-medium text-zinc-700 dark:text-zinc-300">Riwayat versi ({{ $savedVersions->count() }})</div>
+                    <ul class="mt-2 space-y-1 text-zinc-600 dark:text-zinc-400">
+                        @forelse ($savedVersions as $saved)
+                            <li wire:key="versi-{{ $saved->id }}">
+                                <span class="font-medium text-zinc-800 dark:text-zinc-200">Versi {{ $saved->version }}</span>
+                                @if ($saved->revision_note)
+                                    ({{ $saved->revision_note }})
+                                @endif
+                                oleh {{ $saved->creator?->name ?? 'Sistem' }}, {{ MeetingTimeFormatter::stempel($saved->saved_at) }}
+                                @if ($minute && $saved->id !== $minute->id)
+                                    <a href="{{ route('meetings.versions', ['meeting' => $meeting, 'dari' => $saved->version, 'ke' => $minute->version]) }}" wire:navigate
+                                        class="ms-1 font-medium text-accent-content underline-offset-2 hover:underline">Bandingkan{{ $canEdit ? ' atau pulihkan' : '' }}</a>
+                                @endif
+                            </li>
+                        @empty
+                            <li>Belum ada versi tersimpan.</li>
+                        @endforelse
+                    </ul>
+                </div>
+            </div>
+
+            @if ($sigapText !== null && $unresolved === 0)
+                <div x-show="panel === 'pratinjau'" x-cloak class="mt-3 border-t border-zinc-200 pt-3 dark:border-zinc-700">
+                    <flux:text class="text-sm">Teks bernomor siap ditempel ke kolom Catatan Notulensi / Jalannya Rapat di SIGAP.</flux:text>
+                    <pre class="mt-2 max-h-72 overflow-y-auto whitespace-pre-wrap break-words rounded-lg bg-zinc-50 p-3 font-sans text-sm dark:bg-zinc-800">{{ $sigapText }}</pre>
+                </div>
+            @endif
+        </div>
 
         {{-- Narasi lebih lebar dari panel transkrip (3:2): narasi adalah isi utama yang disunting. --}}
         <div class="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -251,9 +295,11 @@
                     <div class="space-y-3" @if ($canEdit) wire:sort="sortItem" @endif x-on:click.self="unselect()">
                         @forelse ($paragraphs as $paragraph)
                             @php($seqs = array_column($paragraph->evidence ?? [], 'segment_seq'))
-                            <article id="paragraf-{{ $paragraph->id }}" wire:key="paragraf-{{ $paragraph->id }}" tabindex="0"
+                            <article id="paragraf-{{ $paragraph->id }}" wire:key="paragraf-{{ $paragraph->id }}" tabindex="0" data-seqs="{{ json_encode($seqs) }}"
+                                @if ($paragraph->isUnresolvedFlag()) data-perlu-tinjau @endif
+                                @if ($canEdit && $editingId !== $paragraph->id) x-on:dblclick="$wire.edit({{ $paragraph->id }})" title="Klik dua kali untuk menyunting" @endif
                                 @if ($canEdit) wire:sort:item="{{ $paragraph->id }}" @endif
-                                class="notula-card cursor-pointer rounded-lg border p-4 {{ $paragraph->isUnresolvedFlag() ? 'border-amber-300 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/25' : 'border-zinc-200 dark:border-zinc-700' }}"
+                                class="notula-card group cursor-pointer rounded-lg border p-4 {{ $paragraph->isUnresolvedFlag() ? 'border-amber-300 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/25' : 'border-zinc-200 dark:border-zinc-700' }}"
                                 :class="active === 'paragraf-{{ $paragraph->id }}' ? 'notula-card-active' : ''"
                                 x-on:click="sorot('paragraf-{{ $paragraph->id }}', @js($seqs))"
                                 x-on:keydown.enter.self="sorot('paragraf-{{ $paragraph->id }}', @js($seqs))" x-on:keydown.space.self.prevent="sorot('paragraf-{{ $paragraph->id }}', @js($seqs))">
@@ -267,7 +313,7 @@
                                         @endif
                                     </div>
                                 </div>
-                                <div class="mt-2 flex flex-wrap gap-2 ps-10 text-xs">
+                                <div class="mt-2 flex min-h-7 flex-wrap items-center gap-2 ps-10 text-xs">
                                     @if (isset($seqs[0], $segmentStarts[$seqs[0]]))
                                         <span class="rounded bg-zinc-100 px-2 py-0.5 font-mono tabular-nums dark:bg-zinc-700">{{ MeetingTimeFormatter::offset($segmentStarts[$seqs[0]]) }}</span>
                                     @elseif ($paragraph->origin_key === null)
@@ -279,11 +325,11 @@
                                                 x-on:click.stop="showItem({{ $itemsByKey[$key]->id }})">{{ $itemsByKey[$key]->section->label() }}</button>
                                         @endisset
                                     @endforeach
+                                    @if ($canEdit && $editingId !== $paragraph->id)
+                                        <x-editor.item-actions :item="$paragraph" :first="$loop->first" :last="$loop->last" add-label="Tambah paragraf di bawah" />
+                                    @endif
                                 </div>
                                 <x-editor.flag-status :item="$paragraph" :can-edit="$canEdit" />
-                                @if ($canEdit && $editingId !== $paragraph->id)
-                                    <x-editor.item-actions :item="$paragraph" :first="$loop->first" :last="$loop->last" add-label="Tambah paragraf di bawah" />
-                                @endif
                             </article>
 
                             @if ($canEdit && $newSection === MinuteSection::JalannyaRapat->value && $newAfter === $paragraph->position)
@@ -315,9 +361,11 @@
                             <div class="space-y-3" @if ($canEdit) wire:sort="sortItem" @endif x-on:click.self="unselect()">
                                 @foreach ($group['items'] as $item)
                                     @php($seqs = array_column($item->evidence ?? [], 'segment_seq'))
-                                    <article id="butir-{{ $item->id }}" wire:key="butir-{{ $item->id }}" tabindex="0"
+                                    <article id="butir-{{ $item->id }}" wire:key="butir-{{ $item->id }}" tabindex="0" data-seqs="{{ json_encode($seqs) }}"
+                                @if ($item->isUnresolvedFlag()) data-perlu-tinjau @endif
+                                @if ($canEdit && $editingId !== $item->id) x-on:dblclick="$wire.edit({{ $item->id }})" title="Klik dua kali untuk menyunting" @endif
                                         @if ($canEdit) wire:sort:item="{{ $item->id }}" @endif
-                                        class="notula-card cursor-pointer rounded-lg border p-4 {{ $item->isUnresolvedFlag() ? 'border-amber-300 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/25' : 'border-zinc-200 dark:border-zinc-700' }}"
+                                        class="notula-card group cursor-pointer rounded-lg border p-4 {{ $item->isUnresolvedFlag() ? 'border-amber-300 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/25' : 'border-zinc-200 dark:border-zinc-700' }}"
                                         :class="active === 'butir-{{ $item->id }}' ? 'notula-card-active' : ''"
                                         x-on:click="sorot('butir-{{ $item->id }}', @js($seqs))"
                                         x-on:keydown.enter.self="sorot('butir-{{ $item->id }}', @js($seqs))" x-on:keydown.space.self.prevent="sorot('butir-{{ $item->id }}', @js($seqs))">
@@ -325,7 +373,7 @@
                                             <x-editor.item-form label="Isi butir" :follow-up="$section === MinuteSection::TindakLanjut" />
                                         @else
                                             <p class="max-w-[70ch] break-words text-pretty leading-relaxed">{{ $speakers->replaceIn($item->text) }}</p>
-                                            <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
+                                            <div class="mt-2 flex min-h-7 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
                                                 @if (isset($seqs[0], $segmentStarts[$seqs[0]]))
                                                     <span class="font-mono">{{ MeetingTimeFormatter::offset($segmentStarts[$seqs[0]]) }}</span>
                                                 @elseif ($item->origin_key === null)
@@ -340,12 +388,12 @@
                                                 @if ($section === MinuteSection::TindakLanjut || $item->due_date !== null)
                                                     <span>Tenggat: {{ $item->due_date ? MeetingTimeFormatter::hariTanggal($item->due_date) : '-' }}</span>
                                                 @endif
+                                                @if ($canEdit)
+                                                    <x-editor.item-actions :item="$item" :first="$loop->first" :last="$loop->last" />
+                                                @endif
                                             </div>
                                         @endif
                                         <x-editor.flag-status :item="$item" :can-edit="$canEdit" />
-                                        @if ($canEdit && $editingId !== $item->id)
-                                            <x-editor.item-actions :item="$item" :first="$loop->first" :last="$loop->last" />
-                                        @endif
                                     </article>
 
                                     @if ($canEdit && $newSection === $section->value && $newAfter === $item->position)

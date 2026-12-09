@@ -31,9 +31,11 @@
             <article wire:key="pembicara-{{ $speaker->id }}" data-test="pembicara-{{ $speaker->label }}"
                 class="rounded-lg border p-4 {{ $speaker->merged_into_id ? 'border-dashed border-zinc-300 dark:border-zinc-600' : 'border-zinc-200 dark:border-zinc-700' }}">
                 <div class="flex items-start gap-3">
-                    <span aria-hidden="true" class="flex size-10 shrink-0 items-center justify-center rounded-full {{ $speaker->name ? 'bg-accent text-accent-foreground' : 'bg-accent/10 text-accent-content' }}">
-                        <flux:icon.user variant="mini" class="size-5" />
-                    </span>
+                    {{-- Inisial nama bila sudah dipetakan; nomor pembicara bila belum. --}}
+                    @php($inisial = $speaker->name
+                        ? \Illuminate\Support\Str::of($speaker->name)->explode(' ')->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('')
+                        : (preg_match('/(\d+)$/', $speaker->label, $cocok) ? $cocok[1] : '?'))
+                    <span aria-hidden="true" class="flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums {{ $speaker->name ? 'bg-accent text-accent-foreground' : 'bg-zinc-100 text-zinc-600 ring-1 ring-inset ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-600' }}">{{ $inisial }}</span>
                     <div class="min-w-0 flex-1 space-y-1">
                         <div class="flex flex-wrap items-center gap-2">
                             <flux:heading size="lg" level="2">{{ $names->fullNameFor($speaker->label) }}</flux:heading>
@@ -100,24 +102,30 @@
                             </div>
                         </form>
                     @elseif ($canEdit)
-                        <div class="mt-3 flex flex-wrap items-center gap-2">
-                            <flux:button size="sm" icon="pencil-square" wire:click="edit({{ $speaker->id }})">{{ $speaker->name ? 'Ubah' : 'Petakan' }}</flux:button>
-                            @if ($speaker->name)
-                                <flux:button size="sm" variant="ghost" wire:click="clear({{ $speaker->id }})"
-                                    wire:confirm="Kosongkan nama dan jabatan {{ $speaker->label }}?">Kosongkan</flux:button>
-                            @endif
+                        {{-- Gabungkan jarang dipakai: pilihannya muncul setelah tombol Gabungkan… diklik. --}}
+                        <div class="mt-3" x-data="{ gabung: false, tujuan: '' }">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <flux:button size="sm" icon="pencil-square" :variant="$speaker->name ? 'outline' : 'primary'" wire:click="edit({{ $speaker->id }})">{{ $speaker->name ? 'Ubah' : 'Petakan' }}</flux:button>
+                                @if ($speaker->name)
+                                    <flux:button size="sm" variant="ghost" wire:click="clear({{ $speaker->id }})"
+                                        wire:confirm="Kosongkan nama dan jabatan {{ $speaker->label }}?">Kosongkan</flux:button>
+                                @endif
+                                @if ($targets->count() > 1)
+                                    <flux:button size="sm" variant="ghost" x-on:click="gabung = ! gabung" ::aria-expanded="gabung">Gabungkan…</flux:button>
+                                @endif
+                            </div>
                             @if ($targets->count() > 1)
-                                <div class="flex min-w-0 max-w-full flex-wrap items-center gap-2" x-data="{ tujuan: '' }">
-                                    <select x-model="tujuan" aria-label="Gabungkan {{ $speaker->label }} ke"
-                                        class="min-w-0 max-w-full rounded-md border border-zinc-200 bg-white px-2 py-1 text-sm dark:border-zinc-600 dark:bg-zinc-800">
-                                        <option value="">Gabungkan ke…</option>
+                                <div x-show="gabung" x-cloak class="mt-3 flex min-w-0 max-w-full flex-wrap items-center gap-2 rounded-lg bg-zinc-50 p-3 dark:bg-zinc-800/60">
+                                    <span class="text-sm text-zinc-600 dark:text-zinc-300">Suara yang sama dengan</span>
+                                    <flux:select size="sm" x-model="tujuan" aria-label="Gabungkan {{ $speaker->label }} ke" class="w-auto! min-w-0 max-w-full">
+                                        <flux:select.option value="">Pilih pembicara…</flux:select.option>
                                         @foreach ($targets as $target)
                                             @continue($target->id === $speaker->id)
-                                            <option value="{{ $target->id }}">{{ $target->label }} ({{ $names->fullNameFor($target->label) }})</option>
+                                            <flux:select.option value="{{ $target->id }}">{{ $target->label }} ({{ $names->fullNameFor($target->label) }})</flux:select.option>
                                         @endforeach
-                                    </select>
+                                    </flux:select>
                                     <flux:button size="sm" x-bind:disabled="tujuan === ''"
-                                        x-on:click="if (tujuan !== '' && confirm('Gabungkan {{ $speaker->label }} ke pembicara yang dipilih? Semua segmennya akan dipindahkan.')) $wire.merge({{ $speaker->id }}, Number(tujuan))">Gabungkan</flux:button>
+                                        x-on:click="if (tujuan !== '') window.sinoraKonfirmasi('Gabungkan {{ $speaker->label }} ke pembicara yang dipilih? Semua segmennya akan dipindahkan.').then((ok) => ok && $wire.merge({{ $speaker->id }}, Number(tujuan)))">Gabungkan</flux:button>
                                 </div>
                             @endif
                         </div>
@@ -137,15 +145,15 @@
                                             <span class="font-mono text-xs text-zinc-500 dark:text-zinc-400">{{ MeetingTimeFormatter::offset($segment->start_ms) }}</span>
                                             <p class="min-w-48 flex-1">{{ $segment->text_clean }}</p>
                                             @if ($canEdit && $targets->count() > 1)
-                                                <select aria-label="Pindahkan segmen {{ $segment->seq }} ke"
+                                                <flux:select size="sm" aria-label="Pindahkan segmen {{ $segment->seq }} ke"
                                                     x-on:change="if ($event.target.value !== '') $wire.moveSegment({{ $segment->id }}, Number($event.target.value))"
-                                                    class="min-w-0 max-w-full rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs dark:border-zinc-600 dark:bg-zinc-800">
-                                                    <option value="">Pindahkan ke…</option>
+                                                    class="w-auto! min-w-0 max-w-full">
+                                                    <flux:select.option value="">Pindahkan ke…</flux:select.option>
                                                     @foreach ($targets as $target)
                                                         @continue($target->id === $speaker->id)
-                                                        <option value="{{ $target->id }}">{{ $target->label }} ({{ $names->fullNameFor($target->label) }})</option>
+                                                        <flux:select.option value="{{ $target->id }}">{{ $target->label }} ({{ $names->fullNameFor($target->label) }})</flux:select.option>
                                                     @endforeach
-                                                </select>
+                                                </flux:select>
                                             @endif
                                         </li>
                                     @endforeach
