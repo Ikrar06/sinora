@@ -93,3 +93,10 @@ glossary:
   - term: shared hosting
     variants: [share posting, sharing hosting, share hosting]
   - term: jalannya rapat
+  # Dukcapil (bukan Disdukcapil): "duk capil" juga dipakai untuk Ditjen Dukcapil pusat, dan
+  # "Dinas duk capil" harus menjadi "Dinas Dukcapil". "dis duk capil" sudah tertangkap kemiripan.
+  # Ditolak (uji 9 Des 2026, korpus 53 ribu kata + kalimat jebakan): "brita" (merusak "brita
+  # acara" = berita acara), "prida" (nama orang), "dukcapil" -> Disdukcapil (mengubah makna).
+  # "rensra" dan "bapeda" tidak perlu varian: kemiripan dengan istilah dari glosarium job cukup.
+  - term: Dukcapil
+    variants: [duk capil]
