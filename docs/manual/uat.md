@@ -36,7 +36,12 @@ Data uji memakai rapat simulasi atau rekaman contoh mitra (IS-12). Rekaman rapat
 | UAT-20 | KF-23 (Tinggi) | Notulis | Kelola topik: ubah nama, gabungkan dua topik, pisahkan lagi | Perubahan tampil di editor | |
 | UAT-21 | KF-24 (Wajib) | Notulis | **Salin Teks**, tempel ke kolom Catatan Notulensi / Jalannya Rapat di SIGAP | Teks bernomor utuh tanpa perlu dirapikan | |
 | UAT-22 | KNF-13 | Notulis | Proses rekaman 60 menit | Selesai paling lama 20 menit | |
-| UAT-23 | Notula final | Notulis | Coba ubah notula final, lalu **Buat Versi Revisi** | Notula final tidak bisa diubah; revisi membuat versi baru | |
+| UAT-23 | KNF-06 | Notulis | Coba ubah notula final, lalu **Buat Versi Revisi** | Notula final tidak bisa diubah; revisi membuat versi baru | |
+
+| UAT-24 | KNF-25 | Notulis | Dari dasbor, setelah data rapat dibuat, mulai perekaman dan hitung langkahnya | Perekaman dimulai dalam paling banyak 3 langkah | |
+| UAT-25 | KNF-05 | Notulis | Biarkan aplikasi tidak disentuh selama 30 menit, lalu klik menu apa pun | Sesi berakhir; diarahkan ke halaman masuk | |
+| UAT-26 | KNF-10 | Notulis | Buka halaman rekam dan tekan mulai rekam | Pemberitahuan perekaman tampil sebelum perekaman dimulai | |
+| UAT-27 | KNF-17 | Notulis | Sunting paragraf tanpa menekan simpan, tunggu 60 detik, muat ulang halaman | Perubahan tetap ada; penanda simpan otomatis tampil | |
 
 Kolom Hasil diisi "Lulus", "Gagal", atau "Lulus dengan catatan", disertai nomor temuan bila ada.
 
@@ -46,7 +51,7 @@ Kolom Hasil diisi "Lulus", "Gagal", atau "Lulus dengan catatan", disertai nomor 
 |---|---|
 | Tanggal | |
 | Versi rilis | |
-| Skenario lulus | ..... dari 23 |
+| Skenario lulus | ..... dari 27 |
 | Temuan terbuka | |
 | Keputusan | Diterima / Diterima dengan catatan / Ditolak |
 | Wakil mitra | |

@@ -20,7 +20,8 @@ Daftar cek untuk demo SINORA di Expo (M6). Langkah teknis sisi AI ada di `servic
 ## H-1
 
 - [ ] Perbarui kode: `git pull`, `composer install --no-dev`, bangun aset, `php artisan package:discover`; perbarui layanan AI.
-- [ ] `APP_URL`, `AI_PUBLIC_URL`, dan `AI_SERVICE_URL` sesuai alamat yang dipakai di lokasi (IP lokal tanpa tunnel, atau alamat tunnel). Setelah mengubah `APP_URL`, buat ulang `web` **dan** `cron`.
+- [ ] `APP_URL` dan `AI_PUBLIC_URL` sesuai alamat yang dipakai di lokasi (IP lokal tanpa tunnel, atau alamat tunnel). Setelah mengubah `APP_URL`, buat ulang `web` **dan** `cron`.
+- [ ] Di `infra/.env` (jalur compose, `start.sh`), `WEB_AI_SERVICE_URL` dan `WEB_AI_CALLBACK_URL` terisi alamat AI asli dan callback web. Container web membaca keduanya, bukan `AI_SERVICE_URL`; bila `WEB_AI_SERVICE_URL` kosong, web diam-diam memakai `ai-mock`. Cek dengan `docker compose exec web printenv AI_SERVICE_URL`.
 - [ ] `APP_ENV=production` dan `APP_DEBUG=false`.
 - [ ] Nyalakan dengan `bash infra/scripts/start.sh`; halaman masuk menjawab 200, `/v1/health` AI menjawab.
 - [ ] Data demo: satu rapat 60 menit sudah diproses dan final (ber-QR), satu rapat siap disunting, dan sampel pendek (`contracts/fixtures/sample_meeting_30s.wav`, sekitar 30 detik) untuk proses langsung.
@@ -33,7 +34,7 @@ Daftar cek untuk demo SINORA di Expo (M6). Langkah teknis sisi AI ada di `servic
 
 - [ ] `nvidia-smi` tidak menunjukkan aplikasi lain; `curl localhost:11434/api/ps` kosong.
 - [ ] Satu kali proses sampel pendek berhasil (sekitar 1 menit).
-- [ ] Mikrofon diuji di halaman rekam; perekaman dan transkrip live dari peramban di PC GPU sendiri (`localhost`), karena perekaman butuh HTTPS atau `localhost`.
+- [ ] Mikrofon diuji di halaman rekam, dan **Salin Teks** diuji di editor. Keduanya dijalankan dari peramban di PC GPU sendiri (`localhost`), karena perekaman dan Clipboard API butuh HTTPS atau `localhost`. Lewat IP LAN dengan HTTP, mikrofon ditolak dan Salin Teks jatuh ke salin manual.
 - [ ] Video cadangan terbuka di tab atau pemutar terpisah.
 - [ ] Akun demo masuk di dua tab: notulis dan pimpinan (untuk tanda tangan).
 

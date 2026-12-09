@@ -1,20 +1,22 @@
 # Protokol uji kegunaan
 
-Uji kegunaan mengukur apakah notulis Brida dapat menyelesaikan tugas inti SINORA tanpa bantuan, dan seberapa mudah aplikasinya dirasakan. Uji ini terpisah dari UAT (`docs/manual/uat.md`): UAT memeriksa apakah fitur benar, sedangkan uji kegunaan memeriksa apakah fitur mudah dipakai.
+Uji kegunaan mengukur apakah notulis Brida dapat menyelesaikan tugas inti SINORA tanpa bantuan, dan seberapa mudah aplikasinya dirasakan. Uji ini sekaligus membuktikan KNF-24: paling sedikit 80% peserta menyelesaikan satu notula hingga terbit tanpa pendampingan setelah membaca panduan singkat. Uji ini terpisah dari UAT (`docs/manual/uat.md`): UAT memeriksa apakah fitur benar, sedangkan uji kegunaan memeriksa apakah fitur mudah dipakai.
 
 ## Peserta dan perlengkapan
 
 - 5 peserta: notulis atau staf Brida yang biasa mengisi SIGAP, belum pernah memakai SINORA. Lima peserta cukup untuk menemukan sebagian besar masalah kegunaan utama.
 - Satu fasilitator (membacakan tugas, tidak membantu) dan satu pencatat.
 - Laptop dengan SINORA dan satu rapat yang sudah diproses AI (rekaman simulasi, bukan rapat Brida asli), ditambah satu rapat kosong untuk tugas unggah.
+- Panduan pengguna (`docs/manual/panduan-pengguna.md`), dicetak atau dibuka di layar terpisah.
 - Lembar persetujuan peserta. Layar boleh direkam hanya dengan izin; suara dan wajah peserta tidak direkam.
 
-## Jalannya sesi (sekitar 30 menit per peserta)
+## Jalannya sesi (sekitar 40 menit per peserta)
 
 1. **Pembuka (3 menit).** Jelaskan bahwa yang diuji aplikasinya, bukan pesertanya. Minta peserta berpikir sambil bersuara (*think aloud*).
-2. **Tugas (20 menit).** Bacakan satu per satu. Fasilitator tidak memberi petunjuk; bila peserta buntu lebih dari 3 menit, tugas dicatat gagal lalu lanjut.
-3. **Kuesioner SUS (3 menit).**
-4. **Wawancara singkat (4 menit):** bagian yang paling membingungkan, bagian yang paling membantu, dan apakah mau memakainya untuk rapat berikutnya.
+2. **Membaca panduan (10 menit).** Peserta membaca panduan pengguna sendiri. Selama tugas, panduan boleh dibuka lagi; fasilitator tetap tidak membantu.
+3. **Tugas (20 menit).** Bacakan satu per satu. Fasilitator tidak memberi petunjuk; bila peserta buntu lebih dari 3 menit, tugas dicatat gagal lalu lanjut.
+4. **Kuesioner SUS (3 menit).**
+5. **Wawancara singkat (4 menit):** bagian yang paling membingungkan, bagian yang paling membantu, dan apakah mau memakainya untuk rapat berikutnya.
 
 ## Tugas
 
@@ -27,6 +29,7 @@ Uji kegunaan mengukur apakah notulis Brida dapat menyelesaikan tugas inti SINORA
 | T5 | "Perbaiki satu kalimat yang menurut Anda keliru, lalu simpan." | Versi baru tersimpan |
 | T6 | "Salin jalannya rapat untuk ditempel ke SIGAP." | Teks tersalin |
 | T7 | "Tanda tangani notula ini." | Tanda tangan tersimpan |
+| T8 | "Pastikan notula ini terbit dan unduh PDF-nya." Fasilitator menandatangani sebagai pimpinan rapat setelah peserta mengirimnya. | Notula berstatus terbit dan PDF terunduh |
 
 ## Yang dicatat per tugas
 
@@ -56,6 +59,7 @@ Skala 1 (sangat tidak setuju) sampai 5 (sangat setuju).
 
 ## Kriteria dan laporan
 
-- Target: setiap tugas T1 sampai T7 diselesaikan paling sedikit 4 dari 5 peserta tanpa bantuan, dan rata-rata SUS paling sedikit 70.
+- Target KNF-24: paling sedikit 4 dari 5 peserta (80%) menyelesaikan T1 sampai T8, yaitu satu notula hingga terbit, tanpa bantuan.
+- Target tambahan: setiap tugas diselesaikan paling sedikit 4 dari 5 peserta tanpa bantuan, dan rata-rata SUS paling sedikit 70.
 - Laporan berisi tabel keberhasilan dan waktu per tugas, skor SUS per peserta dan rata-rata, serta daftar masalah berurut menurut tingkat keparahan (menghambat, mengganggu, kosmetik).
 - Masalah yang menghambat dibuat issue untuk peran terkait sebelum UAT. Data peserta ditulis anonim (P1 sampai P5).
