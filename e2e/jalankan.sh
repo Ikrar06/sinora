@@ -26,9 +26,8 @@ export WEB_UID WEB_GID
 dc=(docker compose --env-file "$envfile" -p sinora-e2e -f infra/docker-compose.yml --profile shared-hosting-like)
 export E2E_BASE_URL=http://localhost:8010
 
-if [ ! -f apps/web/vendor/autoload.php ] || [ ! -f apps/web/public/build/manifest.json ]; then
-  bash infra/scripts/build-web.sh
-fi
+# Bangun vendor/aset bila belum ada atau masukannya berubah (vendor berisi paket dev dibiarkan).
+bash infra/scripts/build-web.sh --jika-berubah
 
 selesai() {
   if [ "${E2E_TETAP_HIDUP:-}" != 1 ]; then "${dc[@]}" down -v --remove-orphans >/dev/null 2>&1 || true; fi
