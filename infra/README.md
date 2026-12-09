@@ -119,6 +119,7 @@ Butuh NVIDIA Container Toolkit. Image bawaan target `gpu` (sekitar 12 GB); tanpa
 | `scripts/backup.sh`, `scripts/restore.sh` | Cadangan harian (MySQL + `storage/app/private` + teks AI tanpa audio, 7 harian + 4 mingguan) dan pemulihannya; panduan di [`docs/manual/pemulihan.md`](../docs/manual/pemulihan.md) |
 | `tests/backup-restore.sh` | Uji pulang-pergi cadangan dan pemulihan (dijalankan `ci-infra`) |
 | `tests/build-web.sh`, `tests/start.sh` | Uji `build-web.sh --jika-berubah`/`--cek` dan `start.sh` dengan stub, tanpa Docker (dijalankan `ci-infra`) |
+| `tests/cadangan-proyek.sh` | Uji stub bahwa `backup.sh`/`restore.sh --compose` mengambil basis data dan volume storage dari proyek compose yang sama (`COMPOSE_PROJECT_NAME` di lingkungan, lalu `infra/.env`) |
 | `scripts/build-web.sh` | Membangun `apps/web/vendor` (tanpa dev) dan `public/build` lewat container untuk profil `shared-hosting-like`; `--jika-berubah` hanya bila masukannya berubah |
 | `scripts/start.sh` | Menyalakan PC demo: AI (systemd), web + MySQL + cron, Funnel; memperbarui vendor/aset dan pemilik `storage/` |
 | `scripts/setup-github.sh` | Label dan milestone GitHub |

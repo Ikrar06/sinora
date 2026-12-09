@@ -66,7 +66,9 @@ fi
 
 if [ "$mode" = compose ]; then
   dc=(docker compose -f "$root/infra/docker-compose.yml")
-  project="$(env_get "$root/infra/.env" COMPOSE_PROJECT_NAME)"
+  # Urutan sama dengan docker compose: COMPOSE_PROJECT_NAME di lingkungan, lalu infra/.env.
+  # Tanpa ini, DB dipulihkan ke proyek di lingkungan tetapi storage proyek lain yang dikosongkan.
+  project="${COMPOSE_PROJECT_NAME:-$(env_get "$root/infra/.env" COMPOSE_PROJECT_NAME)}"
   volume="${project:-sinora}_web_storage"
 
   echo "1/3 basis data (container mysql)"

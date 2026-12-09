@@ -63,7 +63,9 @@ mkdir -p "$work.tmp"
 if [ "$mode" = compose ]; then
   command -v docker >/dev/null || { echo "docker tidak ditemukan." >&2; exit 1; }
   dc=(docker compose -f "$root/infra/docker-compose.yml")
-  project="$(env_get "$root/infra/.env" COMPOSE_PROJECT_NAME)"
+  # Urutan sama dengan docker compose: COMPOSE_PROJECT_NAME di lingkungan, lalu infra/.env.
+  # Tanpa ini, DB diambil dari proyek di lingkungan tetapi storage dari proyek di infra/.env.
+  project="${COMPOSE_PROJECT_NAME:-$(env_get "$root/infra/.env" COMPOSE_PROJECT_NAME)}"
   volume="${project:-sinora}_web_storage"
 
   echo "1/3 mysqldump (container mysql)"

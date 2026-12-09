@@ -401,7 +401,7 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 
 ### M5 · Pekan 12 s.d. 13 (4 s.d. 17 Des)
 - [ ] Uji mitra dengan rekaman contoh; demo berakhir dengan mitra menempelkan hasil ke SIGAP di perangkatnya sendiri.
-- [ ] Uji kegunaan, UAT mitra, uji pemulihan cadangan, uji offline. *(Sebagian: uji pulang-pergi cadangan otomatis di ci-infra (#72); uji kegunaan, UAT, dan uji offline belum)*
+- [ ] Uji kegunaan, UAT mitra, uji pemulihan cadangan, uji offline. *(Sebagian: uji pulang-pergi cadangan otomatis di ci-infra (#72); uji pemulihan manual 9 Des lulus, 25 detik, dicatat di `docs/manual/pemulihan.md`; uji kegunaan, UAT, dan uji offline belum)*
 - [ ] Evaluasi akhir pada split test + laporan evaluasi.
 - [x] Integrasikan dokumentasi API dari A (T11). *(#125: OpenAPI dan halaman Scribe di `docs/api/`, dijaga `ApiDocsTest`)*
 
