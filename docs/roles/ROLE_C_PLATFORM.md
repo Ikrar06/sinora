@@ -403,7 +403,7 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 - [ ] Uji mitra dengan rekaman contoh; demo berakhir dengan mitra menempelkan hasil ke SIGAP di perangkatnya sendiri.
 - [ ] Uji kegunaan, UAT mitra, uji pemulihan cadangan, uji offline. *(Sebagian: uji pulang-pergi cadangan otomatis di ci-infra (#72); uji kegunaan, UAT, dan uji offline belum)*
 - [ ] Evaluasi akhir pada split test + laporan evaluasi.
-- [ ] Integrasikan dokumentasi API dari A (T11). *(Belum: `docs/api/` kosong)*
+- [x] Integrasikan dokumentasi API dari A (T11). *(#125: OpenAPI dan halaman Scribe di `docs/api/`, dijaga `ApiDocsTest`)*
 
 ### M6 · Pekan 14 (18 s.d. 24 Des)
 - [ ] Panduan pengguna, video tutorial, paket serah terima (repo, dokumen, kredensial awal, cara instal).
