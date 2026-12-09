@@ -379,7 +379,7 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 
 ### M2 · Pekan 6 (23 s.d. 29 Okt)
 - [ ] Benchmark LLM dengan `sinora-ai stage extract` dan `stage compose` (T8) → finalisasi **ADR-002** bersama B (T9). *(Belum: ADR-002 masih berstatus diusulkan)*
-- [x] Halaman token API (ability `minutes:read`). *(#69; menu sidebar Token API dan endpoint KF-17 belum)*
+- [x] Halaman token API (ability `minutes:read`). *(#69; menu sidebar Token API #116; endpoint KF-17 `GET /api/v1/meetings/{id}/minutes` #112, dokumentasinya #125)*
 - [x] Hari Integrasi: jalankan web di profil `shared-hosting-like` terhadap AI di PC GPU lewat tunnel. *(#68, #76, #86; data job lihat ROLE_B_AI.md R8)*
 
 ### M2 · Pekan 7 (30 Okt s.d. 5 Nov)
@@ -390,24 +390,24 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 ### M3 · Pekan 8 (6 s.d. 12 Nov): MVP + gladi uji mitra
 - [ ] Pimpin gladi uji mitra (C10): rekaman 60 menit, ≤ 20 menit, sunting, salin, PDF, dan **uji tempel** ke SIGAP oleh mitra (IS-14). *(Belum)*
 - [ ] Skenario demo MVP, data demo, rekaman cadangan, daftar cek demo. *(Sebagian: seeder rapat demo #52, `infra/scripts/start.sh`, skenario dan daftar cek di `docs/manual/demo-expo.md`; video dan hasil cadangan belum direkam)*
-- [ ] Laporan evaluasi awal pada split dev untuk dibawa ke demo. *(Belum: `eval/results/` belum ada)*
+- [ ] Laporan evaluasi awal pada split dev untuk dibawa ke demo. *(Belum: `eval/results/` baru berisi laporan kinerja (#129); laporan WER, DER, dan kualitas notula menunggu rekaman dan anotasi split dev)*
 
 ### M4 · Pekan 9 s.d. 11 (13 Nov s.d. 3 Des)
 - [x] Halaman verifikasi `/v/{code}` (KF-16, Sedang) setelah T5. *(#91; QR dari #79 kini bawaan aktif)*
-- [ ] Evaluasi berkala setiap kali B merilis perubahan pipeline (hasil ke `eval/results/`). *(Belum: `eval/results/` belum ada)*
+- [ ] Evaluasi berkala setiap kali B merilis perubahan pipeline (hasil ke `eval/results/`). *(Belum: menunggu anotasi split dev; `eval/results/` baru berisi laporan kinerja #129)*
 - [ ] Evaluasi dengan vs tanpa agenda (KF-22), koreksi glosarium (KF-13), `hotwords`, dan `short_segments: merge`. *(Belum: kode B siap (#56, #58, #59); pengukuran belum)*
 - [x] Uji kinerja (KNF-11, KNF-13, KNF-15). *(`eval/results/20261208_kinerja.md`: KNF-13 59 menit 44 detik dalam 19 menit 3 detik; KNF-15 10 pengguna saat pemrosesan, 0 gagal, p95 86 ms; skrip `eval/scripts/uji_beban.py`. Ulangi di perangkat acuan Brida saat gladi)*
 - [x] Panduan instalasi (shared hosting + mesin GPU); siapkan protokol uji kegunaan, skenario UAT, dan skenario uji mitra. *(`docs/manual/instalasi.md` dengan `sinora:buat-admin` untuk admin pertama; `uji-kegunaan.md`, `uat.md`, dan `uji-mitra.md` di #126)*
 
 ### M5 · Pekan 12 s.d. 13 (4 s.d. 17 Des)
 - [ ] Uji mitra dengan rekaman contoh; demo berakhir dengan mitra menempelkan hasil ke SIGAP di perangkatnya sendiri.
-- [ ] Uji kegunaan, UAT mitra, uji pemulihan cadangan, uji offline. *(Sebagian: uji pulang-pergi cadangan otomatis di ci-infra (#72); uji pemulihan manual 9 Des lulus, 25 detik, dicatat di `docs/manual/pemulihan.md`; uji kegunaan, UAT, dan uji offline belum)*
+- [ ] Uji kegunaan, UAT mitra, uji pemulihan cadangan, uji offline. *(Sebagian: uji pulang-pergi cadangan otomatis di ci-infra (#72); uji pemulihan manual 9 Des lulus, 25 detik, dicatat di `docs/manual/pemulihan.md` (#137); web tidak memuat font, CSS, atau JS dari internet (cek statis 9 Des); uji kegunaan, UAT, dan uji offline di PC GPU belum)*
 - [ ] Evaluasi akhir pada split test + laporan evaluasi.
 - [x] Integrasikan dokumentasi API dari A (T11). *(#125: OpenAPI dan halaman Scribe di `docs/api/`, dijaga `ApiDocsTest`)*
 
 ### M6 · Pekan 14 (18 s.d. 24 Des)
 - [ ] Panduan pengguna, video tutorial, paket serah terima (repo, dokumen, kredensial awal, cara instal). *(Sebagian: panduan pengguna per peran di `docs/manual/panduan-pengguna.md` (tangkapan layar menyusul) dan cara instal di `docs/manual/instalasi.md`; video tutorial dan paket serah terima belum)*
-- [ ] Daftar cek Expo: demo tanpa internet, laptop cadangan, rekaman yang sudah diproses, video cadangan, poster/QR ke dokumentasi.
+- [ ] Daftar cek Expo: demo tanpa internet, laptop cadangan, rekaman yang sudah diproses, video cadangan, poster/QR ke dokumentasi. *(Sebagian: daftar cek di `docs/manual/demo-expo.md` (#126), termasuk temuan gladi 9 Des; video cadangan, hasil tersimpan, dan poster/QR belum disiapkan)*
 
 ## C13. Titik tunggu khusus kamu
 
