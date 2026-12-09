@@ -41,8 +41,15 @@
         <p class="muted" style="margin-top:0">Unggah PDF notula yang Anda terima. Sistem membandingkan sidik digitalnya (SHA-256) dengan dokumen terdaftar. Berkas tidak disimpan.</p>
         <form method="POST" action="{{ route('verify.check', ['code' => $document->verification_code]) }}" enctype="multipart/form-data">
             @csrf
-            <label for="pdf" class="muted">Berkas PDF (maks. {{ $maxMb }} MB)</label>
-            <input id="pdf" name="pdf" type="file" accept="application/pdf" required>
+            <span class="muted" id="pdf-ket">Berkas PDF (maks. {{ $maxMb }} MB)</span>
+            {{-- Input asli tetap dapat difokus dan dibaca pembaca layar; tampilannya diganti kotak pilih berkas
+                 berbahasa Indonesia (teks bawaan peramban bisa berbahasa Inggris). --}}
+            <label class="pilih-berkas" for="pdf">
+                <input id="pdf" name="pdf" type="file" accept="application/pdf" required aria-describedby="pdf-ket"
+                    onchange="document.getElementById('pdf-nama').textContent = this.files.length ? this.files[0].name : 'Belum ada berkas dipilih'">
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 17v-6"/><path d="m9.5 13.5 2.5-2.5 2.5 2.5"/></svg>
+                <span><strong>Pilih berkas PDF</strong><span id="pdf-nama" class="muted">Belum ada berkas dipilih</span></span>
+            </label>
             @error('pdf')
                 <div class="error" role="alert">{{ $message }}</div>
             @enderror

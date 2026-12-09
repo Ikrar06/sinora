@@ -48,7 +48,15 @@
         .notice.bad { background:var(--bad-bg); color:var(--bad); }
         .notice.warn { background:var(--warn-bg); color:var(--warn); font-weight:500; }
         .notice small { display:block; font-weight:400; margin-top:2px; }
-        input[type=file] { width:100%; padding:10px; border:1px dashed var(--line); border-radius:8px; background:transparent; color:var(--ink); }
+        .pilih-berkas { position:relative; display:flex; align-items:center; gap:12px; margin-top:6px; padding:14px; border:1.5px dashed var(--line); border-radius:10px; cursor:pointer; color:var(--accent); }
+        .pilih-berkas:hover, .pilih-berkas:focus-within { border-color:var(--accent); background:color-mix(in srgb, var(--accent) 6%, transparent); }
+        .pilih-berkas:focus-within { outline:2px solid var(--accent); outline-offset:2px; }
+        .pilih-berkas svg { flex:none; }
+        .pilih-berkas > span { display:flex; flex-direction:column; min-width:0; }
+        .pilih-berkas strong { color:var(--ink); font-size:15px; }
+        .pilih-berkas .muted { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        /* Input asli disembunyikan secara visual, tetap bisa difokus dan tetap divalidasi `required`. */
+        .pilih-berkas input[type=file] { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
         button { margin-top:12px; width:100%; padding:12px; border:0; border-radius:8px; background:linear-gradient(180deg, rgb(255 255 255 / .12), transparent 55%), linear-gradient(135deg, #661b1b, var(--accent) 60%, #8f2f2f); color:var(--on-accent); font-size:16px; font-weight:600; cursor:pointer; }
         button:hover { filter: brightness(1.1); }
         button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
