@@ -14,6 +14,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Shellcheck skrip
         run: shellcheck infra/scripts/*.sh infra/tests/*.sh infra/docker/shared-hosting/*.sh .githooks/commit-msg
+      - name: build-web.sh --jika-berubah dan start.sh (stub, tanpa Docker)
+        run: |
+          bash infra/tests/build-web.sh
+          bash infra/tests/start.sh
       - name: gen-secrets mengisi rahasia dan tidak menimpa saat diulang
         run: |
           bash infra/scripts/gen-secrets.sh
@@ -74,7 +78,7 @@ jobs:
         run: |
           bash infra/scripts/build-web.sh
           # Checkout runner milik UID non-33: tanpa WEB_UID Apache tidak dapat menulis storage/.
-          export WEB_UID="$(id -u)" WEB_GID="$(id -g)"
+          WEB_UID="$(id -u)"; WEB_GID="$(id -g)"; export WEB_UID WEB_GID
           $DC --profile shared-hosting-like up -d --build --wait mysql web cron
           $DC --profile shared-hosting-like exec -T web php artisan migrate --force
           curl -fsS -o /dev/null http://127.0.0.1:8000/login
@@ -84,6 +88,24 @@ jobs:
           # yang dari container terjangkau di Docker Desktop tetapi tidak di Linux (runner).
           test "$($DC --profile shared-hosting-like exec -T web printenv AI_SERVICE_URL)" = "$WEB_AI_SERVICE_URL"
           $DC --profile shared-hosting-like exec -T web getent hosts host.docker.internal
+      - name: start.sh di container asli memulihkan berkas milik root dan tidak membangun ulang
+        env:
+          WEB_AI_SERVICE_URL: http://host.docker.internal:8100
+        run: |
+          set -o pipefail
+          WEB_UID="$(id -u)"; WEB_GID="$(id -g)"; export WEB_UID WEB_GID
+          # build-web.sh di langkah sebelumnya menulis penanda, jadi start.sh tidak membangun ulang.
+          bash infra/scripts/build-web.sh --cek
+          # Tiru `docker compose exec web php artisan ...` sebagai root: log milik root.
+          $DC --profile shared-hosting-like exec -T web sh -c 'touch storage/logs/ci-root.log && chown root:root storage/logs/ci-root.log && chmod 644 storage/logs/ci-root.log'
+          if $DC --profile shared-hosting-like exec -T -u www-data web sh -c 'echo x >> storage/logs/ci-root.log'; then
+            echo "prasyarat uji: log milik root seharusnya tidak dapat ditulis www-data"; exit 1
+          fi
+          bash infra/scripts/start.sh | tee /tmp/start.log
+          grep -q 'sudah terbaru' /tmp/start.log
+          grep -q 'Memulihkan pemilik' /tmp/start.log
+          $DC --profile shared-hosting-like exec -T -u www-data web sh -c 'echo x >> storage/logs/ci-root.log'
+          curl -fsS -o /dev/null http://127.0.0.1:8000/login
       - name: Cadangan dan pemulihan pulang-pergi (backup.sh, restore.sh; KNF-18)
         run: bash infra/tests/backup-restore.sh
       - name: Image rilis web (web.Dockerfile) tanpa Node/Chromium/ffmpeg dan dev dependency

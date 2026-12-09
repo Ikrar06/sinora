@@ -1,0 +1,1 @@
+@include('errors.layout', ['kode' => 419, 'judul' => 'Sesi sudah berakhir', 'pesan' => 'Halaman terlalu lama dibiarkan sehingga sesi keamanannya kedaluwarsa. Muat ulang halaman, lalu ulangi langkah terakhir Anda.', 'muatUlang' => true])

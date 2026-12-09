@@ -17,7 +17,8 @@
                 <ul class="divide-y divide-zinc-200 border-y border-zinc-200 text-sm dark:divide-zinc-700 dark:border-zinc-700">
                     @foreach ($recordings as $recording)
                         <li wire:key="rekaman-{{ $recording->id }}" class="flex flex-wrap items-center gap-2 py-3">
-                            <div class="min-w-0 flex-1">
+                            {{-- Lebar minimum: di layar sempit status dan tombol hapus turun ke baris berikutnya. --}}
+                            <div class="min-w-48 flex-1">
                                 <div class="truncate font-medium">{{ $recording->filename }}</div>
                                 <div class="text-zinc-500 tabular-nums dark:text-zinc-400">
                                     {{ implode(', ', array_filter([

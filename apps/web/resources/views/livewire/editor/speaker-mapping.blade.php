@@ -25,12 +25,16 @@
         <flux:text class="text-sm">Cuplikan audio belum tersedia untuk rapat ini.</flux:text>
     @endif
 
+    @php($maxTalk = (int) $speakers->whereNull('merged_into_id')->max('talk_time_ms'))
     <div class="grid items-start gap-4 xl:grid-cols-2">
         @forelse ($speakers as $speaker)
             <article wire:key="pembicara-{{ $speaker->id }}" data-test="pembicara-{{ $speaker->label }}"
                 class="rounded-lg border p-4 {{ $speaker->merged_into_id ? 'border-dashed border-zinc-300 dark:border-zinc-600' : 'border-zinc-200 dark:border-zinc-700' }}">
-                <div class="flex flex-wrap items-start justify-between gap-3">
-                    <div class="space-y-1">
+                <div class="flex items-start gap-3">
+                    <span aria-hidden="true" class="flex size-10 shrink-0 items-center justify-center rounded-full {{ $speaker->name ? 'bg-accent text-accent-foreground' : 'bg-accent/10 text-accent-content' }}">
+                        <flux:icon.user variant="mini" class="size-5" />
+                    </span>
+                    <div class="min-w-0 flex-1 space-y-1">
                         <div class="flex flex-wrap items-center gap-2">
                             <flux:heading size="lg" level="2">{{ $names->fullNameFor($speaker->label) }}</flux:heading>
                             <span class="rounded bg-zinc-100 px-2 py-0.5 font-mono text-xs dark:bg-zinc-700">{{ $speaker->label }}</span>
@@ -45,15 +49,21 @@
                                 @endif
                             @endif
                         </flux:text>
+                        @if (! $speaker->merged_into_id && $maxTalk > 0)
+                            {{-- Porsi waktu bicara dibanding pembicara terlama, membantu menebak siapa pemimpin rapat. --}}
+                            <div class="h-1.5 w-full max-w-64 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-700" aria-hidden="true">
+                                <div class="h-full rounded-full bg-accent/70" style="width: {{ max(2, (int) round($speaker->talk_time_ms / $maxTalk * 100)) }}%"></div>
+                            </div>
+                        @endif
                     </div>
-
-                    @if ($playbackUrl !== null && $speaker->sample_start_ms !== null && $speaker->sample_end_ms !== null)
-                        {{-- Fragmen media #t=awal,akhir memutar cuplikan saja (dalam detik). --}}
-                        <audio controls preload="none" class="h-9 max-w-full"
-                            aria-label="Cuplikan suara {{ $speaker->label }}"
-                            src="{{ $playbackUrl }}#t={{ $speaker->sample_start_ms / 1000 }},{{ $speaker->sample_end_ms / 1000 }}"></audio>
-                    @endif
                 </div>
+
+                @if ($playbackUrl !== null && $speaker->sample_start_ms !== null && $speaker->sample_end_ms !== null)
+                    {{-- Fragmen media #t=awal,akhir memutar cuplikan saja (dalam detik). Baris sendiri agar semua kartu seragam. --}}
+                    <audio controls preload="none" class="mt-3 h-9 w-full"
+                        aria-label="Cuplikan suara {{ $speaker->label }}"
+                        src="{{ $playbackUrl }}#t={{ $speaker->sample_start_ms / 1000 }},{{ $speaker->sample_end_ms / 1000 }}"></audio>
+                @endif
 
                 @if ($speaker->merged_into_id)
                     @if ($canEdit)

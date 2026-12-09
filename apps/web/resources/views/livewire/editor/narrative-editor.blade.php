@@ -147,8 +147,8 @@
         {{-- Versi (KF-12): Simpan versi membekukan versi kerja; versi 1 berisi draf asli dari AI. --}}
         <div class="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border border-zinc-200 px-4 py-3 dark:border-zinc-700">
             @if ($canEdit)
-                <form wire:submit="saveVersion" novalidate class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                    <div class="min-w-56 flex-1">
+                <form wire:submit="saveVersion" novalidate class="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:flex-1">
+                    <div class="min-w-0 flex-1">
                         <flux:input wire:model="versionNote" size="sm" label="Catatan versi" label:sr-only aria-label="Catatan versi" placeholder="Catatan versi (opsional), mis. setelah dicek dengan rekaman…" />
                     </div>
                     <flux:button type="submit" size="sm" icon="bookmark-square">Simpan versi</flux:button>
@@ -177,7 +177,7 @@
         @if ($unresolved > 0)
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm dark:border-amber-800 dark:bg-amber-950/30" role="status">
                 <flux:icon.lock-closed variant="mini" class="size-5 shrink-0 text-amber-600 dark:text-amber-400" />
-                <p class="min-w-0 flex-1 text-amber-900 dark:text-amber-100">
+                <p class="min-w-56 flex-1 text-amber-900 dark:text-amber-100">
                     <span class="font-semibold">{{ $unresolved }} bagian belum dikonfirmasi.</span>
                     Salin Teks, Ajukan Tanda Tangan, dan Ekspor PDF dikunci sampai semua bagian bertanda dikonfirmasi atau dihapus.
                 </p>

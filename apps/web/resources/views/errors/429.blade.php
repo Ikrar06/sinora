@@ -1,0 +1,1 @@
+@include('errors.layout', ['kode' => 429, 'judul' => 'Terlalu banyak percobaan', 'pesan' => 'Permintaan dari perangkat Anda terlalu sering. Tunggu sekitar satu menit, lalu coba lagi.', 'muatUlang' => true])

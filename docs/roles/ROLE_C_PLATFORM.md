@@ -385,11 +385,11 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 ### M2 · Pekan 7 (30 Okt s.d. 5 Nov)
 - [x] E2E Playwright skenario utama; `ci-e2e.yml`. *(#119: `e2e/tests/alur-utama.spec.js` dari login sampai verifikasi `/v/{kode}` dan cek keaslian PDF; `bash e2e/jalankan.sh` lokal pada proyek compose terpisah; CI tiap malam, manual, dan pada PR yang mengubah `e2e/`)*
 - [x] Perintah retensi audio lewat `DELETE /v1/uploads/{id}` (C5.6) + cadangan. *(cadangan dan pemulihan #72; `sinora:purge-recordings` dengan klien `DELETE /v1/uploads` #104)*
-- [ ] Skenario dan daftar cek gladi uji mitra; contoh teks untuk uji tempel. *(Belum)*
+- [x] Skenario dan daftar cek gladi uji mitra; contoh teks untuk uji tempel. *(`docs/manual/uji-mitra.md`, `docs/mitra/contoh-uji-tempel-is14.md`; gladi dengan mitra di butir berikut)*
 
 ### M3 · Pekan 8 (6 s.d. 12 Nov): MVP + gladi uji mitra
 - [ ] Pimpin gladi uji mitra (C10): rekaman 60 menit, ≤ 20 menit, sunting, salin, PDF, dan **uji tempel** ke SIGAP oleh mitra (IS-14). *(Belum)*
-- [ ] Skenario demo MVP, data demo, rekaman cadangan, daftar cek demo. *(Sebagian: seeder rapat demo #52 dan `infra/scripts/start.sh`; skenario demo dan daftar cek belum)*
+- [ ] Skenario demo MVP, data demo, rekaman cadangan, daftar cek demo. *(Sebagian: seeder rapat demo #52, `infra/scripts/start.sh`, skenario dan daftar cek di `docs/manual/demo-expo.md`; video dan hasil cadangan belum direkam)*
 - [ ] Laporan evaluasi awal pada split dev untuk dibawa ke demo. *(Belum: `eval/results/` belum ada)*
 
 ### M4 · Pekan 9 s.d. 11 (13 Nov s.d. 3 Des)
@@ -397,7 +397,7 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 - [ ] Evaluasi berkala setiap kali B merilis perubahan pipeline (hasil ke `eval/results/`). *(Belum: `eval/results/` belum ada)*
 - [ ] Evaluasi dengan vs tanpa agenda (KF-22), koreksi glosarium (KF-13), `hotwords`, dan `short_segments: merge`. *(Belum: kode B siap (#56, #58, #59); pengukuran belum)*
 - [x] Uji kinerja (KNF-11, KNF-13, KNF-15). *(`eval/results/20261208_kinerja.md`: KNF-13 59 menit 44 detik dalam 19 menit 3 detik; KNF-15 10 pengguna saat pemrosesan, 0 gagal, p95 86 ms; skrip `eval/scripts/uji_beban.py`. Ulangi di perangkat acuan Brida saat gladi)*
-- [ ] Panduan instalasi (shared hosting + mesin GPU); siapkan protokol uji kegunaan, skenario UAT, dan skenario uji mitra. *(Sebagian: bahan instalasi di `infra/README.md` (#68, #86), runbook AI (#49, #51, #60), `docs/manual/pemulihan.md` (#72); `docs/manual/instalasi.md`, protokol uji kegunaan, UAT, dan uji mitra belum)*
+- [x] Panduan instalasi (shared hosting + mesin GPU); siapkan protokol uji kegunaan, skenario UAT, dan skenario uji mitra. *(`docs/manual/instalasi.md` dengan `sinora:buat-admin` untuk admin pertama; `uji-kegunaan.md`, `uat.md`, dan `uji-mitra.md` di #126)*
 
 ### M5 · Pekan 12 s.d. 13 (4 s.d. 17 Des)
 - [ ] Uji mitra dengan rekaman contoh; demo berakhir dengan mitra menempelkan hasil ke SIGAP di perangkatnya sendiri.
@@ -406,7 +406,7 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 - [ ] Integrasikan dokumentasi API dari A (T11). *(Belum: `docs/api/` kosong)*
 
 ### M6 · Pekan 14 (18 s.d. 24 Des)
-- [ ] Panduan pengguna, video tutorial, paket serah terima (repo, dokumen, kredensial awal, cara instal).
+- [ ] Panduan pengguna, video tutorial, paket serah terima (repo, dokumen, kredensial awal, cara instal). *(Sebagian: panduan pengguna per peran di `docs/manual/panduan-pengguna.md` (tangkapan layar menyusul) dan cara instal di `docs/manual/instalasi.md`; video tutorial dan paket serah terima belum)*
 - [ ] Daftar cek Expo: demo tanpa internet, laptop cadangan, rekaman yang sudah diproses, video cadangan, poster/QR ke dokumentasi.
 
 ## C13. Titik tunggu khusus kamu
