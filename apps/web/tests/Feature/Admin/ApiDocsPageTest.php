@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 /**
  * Halaman Dokumentasi API di aplikasi (KF-17): dibaca dari anotasi controller yang sama
- * dengan `docs/api/`, dan unduhan memakai alamat SINORA ini.
+ * dengan `docs/api/`, contoh memakai alamat SINORA ini, dan unduhan memakai alamat yang sama.
  */
 class ApiDocsPageTest extends TestCase
 {
@@ -30,33 +30,44 @@ class ApiDocsPageTest extends TestCase
     {
         $this->get('/admin/api-tokens/dokumentasi')->assertRedirect('/login');
 
-        foreach (['notulis' => UserRole::Notulis, 'pimpinan' => UserRole::Pimpinan] as $role) {
+        foreach ([UserRole::Notulis, UserRole::Pimpinan] as $role) {
             $user = User::factory()->role($role)->create();
             $this->actingAs($user)->get('/admin/api-tokens/dokumentasi')->assertForbidden();
             $this->actingAs($user)->get('/admin/api-tokens/dokumentasi/openapi.yaml')->assertForbidden();
         }
     }
 
-    public function test_docs_page_shows_endpoint_fields_and_every_status_with_this_app_url(): void
+    public function test_docs_page_lists_every_endpoint_with_params_examples_and_statuses(): void
     {
         $meeting = $this->importedMeeting();
 
         $response = $this->actingAs($this->admin)->get('/admin/api-tokens/dokumentasi')
             ->assertOk()
             ->assertSee('Dokumentasi API')
-            ->assertSee(ApiDocumentation::PATH)
-            ->assertSee('Ambil notula rapat')
             ->assertSee('minutes:read')
-            ->assertSee('60 permintaan per menit per token')
-            // Contoh perintah memakai alamat aplikasi dan rapat sungguhan, bukan alamat contoh Scribe.
-            ->assertSee(url('/api/v1/meetings/'.$meeting->id.'/minutes'))
-            ->assertDontSee(ApiDocumentation::PLACEHOLDER_URL)
-            ->assertSee('jalannya_rapat.teks')
-            ->assertSee('Notula masih memiliki bagian bertanda yang belum dikonfirmasi notulis.');
+            ->assertSee('meetings:write')
+            ->assertDontSee(ApiDocumentation::PLACEHOLDER_URL);
 
-        foreach ([200, 401, 403, 404, 409, 429] as $status) {
-            $response->assertSee('data-test="status-'.$status.'"', false);
+        foreach (app(ApiDocumentation::class)->endpoints() as $endpoint) {
+            $response->assertSee('href="#'.$endpoint->anchor().'"', false)
+                ->assertSee('id="'.$endpoint->anchor().'"', false)
+                ->assertSee($endpoint->path)
+                ->assertSee($endpoint->summary());
+            foreach ($endpoint->responses() as $status) {
+                $response->assertSee('data-test="status-'.$endpoint->anchor().'-'.$status['status'].'"', false);
+            }
         }
+
+        // Contoh memakai alamat aplikasi dan rapat sungguhan.
+        $response->assertSee(url('/api/v1/meetings/'.$meeting->id.'/minutes'))
+            ->assertSee(url('/api/v1/meetings/'.$meeting->id.'/document'))
+            ->assertSee(url('/api/v1/meetings?status=final,awaiting_signature&per_halaman=20'))
+            // Parameter dan isi permintaan dari anotasi.
+            ->assertSee('diperbarui_sejak')
+            ->assertSee('notulis_email')
+            ->assertSee('referensi_eksternal')
+            ->assertSee('X-Sinora-Sha256')
+            ->assertSee('Notula masih memiliki bagian bertanda yang belum dikonfirmasi notulis.');
     }
 
     public function test_docs_page_falls_back_to_documented_example_id_without_meetings(): void
@@ -66,7 +77,7 @@ class ApiDocsPageTest extends TestCase
             ->assertSee(url('/api/v1/meetings/01jb2v9k3m4n5p6q7r8s9t0vwx/minutes'));
     }
 
-    public function test_token_page_links_to_docs(): void
+    public function test_token_page_links_to_docs_and_highlights_menu(): void
     {
         $this->actingAs($this->admin)->get('/admin/api-tokens')
             ->assertOk()

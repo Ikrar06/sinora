@@ -20,11 +20,11 @@ if (! class_exists(Defaults::class)) {
 
 return [
     'title' => 'API SINORA',
-    'description' => 'API baca-saja untuk mengambil notula rapat dari SINORA.',
+    'description' => 'API untuk sistem lain (misalnya SIGAP): mencari rapat, mengambil notula, mengunduh PDF bertanda tangan, dan membuat rapat.',
     'intro_text' => <<<'INTRO'
-        API ini dipakai sistem lain (misalnya SIGAP) untuk mengambil notula rapat yang disusun SINORA: metadata rapat dengan nama kolom formulir SIGAP dan bagian Jalannya Rapat sebagai teks bernomor serta larik paragraf.
+        API ini dipakai sistem lain (misalnya SIGAP) untuk bekerja dengan rapat dan notula di SINORA: mencari rapat dan memantau perubahannya, mengambil jalannya rapat (teks bernomor dan larik paragraf) beserta rinciannya, mengunduh PDF notula bertanda tangan, dan membuat rapat dari undangan.
 
-        <aside>API ini baca-saja. Batasnya 60 permintaan per menit untuk setiap token; permintaan berikutnya dijawab <code>429</code>. Setiap pembacaan dicatat di log aktivitas.</aside>
+        <aside>Membaca butuh token dengan kemampuan <code>minutes:read</code>; membuat rapat butuh <code>meetings:write</code>. Narasi, tinjauan, dan tanda tangan tetap dilakukan di SINORA. Batasnya 60 permintaan per menit untuk setiap token; permintaan berikutnya dijawab <code>429</code>. Setiap pemanggilan dicatat di log aktivitas.</aside>
         INTRO,
     // Alamat contoh di dokumentasi; ganti dengan alamat instalasi lewat SCRIBE_BASE_URL saat membuat ulang.
     'base_url' => env('SCRIBE_BASE_URL', 'https://sinora.example.go.id'),
@@ -38,7 +38,8 @@ return [
     ],
     'type' => 'static',
     'theme' => 'default',
-    'static' => ['output_path' => '../../docs/api'],
+    // Jalur absolut: Flysystem menolak jalur relatif berisi '..' saat menyalin aset.
+    'static' => ['output_path' => realpath(base_path('../..')).'/docs/api'],
     'laravel' => ['add_routes' => false, 'docs_url' => '/docs', 'assets_directory' => null, 'middleware' => []],
     'external' => ['html_attributes' => []],
     // Dokumen statis di repo: tanpa tombol coba langsung.
@@ -50,12 +51,12 @@ return [
         'name' => 'Authorization',
         'use_value' => null,
         'placeholder' => '{TOKEN_API}',
-        'extra_info' => 'Token dibuat admin SINORA di halaman <b>Admin, Token API</b> dengan kemampuan <code>minutes:read</code>. Token hanya ditampilkan sekali saat dibuat; simpan di sisi server sistem pemanggil, jangan di peramban.',
+        'extra_info' => 'Token dibuat admin SINORA di halaman <b>Admin, Token API</b>. Setiap token punya kemampuan <code>minutes:read</code> (membaca); centang Boleh membuat rapat untuk menambah <code>meetings:write</code>. Token hanya ditampilkan sekali saat dibuat; simpan di sisi server sistem pemanggil, jangan di peramban.',
     ],
     'example_languages' => ['bash', 'php', 'javascript'],
     'postman' => ['enabled' => true, 'overrides' => []],
     'openapi' => ['enabled' => true, 'version' => '3.0.3', 'overrides' => [], 'generators' => []],
-    'groups' => ['default' => 'Notula', 'order' => []],
+    'groups' => ['default' => 'Notula', 'order' => ['Rapat', 'Notula']],
     'logo' => false,
     // Tanpa tanggal agar pembuatan ulang tidak mengubah berkas bila isi API sama.
     'last_updated' => 'Versi API: v1',

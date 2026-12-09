@@ -2,14 +2,18 @@
 
 namespace App\Domain\Notulensi\Formatters;
 
+use App\Enums\MinuteSection;
 use App\Models\Meeting;
 use App\Models\Minute;
+use App\Models\MinuteItem;
 use App\Models\PublishedDocument;
 
 /**
  * Isi respons API baca-saja KF-17 (ROLE_A_WEB.md A6.10): metadata rapat
  * dengan nama field formulir SIGAP dan Jalannya Rapat sebagai teks bernomor
- * (sama persis dengan Salin Teks, KF-24) serta larik paragraf.
+ * (sama persis dengan Salin Teks, KF-24) serta larik paragraf, ditambah
+ * rincian (pokok pembahasan, keputusan, tindak lanjut, dan lainnya) dan data
+ * verifikasi dokumen terbit. Kolom baru hanya ditambahkan, tidak diubah.
  */
 final class SigapMinutesPayload
 {
@@ -46,6 +50,53 @@ final class SigapMinutesPayload
                 'teks' => SigapTextFormatter::format($paragraphs),
                 'paragraf' => $paragraphs,
             ],
+            'rincian' => self::details($minute, $speakers),
+            'verifikasi' => $document?->verification_code !== null ? [
+                'kode' => $document->verification_code,
+                'url' => route('verify.show', ['code' => $document->verification_code]),
+                'sha256' => $document->sha256,
+            ] : null,
         ];
+    }
+
+    /**
+     * Butir rincian per bagian, urut seperti di notula. Bagian tanpa butir tidak dikirim.
+     *
+     * @return list<array{bagian: string, judul: string, butir: list<array{teks: string, topik: string|null, penanggung_jawab: string|null, tenggat: string|null}>}>
+     */
+    private static function details(Minute $minute, SpeakerNames $speakers): array
+    {
+        $items = $minute->items()
+            ->where('section', '!=', MinuteSection::JalannyaRapat->value)
+            ->with('topic:id,title')
+            ->orderBy('position')
+            ->get()
+            ->groupBy(fn (MinuteItem $item): string => $item->section->value);
+
+        $sections = [];
+        foreach (MinuteSection::cases() as $section) {
+            $group = $items->get($section->value);
+            if ($section === MinuteSection::JalannyaRapat || $group === null) {
+                continue;
+            }
+            $butir = [];
+            foreach ($group as $item) {
+                $text = SigapTextFormatter::format([$item->text], $speakers, numbered: false);
+                if ($text === '') {
+                    continue;
+                }
+                $butir[] = [
+                    'teks' => $text,
+                    'topik' => $item->topic?->title,
+                    'penanggung_jawab' => $item->assignee,
+                    'tenggat' => $item->due_date?->toDateString(),
+                ];
+            }
+            if ($butir !== []) {
+                $sections[] = ['bagian' => $section->value, 'judul' => $section->label(), 'butir' => $butir];
+            }
+        }
+
+        return $sections;
     }
 }

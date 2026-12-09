@@ -2,13 +2,17 @@
 
 namespace App\Support;
 
+use App\Http\Controllers\Api\MeetingIndexController;
 use App\Http\Controllers\Api\MeetingMinutesController;
-use ReflectionMethod;
+use App\Http\Controllers\Api\MeetingPdfController;
+use App\Http\Controllers\Api\MeetingShowController;
+use App\Http\Controllers\Api\MeetingStoreController;
+use App\Livewire\Admin\ApiTokenIndex;
 
 /**
- * Isi halaman Dokumentasi API di aplikasi, dibaca dari anotasi Scribe di
- * `MeetingMinutesController::__invoke`. Sumbernya sama dengan `docs/api/`
- * (`composer docs:api`), jadi halaman ini tidak bisa tertinggal dari API.
+ * Isi halaman Dokumentasi API di aplikasi: daftar endpoint KF-17, masing-masing dibaca
+ * dari anotasi Scribe controller-nya (`ApiEndpointDoc`). Sumbernya sama dengan
+ * `docs/api/` (`composer docs:api`), jadi halaman ini tidak bisa tertinggal dari API.
  */
 final class ApiDocumentation
 {
@@ -21,119 +25,31 @@ final class ApiDocumentation
     /** Alamat contoh di berkas hasil Scribe; diganti alamat SINORA ini saat diunduh. */
     public const PLACEHOLDER_URL = 'https://sinora.example.go.id';
 
-    public const PATH = '/api/v1/meetings/{meeting_id}/minutes';
-
-    private string $doc;
-
-    public function __construct()
-    {
-        $this->doc = (string) (new ReflectionMethod(MeetingMinutesController::class, '__invoke'))->getDocComment();
-    }
-
     /**
-     * Baris-baris docblock tanpa penanda komentar.
+     * Endpoint berurutan seperti alur pemakaian: cari rapat, lihat detail, ambil notula, unduh PDF, buat rapat.
      *
-     * @return list<string>
+     * @return list<ApiEndpointDoc>
      */
-    private function lines(): array
+    public function endpoints(): array
     {
-        $lines = [];
-        foreach (preg_split('/\R/', $this->doc) ?: [] as $line) {
-            $line = (string) preg_replace('/^\s*(\/\*\*|\*\/|\*)\s?/', '', $line);
-            $lines[] = rtrim($line);
-        }
-
-        return $lines;
+        return [
+            new ApiEndpointDoc('GET', '/api/v1/meetings', MeetingIndexController::class, ApiTokenIndex::ABILITY),
+            new ApiEndpointDoc('GET', '/api/v1/meetings/{id}', MeetingShowController::class, ApiTokenIndex::ABILITY),
+            new ApiEndpointDoc('GET', '/api/v1/meetings/{meeting_id}/minutes', MeetingMinutesController::class, ApiTokenIndex::ABILITY),
+            new ApiEndpointDoc('GET', '/api/v1/meetings/{meeting_id}/document', MeetingPdfController::class, ApiTokenIndex::ABILITY),
+            new ApiEndpointDoc('POST', '/api/v1/meetings', MeetingStoreController::class, ApiTokenIndex::WRITE_ABILITY),
+        ];
     }
 
-    public function summary(): string
+    public function endpoint(string $controller): ApiEndpointDoc
     {
-        foreach ($this->lines() as $line) {
-            if ($line !== '') {
-                return $line;
+        foreach ($this->endpoints() as $endpoint) {
+            if ($endpoint->controller === $controller) {
+                return $endpoint;
             }
         }
 
-        return '';
-    }
-
-    /** Paragraf penjelasan setelah judul, sebelum tag pertama, digabung menjadi satu kalimat utuh. */
-    public function description(): string
-    {
-        $body = [];
-        $started = false;
-        foreach ($this->lines() as $line) {
-            if (str_starts_with($line, '@')) {
-                break;
-            }
-            if (! $started) {
-                $started = $line !== '';
-
-                continue;
-            }
-            $body[] = $line;
-        }
-
-        return trim((string) preg_replace('/\s+/', ' ', implode(' ', $body)));
-    }
-
-    /** Keterangan parameter `meeting_id` tanpa bagian `Example:`. */
-    public function meetingIdDescription(): string
-    {
-        preg_match('/@urlParam meeting_id \S+ required (.*?)(?: Example: (\S+))?$/m', $this->doc, $match);
-
-        return trim($match[1] ?? '');
-    }
-
-    public function exampleMeetingId(): string
-    {
-        preg_match('/@urlParam meeting_id .* Example: (\S+)$/m', $this->doc, $match);
-
-        return $match[1] ?? '';
-    }
-
-    /**
-     * Respons terdokumentasi, berurutan: kode status, skenario, dan isi (JSON yang sudah diurai).
-     *
-     * @return list<array{status: int, scenario: string, body: array<mixed>}>
-     */
-    public function responses(): array
-    {
-        preg_match_all('/@response (\d{3}) scenario="([^"]*)" (\{.*\})\s*$/m', $this->doc, $matches, PREG_SET_ORDER);
-
-        return array_map(fn (array $m): array => [
-            'status' => (int) $m[1],
-            'scenario' => $m[2],
-            'body' => (array) json_decode($m[3], true, flags: JSON_THROW_ON_ERROR),
-        ], $matches);
-    }
-
-    /** Contoh respons 200, rapi untuk ditampilkan. */
-    public function successExample(): string
-    {
-        foreach ($this->responses() as $response) {
-            if ($response['status'] === 200) {
-                return self::prettyJson($response['body']);
-            }
-        }
-
-        return '{}';
-    }
-
-    /**
-     * Kolom respons: nama (dengan titik untuk kolom bersarang), tipe, dan keterangan.
-     *
-     * @return list<array{name: string, type: string, description: string}>
-     */
-    public function fields(): array
-    {
-        preg_match_all('/@responseField (\S+) (\S+) (.*)$/m', $this->doc, $matches, PREG_SET_ORDER);
-
-        return array_map(fn (array $m): array => [
-            'name' => $m[1],
-            'type' => $m[2],
-            'description' => trim($m[3]),
-        ], $matches);
+        throw new \InvalidArgumentException("Endpoint {$controller} tidak terdaftar.");
     }
 
     /**
@@ -142,7 +58,6 @@ final class ApiDocumentation
     public static function download(string $file, string $baseUrl): string
     {
         $content = (string) file_get_contents(resource_path('api/'.$file));
-
         $baseUrl = rtrim($baseUrl, '/');
 
         // Koleksi Postman menulis garis miring sebagai `\/`; ganti kedua bentuk.
@@ -159,5 +74,26 @@ final class ApiDocumentation
     public static function prettyJson(array $data): string
     {
         return (string) json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * Larik PHP bergaya Laravel untuk contoh permintaan (`['kunci' => 'nilai']`).
+     *
+     * @param  array<mixed>  $data
+     */
+    public static function phpArray(array $data, int $indent = 1): string
+    {
+        $pad = str_repeat('    ', $indent);
+        $lines = [];
+        foreach ($data as $key => $value) {
+            $rendered = match (true) {
+                is_array($value) => '['.implode(', ', array_map(fn ($v): string => var_export($v, true), $value)).']',
+                is_bool($value) => $value ? 'true' : 'false',
+                default => var_export($value, true),
+            };
+            $lines[] = $pad.(is_int($key) ? '' : var_export($key, true).' => ').$rendered.',';
+        }
+
+        return "[\n".implode("\n", $lines)."\n".str_repeat('    ', $indent - 1).']';
     }
 }
