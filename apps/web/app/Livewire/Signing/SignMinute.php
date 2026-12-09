@@ -179,7 +179,9 @@ class SignMinute extends Component
         $minute = $meeting->currentMinute;
         $awaiting = $minute?->status === MinuteStatus::AwaitingSignature;
         $items = $awaiting ? $minute->items()->get() : collect();
-        $signatures = $awaiting ? $minute->signatures()->with('user:id,name,jabatan')->get()->keyBy(fn ($s) => $s->role->value) : collect();
+        // Notula final juga memuat tanda tangannya untuk kartu dokumen terbit.
+        $withSignatures = $awaiting || $minute?->status === MinuteStatus::Final;
+        $signatures = $withSignatures ? $minute->signatures()->with('user:id,name,jabatan')->get()->keyBy(fn ($s) => $s->role->value) : collect();
 
         $signers = [];
         foreach (MinuteSigning::requiredRoles($meeting) as $role) {

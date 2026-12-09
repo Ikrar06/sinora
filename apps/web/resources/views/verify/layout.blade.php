@@ -29,7 +29,13 @@
         header .org { color:#f0d1d1; font-size:14px; }
         header .judul { color:#fff; opacity:.85; font-size:13px; margin-top:2px; }
         .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:16px; }
-        h1 { font-size:20px; margin:0 0 4px; }
+        h1 { font-size:22px; font-weight:700; letter-spacing:-.01em; margin:0 0 4px; }
+        /* Lambang terdaftar: perisai bercentang di samping judul. */
+        .terdaftar { display:flex; align-items:center; gap:14px; }
+        .terdaftar svg { flex:none; width:52px; height:52px; padding:12px; border-radius:14px; color:var(--ok); background:var(--ok-bg); }
+        .terdaftar h1 { margin:6px 0 0; }
+        .kode { margin-top:14px; padding:10px 12px; border-radius:10px; background:var(--bg); color:var(--muted); font-size:14px; }
+        .kode code { color:var(--ink); font-size:15px; font-weight:700; }
         h2 { font-size:16px; margin:0 0 12px; }
         .muted { color:var(--muted); font-size:14px; }
         dl { margin:16px 0 0; display:grid; grid-template-columns:1fr; gap:12px; }
