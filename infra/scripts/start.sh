@@ -100,6 +100,11 @@ fi
 artisan() { "${dc[@]}" exec -T -u www-data web php artisan "$@"; }
 artisan package:discover >/dev/null || \
     echo "Peringatan: php artisan package:discover gagal; lihat: docker compose -f infra/docker-compose.yml --profile shared-hosting-like logs web"
+# Migrasi baru dari git pull (mis. tabel notifications, #116) tidak jalan sendiri; tanpa ini
+# dasbor galat 500. mysql sudah sehat karena web bergantung pada service_healthy.
+if ! artisan migrate --force --no-interaction; then
+    echo "Peringatan: php artisan migrate gagal. Halaman yang memakai tabel baru bisa galat 500; lihat keluaran di atas."
+fi
 artisan view:clear >/dev/null 2>&1 || true
 artisan config:clear >/dev/null 2>&1 || true
 
