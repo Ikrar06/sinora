@@ -306,7 +306,7 @@ Klik **Simpan pengaturan**. Penanda tangan bawaan dan masa simpan berlaku untuk 
 
 **Token API** membuat token untuk sistem lain, misalnya SIGAP, yang mengambil rapat, notula, dan PDF bertanda tangan lewat API.
 
-1. Isi **Nama token** (misalnya "SIGAP Brida") dan **Masa berlaku** (30 hari, 90 hari, 365 hari, atau **Tanpa batas**). Centang **Boleh membuat rapat** hanya bila sistem itu juga mengirim undangan rapat ke SINORA. Lalu klik **Buat token**.
+1. Isi **Nama token** (misalnya "SIGAP Brida") dan **Masa berlaku** (30 hari, 90 hari, 365 hari, atau **Tanpa batas**). Centang **Boleh membuat dan mengubah rapat** hanya bila sistem itu juga mengirim undangan rapat ke SINORA (membuat, menjadwal ulang, atau membatalkan rapat yang belum direkam). Lalu klik **Buat token**.
 2. Salin token yang tampil. Token **hanya ditampilkan sekali**. Klik **Sudah saya salin** setelah disimpan di tempat aman.
 3. **Cabut** menghentikan akses sistem yang memakai token itu. Kolom **Kemampuan** menunjukkan apakah token hanya membaca atau juga boleh membuat rapat.
 

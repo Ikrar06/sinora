@@ -2,11 +2,14 @@
 
 namespace App\Support;
 
+use App\Http\Controllers\Api\MeetingDestroyController;
 use App\Http\Controllers\Api\MeetingIndexController;
 use App\Http\Controllers\Api\MeetingMinutesController;
 use App\Http\Controllers\Api\MeetingPdfController;
 use App\Http\Controllers\Api\MeetingShowController;
 use App\Http\Controllers\Api\MeetingStoreController;
+use App\Http\Controllers\Api\MeetingUpdateController;
+use App\Http\Controllers\Api\TokenShowController;
 use App\Livewire\Admin\ApiTokenIndex;
 
 /**
@@ -26,18 +29,22 @@ final class ApiDocumentation
     public const PLACEHOLDER_URL = 'https://sinora.example.go.id';
 
     /**
-     * Endpoint berurutan seperti alur pemakaian: cari rapat, lihat detail, ambil notula, unduh PDF, buat rapat.
+     * Endpoint berurutan seperti alur pemakaian: cek token, cari rapat, lihat detail, ambil notula, unduh PDF,
+     * lalu buat, ubah, dan hapus rapat dari undangan.
      *
      * @return list<ApiEndpointDoc>
      */
     public function endpoints(): array
     {
         return [
+            new ApiEndpointDoc('GET', '/api/v1/token', TokenShowController::class, 'token aktif apa pun'),
             new ApiEndpointDoc('GET', '/api/v1/meetings', MeetingIndexController::class, ApiTokenIndex::ABILITY),
             new ApiEndpointDoc('GET', '/api/v1/meetings/{id}', MeetingShowController::class, ApiTokenIndex::ABILITY),
             new ApiEndpointDoc('GET', '/api/v1/meetings/{meeting_id}/minutes', MeetingMinutesController::class, ApiTokenIndex::ABILITY),
             new ApiEndpointDoc('GET', '/api/v1/meetings/{meeting_id}/document', MeetingPdfController::class, ApiTokenIndex::ABILITY),
             new ApiEndpointDoc('POST', '/api/v1/meetings', MeetingStoreController::class, ApiTokenIndex::WRITE_ABILITY),
+            new ApiEndpointDoc('PATCH', '/api/v1/meetings/{id}', MeetingUpdateController::class, ApiTokenIndex::WRITE_ABILITY),
+            new ApiEndpointDoc('DELETE', '/api/v1/meetings/{id}', MeetingDestroyController::class, ApiTokenIndex::WRITE_ABILITY),
         ];
     }
 

@@ -8,6 +8,8 @@ use App\Http\Controllers\Api\MeetingIndexController;
 use App\Http\Controllers\Api\MeetingMinutesController;
 use App\Http\Controllers\Api\MeetingShowController;
 use App\Http\Controllers\Api\MeetingStoreController;
+use App\Http\Controllers\Api\MeetingUpdateController;
+use App\Http\Controllers\Api\TokenShowController;
 use App\Models\User;
 use App\Support\ApiDocumentation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -84,6 +86,15 @@ class ApiDocsTest extends TestCase
         $body = app(ApiDocumentation::class)->endpoint(MeetingStoreController::class)->exampleBody();
         $created = $this->postJson('/api/v1/meetings', $body)->assertCreated()->json();
         $this->assertSameShape($this->example(MeetingStoreController::class), $created);
+
+        $patch = app(ApiDocumentation::class)->endpoint(MeetingUpdateController::class)->exampleBody();
+        $updated = $this->patchJson("/api/v1/meetings/{$created['meeting_id']}", $patch)->assertOk()->json();
+        $this->assertSameShape($this->example(MeetingUpdateController::class), $updated);
+
+        $this->deleteJson("/api/v1/meetings/{$created['meeting_id']}")->assertNoContent();
+
+        $token = $this->getJson('/api/v1/token')->assertOk()->json();
+        $this->assertSameShape($this->example(TokenShowController::class), $token);
     }
 
     public function test_generated_docs_cover_every_endpoint_status_and_field(): void

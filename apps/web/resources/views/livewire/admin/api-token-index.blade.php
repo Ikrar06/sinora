@@ -25,8 +25,8 @@
             <flux:select.option value="365">1 tahun</flux:select.option>
             <flux:select.option value="">Tanpa batas</flux:select.option>
         </flux:select>
-        <flux:checkbox wire:model="canCreateMeetings" label="Boleh membuat rapat"
-            description="Sistem pemanggil dapat membuat rapat berstatus Dijadwalkan, misalnya dari undangan SIGAP. Perekaman, tinjauan, dan tanda tangan tetap di SINORA." />
+        <flux:checkbox wire:model="canCreateMeetings" label="Boleh membuat dan mengubah rapat"
+            description="Sistem pemanggil dapat membuat rapat berstatus Dijadwalkan dari undangan SIGAP, lalu mengubah atau menghapusnya selama belum direkam. Perekaman, tinjauan, dan tanda tangan tetap di SINORA." />
         <flux:button variant="primary" type="submit">Buat token</flux:button>
     </form>
 

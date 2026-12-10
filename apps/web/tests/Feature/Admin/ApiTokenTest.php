@@ -80,7 +80,7 @@ class ApiTokenTest extends TestCase
         $this->assertSame(['minutes:read', 'meetings:write'], Activity::query()->where('event', 'api_token_created')->sole()->properties['abilities']);
 
         // Tabel token menampilkan kemampuan tambahan.
-        $this->get('/admin/api-tokens')->assertSee('Boleh membuat rapat')->assertSee('Buat rapat');
+        $this->get('/admin/api-tokens')->assertSee('Boleh membuat dan mengubah rapat')->assertSee('Buat rapat');
     }
 
     public function test_token_without_expiry_and_validation(): void

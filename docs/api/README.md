@@ -9,6 +9,9 @@ API integrasi (KF-17, ADR-005):
 | `GET /api/v1/meetings/{meeting_id}/minutes` | `minutes:read` |
 | `GET /api/v1/meetings/{meeting_id}/document` | `minutes:read` |
 | `POST /api/v1/meetings` | `meetings:write` |
+| `PATCH /api/v1/meetings/{id}` | `meetings:write` |
+| `DELETE /api/v1/meetings/{id}` | `meetings:write` |
+| `GET /api/v1/token` | token aktif apa pun |
 
 | Berkas | Isi |
 |---|---|
@@ -16,13 +19,13 @@ API integrasi (KF-17, ADR-005):
 | `openapi.yaml` | Spesifikasi OpenAPI 3.0.3 |
 | `collection.json` | Koleksi Postman |
 
-Token dibuat admin di halaman Admin, Token API. Setiap token punya `minutes:read`; `meetings:write` hanya bila **Boleh membuat rapat** dicentang.
+Token dibuat admin di halaman Admin, Token API. Setiap token punya `minutes:read`; `meetings:write` hanya bila **Boleh membuat dan mengubah rapat** dicentang.
 
 Di aplikasi, admin bisa membuka **Admin, Token API, Dokumentasi API** (`/admin/api-tokens/dokumentasi`). Halaman itu dibaca dari anotasi controller yang sama dengan berkas di folder ini, dan menyediakan unduhan `openapi.yaml` serta `collection.json` dengan alamat contoh diganti alamat SINORA yang sedang berjalan. Karena `docs/` tidak ikut dirilis ke hosting, kedua berkas itu disalin ke `apps/web/resources/api/`.
 
 ## Memperbarui
 
-Isi folder ini dibuat Scribe dari anotasi metode `__invoke` di controller `apps/web/app/Http/Controllers/Api/Meeting*Controller.php`; jangan disunting tangan. Setelah mengubah API atau anotasinya:
+Isi folder ini dibuat Scribe dari anotasi metode `__invoke` di controller `apps/web/app/Http/Controllers/Api/*Controller.php`; jangan disunting tangan. Setelah mengubah API atau anotasinya:
 
 ```bash
 cd apps/web && composer docs:api

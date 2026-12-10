@@ -8,6 +8,9 @@ servers:
     url: 'https://sinora.example.go.id'
 tags:
   -
+    name: Token
+    description: ''
+  -
     name: Rapat
     description: ''
   -
@@ -23,6 +26,92 @@ security:
   -
     default: []
 paths:
+  /api/v1/token:
+    get:
+      summary: 'Cek token'
+      operationId: cekToken
+      description: "Mengembalikan nama token, kemampuannya, dan pemiliknya. Berlaku untuk token apa pun yang masih aktif, tanpa\nkemampuan khusus. Pakai untuk menguji koneksi dan token saat memasang integrasi."
+      parameters: []
+      responses:
+        200:
+          description: 'Token aktif'
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  nama_token: SIGAP
+                  kemampuan:
+                    - 'minutes:read'
+                    - 'meetings:write'
+                  pemilik:
+                    nama: 'Admin SINORA'
+                    peran: admin
+                    peran_label: Administrator
+                  dibuat_pada: '2026-12-10T09:00:00+08:00'
+                  berlaku_sampai: null
+                properties:
+                  nama_token:
+                    type: string
+                    example: SIGAP
+                    description: 'Nama token yang diberikan admin saat membuatnya.'
+                  kemampuan:
+                    type: array
+                    example:
+                      - 'minutes:read'
+                      - 'meetings:write'
+                    description: 'Kemampuan token: `minutes:read` (membaca), `meetings:write` (membuat, mengubah, dan menghapus rapat Dijadwalkan).'
+                    items:
+                      type: string
+                  pemilik:
+                    type: object
+                    properties:
+                      nama:
+                        type: string
+                        example: 'Admin SINORA'
+                        description: 'Nama akun pemilik token; rapat yang terlihat mengikuti hak akun ini.'
+                      peran:
+                        type: string
+                        example: admin
+                        description: 'Peran akun pemilik: `admin`, `notulis`, atau `pimpinan`.'
+                      peran_label:
+                        type: string
+                        example: Administrator
+                        description: 'Nama peran untuk ditampilkan.'
+                  dibuat_pada:
+                    type: string
+                    example: '2026-12-10T09:00:00+08:00'
+                    description: 'Waktu token dibuat (ISO 8601, WITA).'
+                  berlaku_sampai:
+                    type: string
+                    example: null
+                    description: 'Waktu token kedaluwarsa; `null` bila berlaku sampai dicabut admin.'
+        401:
+          description: 'Tanpa token, token dicabut, atau token tidak dikenal'
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  message: Unauthenticated.
+                properties:
+                  message:
+                    type: string
+                    example: Unauthenticated.
+        429:
+          description: 'Melebihi 60 permintaan per menit'
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  message: 'Too Many Attempts.'
+                properties:
+                  message:
+                    type: string
+                    example: 'Too Many Attempts.'
+      tags:
+        - Token
   /api/v1/meetings:
     get:
       summary: 'Daftar rapat'
@@ -379,12 +468,12 @@ paths:
                 dari:
                   type: string
                   description: 'Must be a valid date in the format <code>Y-m-d</code>.'
-                  example: '2026-12-09'
+                  example: '2026-12-10'
                   nullable: true
                 sampai:
                   type: string
                   description: 'Must be a valid date in the format <code>Y-m-d</code>. Kolom value wajib berupa tanggal setelah atau sama dengan <code>dari</code>.'
-                  example: '2053-01-01'
+                  example: '2053-01-02'
                   nullable: true
                 q:
                   type: string
@@ -399,7 +488,7 @@ paths:
                 diperbarui_sejak:
                   type: string
                   description: 'Kolom value wajib berupa tanggal yang sah.'
-                  example: '2026-12-09T17:13:52'
+                  example: '2026-12-10T06:41:51'
                   nullable: true
                 per_halaman:
                   type: integer
@@ -648,7 +737,6 @@ paths:
                   type: string
                   description: 'Keterangan waktu yang tercetak di notula; bawaan "HH.MM WITA s.d. selesai".'
                   example: '09.00 WITA s.d. 12.00 WITA'
-                  nullable: true
                 tempat:
                   type: string
                   description: 'Tempat rapat.'
@@ -665,17 +753,14 @@ paths:
                   type: string
                   description: 'Email akun pimpinan SINORA yang aktif, bila pimpinan ikut melihat atau menandatangani notula.'
                   example: pimpinan@sinora.test
-                  nullable: true
                 tanda_tangan_pimpinan:
                   type: boolean
                   description: 'Notula juga ditandatangani pimpinan; wajib disertai `pimpinan_email`. Bawaan `false`.'
                   example: true
-                  nullable: true
                 keterangan_ringkas_peserta:
                   type: string
                   description: 'Keterangan ringkas peserta.'
                   example: 'Perwakilan bidang dan sekretariat'
-                  nullable: true
                 peserta:
                   type: array
                   description: 'Daftar nama peserta, paling banyak 100.'
@@ -688,12 +773,10 @@ paths:
                   type: string
                   description: 'Agenda rapat.'
                   example: 'Penyusunan laporan inovasi daerah'
-                  nullable: true
                 referensi_eksternal:
                   type: string
                   description: 'ID dari sistem pemanggil, unik; mencegah rapat ganda saat permintaan dikirim ulang.'
                   example: SIGAP-UND-2026-0142
-                  nullable: true
               required:
                 - nama_acara
                 - tanggal
@@ -928,6 +1011,366 @@ paths:
                   message:
                     type: string
                     example: 'Rapat tidak ditemukan.'
+        429:
+          description: 'Melebihi 60 permintaan per menit'
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  message: 'Too Many Attempts.'
+                properties:
+                  message:
+                    type: string
+                    example: 'Too Many Attempts.'
+      tags:
+        - Rapat
+    patch:
+      summary: 'Ubah rapat'
+      operationId: ubahRapat
+      description: "Mengubah sebagian data rapat: kirim hanya kolom yang berubah, nama kolom sama dengan Buat rapat. Hanya untuk\nrapat berstatus `scheduled` yang belum punya rekaman; setelah perekaman dimulai, data rapat diubah notulis di\nSINORA dan permintaan ini dijawab 409. Kirim `pimpinan_email` bernilai `null` untuk melepas akun pimpinan\n(sekaligus mematikan tanda tangan pimpinan). Pemilik token harus admin atau notulis rapat itu; selain itu 403."
+      parameters: []
+      responses:
+        200:
+          description: 'Rapat diubah'
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  meeting_id: 01jb2v9k3m4n5p6q7r8s9t0vwx
+                  referensi_eksternal: SIGAP-UND-2026-0142
+                  status: scheduled
+                  status_label: Dijadwalkan
+                  rapat:
+                    nama_acara: 'Rapat Koordinasi Inovasi Daerah'
+                    tanggal: '2026-12-16'
+                    hari_tanggal: 'Rabu, 16 Desember 2026'
+                    waktu_mulai: '13:30'
+                    waktu_pelaksanaan: '13.30 WITA s.d. selesai'
+                    tempat: 'Aula Brida'
+                    pimpinan_rapat: 'Kepala Bidang Inovasi'
+                    nama_notulis: 'Notulis Demo'
+                    keterangan_ringkas_peserta: 'Perwakilan bidang dan sekretariat'
+                    peserta:
+                      - 'Kepala Bidang Inovasi'
+                      - 'Sekretaris Brida'
+                      - 'Kepala Bidang Riset'
+                    agenda: 'Penyusunan laporan inovasi daerah'
+                  notula:
+                    tersedia: false
+                    versi: null
+                    terbit_terakhir: null
+                    riwayat_terbit: []
+                  dibuat_pada: '2026-12-10T09:30:00+08:00'
+                  diperbarui_pada: '2026-12-11T08:00:00+08:00'
+                  tautan:
+                    detail: 'https://sinora.example.go.id/api/v1/meetings/01jb2v9k3m4n5p6q7r8s9t0vwx'
+                    notula: null
+                    dokumen: null
+                properties:
+                  meeting_id:
+                    type: string
+                    example: 01jb2v9k3m4n5p6q7r8s9t0vwx
+                  referensi_eksternal:
+                    type: string
+                    example: SIGAP-UND-2026-0142
+                  status:
+                    type: string
+                    example: scheduled
+                  status_label:
+                    type: string
+                    example: Dijadwalkan
+                  rapat:
+                    type: object
+                    properties:
+                      nama_acara:
+                        type: string
+                        example: 'Rapat Koordinasi Inovasi Daerah'
+                      tanggal:
+                        type: string
+                        example: '2026-12-16'
+                      hari_tanggal:
+                        type: string
+                        example: 'Rabu, 16 Desember 2026'
+                      waktu_mulai:
+                        type: string
+                        example: '13:30'
+                      waktu_pelaksanaan:
+                        type: string
+                        example: '13.30 WITA s.d. selesai'
+                      tempat:
+                        type: string
+                        example: 'Aula Brida'
+                      pimpinan_rapat:
+                        type: string
+                        example: 'Kepala Bidang Inovasi'
+                      nama_notulis:
+                        type: string
+                        example: 'Notulis Demo'
+                      keterangan_ringkas_peserta:
+                        type: string
+                        example: 'Perwakilan bidang dan sekretariat'
+                      peserta:
+                        type: array
+                        example:
+                          - 'Kepala Bidang Inovasi'
+                          - 'Sekretaris Brida'
+                          - 'Kepala Bidang Riset'
+                        items:
+                          type: string
+                      agenda:
+                        type: string
+                        example: 'Penyusunan laporan inovasi daerah'
+                  notula:
+                    type: object
+                    properties:
+                      tersedia:
+                        type: boolean
+                        example: false
+                      versi:
+                        type: string
+                        example: null
+                        nullable: true
+                      terbit_terakhir:
+                        type: string
+                        example: null
+                        nullable: true
+                      riwayat_terbit:
+                        type: array
+                        example: []
+                  dibuat_pada:
+                    type: string
+                    example: '2026-12-10T09:30:00+08:00'
+                  diperbarui_pada:
+                    type: string
+                    example: '2026-12-11T08:00:00+08:00'
+                  tautan:
+                    type: object
+                    properties:
+                      detail:
+                        type: string
+                        example: 'https://sinora.example.go.id/api/v1/meetings/01jb2v9k3m4n5p6q7r8s9t0vwx'
+                      notula:
+                        type: string
+                        example: null
+                        nullable: true
+                      dokumen:
+                        type: string
+                        example: null
+                        nullable: true
+        401:
+          description: 'Tanpa token atau token tidak dikenal'
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  message: Unauthenticated.
+                properties:
+                  message:
+                    type: string
+                    example: Unauthenticated.
+        403:
+          description: 'Token tanpa kemampuan meetings:write'
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  message: 'Token ini tidak punya kemampuan meetings:write. Minta admin SINORA membuat token dengan kemampuan itu.'
+                properties:
+                  message:
+                    type: string
+                    example: 'Token ini tidak punya kemampuan meetings:write. Minta admin SINORA membuat token dengan kemampuan itu.'
+        404:
+          description: 'Rapat tidak ditemukan'
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  message: 'Rapat tidak ditemukan.'
+                properties:
+                  message:
+                    type: string
+                    example: 'Rapat tidak ditemukan.'
+        409:
+          description: 'Rapat sudah direkam atau diproses'
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  message: 'Rapat sudah direkam atau diproses; ubah data rapat di SINORA.'
+                properties:
+                  message:
+                    type: string
+                    example: 'Rapat sudah direkam atau diproses; ubah data rapat di SINORA.'
+        422:
+          description: 'Isian tidak valid'
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  message: 'Referensi eksternal ini sudah dipakai rapat lain.'
+                  errors:
+                    referensi_eksternal:
+                      - 'Referensi eksternal ini sudah dipakai rapat lain.'
+                properties:
+                  message:
+                    type: string
+                    example: 'Referensi eksternal ini sudah dipakai rapat lain.'
+                  errors:
+                    type: object
+                    properties:
+                      referensi_eksternal:
+                        type: array
+                        example:
+                          - 'Referensi eksternal ini sudah dipakai rapat lain.'
+                        items:
+                          type: string
+        429:
+          description: 'Melebihi 60 permintaan per menit'
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  message: 'Too Many Attempts.'
+                properties:
+                  message:
+                    type: string
+                    example: 'Too Many Attempts.'
+      tags:
+        - Rapat
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nama_acara:
+                  type: string
+                  description: 'Nama acara.'
+                  example: 'Rapat Koordinasi Inovasi Daerah'
+                tanggal:
+                  type: string
+                  description: 'Tanggal rapat (YYYY-MM-DD).'
+                  example: '2026-12-16'
+                waktu_mulai:
+                  type: string
+                  description: 'Jam mulai (HH:MM, WITA).'
+                  example: '13:30'
+                keterangan_waktu:
+                  type: string
+                  description: 'Keterangan waktu yang tercetak di notula; kosongkan untuk bawaan "HH.MM WITA s.d. selesai".'
+                  example: '13.30 WITA s.d. selesai'
+                tempat:
+                  type: string
+                  description: 'Tempat rapat.'
+                  example: 'Aula Brida'
+                pimpinan_rapat:
+                  type: string
+                  description: 'Nama atau jabatan pimpinan rapat.'
+                  example: 'Kepala Bidang Inovasi'
+                notulis_email:
+                  type: string
+                  description: 'Email akun notulis SINORA yang aktif.'
+                  example: notulis@sinora.test
+                pimpinan_email:
+                  type: string
+                  description: 'Email akun pimpinan SINORA yang aktif, atau `null` untuk melepas.'
+                  example: pimpinan@sinora.test
+                tanda_tangan_pimpinan:
+                  type: boolean
+                  description: 'Notula juga ditandatangani pimpinan; butuh akun pimpinan.'
+                  example: true
+                keterangan_ringkas_peserta:
+                  type: string
+                  description: 'Keterangan ringkas peserta.'
+                  example: 'Perwakilan bidang dan sekretariat'
+                peserta:
+                  type: array
+                  description: 'Daftar nama peserta pengganti, paling banyak 100.'
+                  example:
+                    - 'Kepala Bidang Inovasi'
+                    - 'Sekretaris Brida'
+                    - 'Kepala Bidang Riset'
+                  items:
+                    type: string
+                agenda:
+                  type: string
+                  description: 'Agenda rapat.'
+                  example: 'Penyusunan laporan inovasi daerah'
+                referensi_eksternal:
+                  type: string
+                  description: 'ID dari sistem pemanggil, unik.'
+                  example: SIGAP-UND-2026-0142
+    delete:
+      summary: 'Hapus rapat'
+      operationId: hapusRapat
+      description: "Menghapus rapat berstatus `scheduled` yang belum punya rekaman maupun notula, misalnya karena undangan\ndibatalkan. Rapat yang sudah mulai direkam dijawab 409 dan tetap tersimpan. Penghapusan tercatat di log\naktivitas beserta nama acara, tanggal, dan referensi eksternalnya. Menghapus rapat yang sudah tidak ada\ndijawab 404. Pemilik token harus admin atau notulis rapat itu; selain itu 403."
+      parameters: []
+      responses:
+        204:
+          description: 'Rapat dihapus'
+          content:
+            application/json:
+              schema:
+                type: object
+                example: {  }
+                properties: {  }
+        401:
+          description: 'Tanpa token atau token tidak dikenal'
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  message: Unauthenticated.
+                properties:
+                  message:
+                    type: string
+                    example: Unauthenticated.
+        403:
+          description: 'Token tanpa kemampuan meetings:write'
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  message: 'Token ini tidak punya kemampuan meetings:write. Minta admin SINORA membuat token dengan kemampuan itu.'
+                properties:
+                  message:
+                    type: string
+                    example: 'Token ini tidak punya kemampuan meetings:write. Minta admin SINORA membuat token dengan kemampuan itu.'
+        404:
+          description: 'Rapat tidak ditemukan'
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  message: 'Rapat tidak ditemukan.'
+                properties:
+                  message:
+                    type: string
+                    example: 'Rapat tidak ditemukan.'
+        409:
+          description: 'Rapat sudah direkam atau diproses'
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  message: 'Rapat sudah direkam atau diproses sehingga tidak bisa dihapus.'
+                properties:
+                  message:
+                    type: string
+                    example: 'Rapat sudah direkam atau diproses sehingga tidak bisa dihapus.'
         429:
           description: 'Melebihi 60 permintaan per menit'
           content:

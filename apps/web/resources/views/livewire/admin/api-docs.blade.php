@@ -1,9 +1,12 @@
 @php
     // Keterangan dari anotasi memakai `kode` gaya Markdown; tampilkan sebagai <code>.
     $kode = fn (string $teks): string => preg_replace('/`([^`]+)`/', '<code class="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[0.85em] dark:bg-zinc-800">$1</code>', e($teks));
-    $warnaMetode = fn (string $metode): string => $metode === 'GET'
-        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300'
-        : 'bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300';
+    $warnaMetode = fn (string $metode): string => match ($metode) {
+        'GET' => 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300',
+        'PATCH' => 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300',
+        'DELETE' => 'bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300',
+        default => 'bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300',
+    };
     $kotakKode = 'overflow-x-auto rounded-xl bg-zinc-950 p-4 font-mono text-[13px] leading-relaxed text-zinc-100 ring-1 ring-zinc-800';
     $judulParam = ['url' => 'Parameter alamat', 'query' => 'Parameter kueri', 'body' => 'Isi permintaan (JSON)'];
 @endphp
@@ -12,7 +15,7 @@
     <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="max-w-[70ch] space-y-1">
             <flux:heading size="xl" level="1">Dokumentasi API</flux:heading>
-            <flux:text>API untuk sistem lain, misalnya SIGAP: mencari rapat, mengambil jalannya rapat dan rincian notula, mengunduh PDF bertanda tangan, dan membuat rapat dari undangan.</flux:text>
+            <flux:text>API untuk sistem lain, misalnya SIGAP: mencari rapat, mengambil jalannya rapat dan rincian notula, mengunduh PDF bertanda tangan, serta membuat, mengubah, dan membatalkan rapat dari undangan.</flux:text>
         </div>
         <div class="flex flex-wrap gap-2">
             <flux:button size="sm" icon="arrow-down-tray" :href="route('admin.api-tokens.docs.download', 'openapi.yaml')" data-test="unduh-openapi">OpenAPI</flux:button>
@@ -24,7 +27,7 @@
     {{-- Mulai cepat --}}
     <ol class="grid overflow-hidden rounded-xl border border-zinc-200 md:grid-cols-3 dark:border-zinc-700">
         @foreach ([
-            ['Buat token', 'Di halaman Token API, buat token untuk sistem pemanggil. Centang Boleh membuat rapat bila sistem itu juga mengirim undangan. Token hanya tampil sekali.'],
+            ['Buat token', 'Di halaman Token API, buat token untuk sistem pemanggil. Centang Boleh membuat dan mengubah rapat bila sistem itu juga mengirim undangan. Token hanya tampil sekali; uji dengan Cek token.'],
             ['Cari rapat', 'Panggil daftar rapat untuk mendapat ID rapat dan status notulanya. Untuk sinkronisasi berkala, kirim waktu panggilan terakhir sebagai diperbarui_sejak.'],
             ['Ambil notula', 'Bila notula.tersedia bernilai true, ambil jalannya rapat dan rinciannya. Setelah terbit, unduh juga PDF bertanda tangannya.'],
         ] as $i => [$judul, $isi])
@@ -46,7 +49,7 @@
         </div>
         <div>
             <dt class="text-zinc-500 dark:text-zinc-400">Autentikasi</dt>
-            <dd class="text-zinc-900 dark:text-white">Header <code class="font-mono">Authorization: Bearer</code> diikuti token. Membaca butuh <code class="font-mono">{{ \App\Livewire\Admin\ApiTokenIndex::ABILITY }}</code>; membuat rapat butuh <code class="font-mono">{{ \App\Livewire\Admin\ApiTokenIndex::WRITE_ABILITY }}</code>.</dd>
+            <dd class="text-zinc-900 dark:text-white">Header <code class="font-mono">Authorization: Bearer</code> diikuti token. Membaca butuh <code class="font-mono">{{ \App\Livewire\Admin\ApiTokenIndex::ABILITY }}</code>; membuat, mengubah, dan menghapus rapat butuh <code class="font-mono">{{ \App\Livewire\Admin\ApiTokenIndex::WRITE_ABILITY }}</code>.</dd>
         </div>
         <div>
             <dt class="text-zinc-500 dark:text-zinc-400">Batas</dt>
@@ -87,7 +90,7 @@
         @foreach ($endpoints as $i => ['doc' => $doc, 'examples' => $contoh])
             <details id="{{ $doc->anchor() }}" class="group scroll-mt-6 overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700" data-test="endpoint-{{ $doc->anchor() }}">
                 <summary class="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm transition-colors select-none hover:bg-zinc-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent group-open:bg-zinc-50 dark:hover:bg-zinc-800/60 dark:group-open:bg-zinc-800/40 [&::-webkit-details-marker]:hidden" data-test="laci-{{ $doc->anchor() }}">
-                    <span class="w-12 shrink-0 rounded-md py-0.5 text-center font-mono text-xs font-semibold {{ $warnaMetode($doc->method) }}">{{ $doc->method }}</span>
+                    <span class="w-14 shrink-0 rounded-md py-0.5 text-center font-mono text-xs font-semibold {{ $warnaMetode($doc->method) }}">{{ $doc->method }}</span>
                     {{-- Patah baris hanya setelah garis miring, bukan di tengah kata. --}}
                     <code class="font-mono text-zinc-900 dark:text-white" data-test="jalur-api">{!! str_replace('/', '/<wbr>', e($doc->path)) !!}</code>
                     <span class="font-medium text-zinc-600 dark:text-zinc-300">{{ $doc->summary() }}</span>
