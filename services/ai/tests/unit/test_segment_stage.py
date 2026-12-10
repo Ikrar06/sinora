@@ -24,6 +24,7 @@ from sinora_ai.pipeline.segment import (
     short_title,
     split_runs,
     text_windows,
+    title_key,
 )
 from sinora_ai.textproc.merge import TopicSpan
 from sinora_ai.textproc.speakers import TranscriptSegment
@@ -373,3 +374,23 @@ def test_cuplikan_dan_rentang_potongan() -> None:
     assert excerpt("pendek", 90) == "pendek"
     titles = ["A", "B", "B (lanjutan)", "b.", "C", "A (lanjutan)"]
     assert split_runs(titles) == [range(1, 4)]
+
+
+def test_judul_terpotong_tidak_menyisakan_kurung_atau_kata_sambung() -> None:
+    agenda = "Pembahasan DIM RUU tentang Satu Data Indonesia (Sesi Penuh 1 Jam 45 Menit)"
+    assert short_title(agenda, "x") == "Pembahasan DIM RUU tentang Satu Data Indonesia"
+    assert (
+        short_title("Evaluasi capaian kinerja inovasi daerah tahun ini dan pembagian tugas", "x")
+        == "Evaluasi capaian kinerja inovasi daerah tahun ini"
+    )
+    assert short_title("Laporan kegiatan bidang inovasi, riset, teknologi, dan", "x") == (
+        "Laporan kegiatan bidang inovasi, riset, teknologi"
+    )
+    # Tidak terpotong: dibiarkan apa adanya, termasuk kurung yang lengkap.
+    assert short_title("Verifikasi berkas (tahap 2)", "x") == "Verifikasi berkas (tahap 2)"
+    # Seluruh judul di dalam kurung: tetap dipotong biasa, bukan menjadi kosong.
+    assert short_title("(Sesi penuh pembahasan anggaran belanja daerah tahun depan kota)", "x") == (
+        "(Sesi penuh pembahasan anggaran belanja daerah tahun depan"
+    )
+    assert continued(agenda) == "Pembahasan DIM RUU tentang Satu Data Indonesia (lanjutan)"
+    assert title_key(continued(short_title(agenda, "x"))) == title_key(short_title(agenda, "x"))

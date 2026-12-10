@@ -124,9 +124,32 @@ def text_windows(
     return windows
 
 
+_DANGLING_WORDS = frozenset(
+    {"dan", "atau", "serta", "yang", "untuk", "dengan", "di", "ke", "dari", "tentang"}
+    | {"pada", "oleh", "dalam", "terhadap"}
+)
+_TRAILING_PUNCT = ",;:-\u2013\u2014"  # koma, titik koma, titik dua, tanda hubung, en dash, em dash
+
+
+def cut_words(words: Sequence[str], limit: int) -> list[str]:
+    """Paling banyak `limit` kata, tanpa kata sambung atau tanda baca yang menggantung di ujung.
+    Bila terpotong, kurung yang tidak tertutup (mis. "(Sesi" dari "(Sesi Penuh 1 Jam)") ikut
+    dibuang."""
+    out = list(words[:limit])
+    if len(words) > limit:
+        text = " ".join(out)
+        if text.count("(") > text.count(")"):
+            out = text[: text.rfind("(")].split() or out
+    while len(out) > 1 and out[-1].casefold().strip(_TRAILING_PUNCT) in {"", *_DANGLING_WORDS}:
+        out.pop()
+    if out:
+        out[-1] = out[-1].rstrip(_TRAILING_PUNCT) or out[-1]
+    return out
+
+
 def short_title(title: str, fallback: str) -> str:
     words = " ".join(title.replace("\n", " ").split()).rstrip(".").split()
-    return " ".join(words[:MAX_TITLE_WORDS]) or fallback
+    return " ".join(cut_words(words, MAX_TITLE_WORDS)) or fallback
 
 
 async def pseudo_agenda(
@@ -159,7 +182,7 @@ def title_key(title: str) -> str:
 
 def continued(title: str) -> str:
     """Judul + "(lanjutan)" tanpa melewati batas kata judul (akhiran tidak ikut terpotong)."""
-    words = title.replace("(lanjutan)", " ").split()[: MAX_TITLE_WORDS - 1]
+    words = cut_words(title.replace("(lanjutan)", " ").split(), MAX_TITLE_WORDS - 1)
     return " ".join([*words, "(lanjutan)"])
 
 
