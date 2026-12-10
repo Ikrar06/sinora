@@ -103,6 +103,10 @@ class SegmentConfig(_Section):
     max_topic_min: float = Field(ge=0)
     opening_minutes: float = Field(ge=0)
     merge_threshold: float = Field(ge=0, le=1)
+    agenda_switch_penalty: float = Field(default=0.15, ge=0)
+    """Dengan agenda: biaya pindah butir (satuan kemiripan kosinus per jendela); 0 = per jendela."""
+    agenda_backward_penalty: float = Field(default=0.10, ge=0)
+    """Dengan agenda: biaya tambahan pindah ke butir yang lebih awal dalam urutan agenda."""
 
 
 class ExtractConfig(_Section):

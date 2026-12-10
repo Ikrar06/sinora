@@ -45,8 +45,8 @@ from sinora_ai.textproc.speakers import TranscriptSegment
 from sinora_ai.textproc.topics import (
     Boundary,
     LengthConfig,
-    agenda_assignments,
     agenda_boundaries,
+    agenda_path,
     cosine,
     enforce_lengths,
     group_revisited,
@@ -378,8 +378,9 @@ async def run_segment(
     bounds: list[Boundary]
     if len(agenda) >= 2:
         agenda_vectors = embedder.embed(agenda)
-        labels = agenda_assignments(vectors, agenda_vectors)
-        bounds = agenda_boundaries(vectors, agenda_vectors, starts)
+        penalties = (cfg.agenda_switch_penalty, cfg.agenda_backward_penalty)
+        labels = agenda_path(vectors, agenda_vectors, *penalties)
+        bounds = agenda_boundaries(vectors, agenda_vectors, starts, 2, *penalties)
     elif agenda:
         bounds = []
     else:
