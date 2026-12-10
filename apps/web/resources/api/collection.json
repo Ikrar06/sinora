@@ -10,11 +10,57 @@
     ],
     "info": {
         "name": "API SINORA",
-        "_postman_id": "3714bae2-c82f-42b9-984f-a8ed4bdfc46e",
+        "_postman_id": "1e97ad43-e811-4af7-8fc1-9308b36dff8a",
         "description": "API untuk sistem lain (misalnya SIGAP): mencari rapat, mengambil notula, mengunduh PDF bertanda tangan, dan membuat rapat.",
         "schema": "https:\/\/schema.getpostman.com\/json\/collection\/v2.1.0\/collection.json"
     },
     "item": [
+        {
+            "name": "Token",
+            "description": "",
+            "item": [
+                {
+                    "name": "Cek token",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/token",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/token"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": "Mengembalikan nama token, kemampuannya, dan pemiliknya. Berlaku untuk token apa pun yang masih aktif, tanpa\nkemampuan khusus. Pakai untuk menguji koneksi dan token saat memasang integrasi."
+                    },
+                    "response": [
+                        {
+                            "header": [],
+                            "code": 200,
+                            "body": "{\"nama_token\":\"SIGAP\",\"kemampuan\":[\"minutes:read\",\"meetings:write\"],\"pemilik\":{\"nama\":\"Admin SINORA\",\"peran\":\"admin\",\"peran_label\":\"Administrator\"},\"dibuat_pada\":\"2026-12-10T09:00:00+08:00\",\"berlaku_sampai\":null}",
+                            "name": "Token aktif"
+                        },
+                        {
+                            "header": [],
+                            "code": 401,
+                            "body": "{\"message\":\"Unauthenticated.\"}",
+                            "name": "Tanpa token, token dicabut, atau token tidak dikenal"
+                        },
+                        {
+                            "header": [],
+                            "code": 429,
+                            "body": "{\"message\":\"Too Many Attempts.\"}",
+                            "name": "Melebihi 60 permintaan per menit"
+                        }
+                    ]
+                }
+            ]
+        },
         {
             "name": "Rapat",
             "description": "",
@@ -90,7 +136,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"status\":\"b\",\"dari\":\"2026-12-09\",\"sampai\":\"2053-01-01\",\"q\":\"n\",\"referensi\":\"g\",\"diperbarui_sejak\":\"2026-12-09T17:13:52\",\"per_halaman\":16,\"halaman\":27}"
+                            "raw": "{\"status\":\"b\",\"dari\":\"2026-12-10\",\"sampai\":\"2053-01-02\",\"q\":\"n\",\"referensi\":\"g\",\"diperbarui_sejak\":\"2026-12-10T06:41:51\",\"per_halaman\":16,\"halaman\":27}"
                         },
                         "description": "Mengembalikan rapat yang boleh dilihat pemilik token, terbaru dulu (tanggal rapat), dengan status notula\ndan tautan ke endpoint lain. Untuk sinkronisasi berkala, simpan waktu permintaan terakhir lalu kirim\nsebagai `diperbarui_sejak`; hanya rapat yang rapatnya, notulanya, atau dokumen terbitnya berubah sejak\nwaktu itu yang dikembalikan."
                     },
@@ -237,6 +283,151 @@
                             "code": 422,
                             "body": "{\"message\":\"Kolom tempat wajib diisi.\",\"errors\":{\"tempat\":[\"Kolom tempat wajib diisi.\"]}}",
                             "name": "Isian tidak valid"
+                        },
+                        {
+                            "header": [],
+                            "code": 429,
+                            "body": "{\"message\":\"Too Many Attempts.\"}",
+                            "name": "Melebihi 60 permintaan per menit"
+                        }
+                    ]
+                },
+                {
+                    "name": "Ubah rapat",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/meetings\/:id",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/meetings\/:id",
+                            "variable": [
+                                {
+                                    "id": "id",
+                                    "key": "id",
+                                    "value": "01jb2v9k3m4n5p6q7r8s9t0vwx",
+                                    "description": "ID rapat (ULID)."
+                                }
+                            ]
+                        },
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"nama_acara\":\"Rapat Koordinasi Inovasi Daerah\",\"tanggal\":\"2026-12-16\",\"waktu_mulai\":\"13:30\",\"keterangan_waktu\":\"13.30 WITA s.d. selesai\",\"tempat\":\"Aula Brida\",\"pimpinan_rapat\":\"Kepala Bidang Inovasi\",\"notulis_email\":\"notulis@sinora.test\",\"pimpinan_email\":\"pimpinan@sinora.test\",\"tanda_tangan_pimpinan\":true,\"keterangan_ringkas_peserta\":\"Perwakilan bidang dan sekretariat\",\"peserta\":[\"Kepala Bidang Inovasi\",\"Sekretaris Brida\",\"Kepala Bidang Riset\"],\"agenda\":\"Penyusunan laporan inovasi daerah\",\"referensi_eksternal\":\"SIGAP-UND-2026-0142\"}"
+                        },
+                        "description": "Mengubah sebagian data rapat: kirim hanya kolom yang berubah, nama kolom sama dengan Buat rapat. Hanya untuk\nrapat berstatus `scheduled` yang belum punya rekaman; setelah perekaman dimulai, data rapat diubah notulis di\nSINORA dan permintaan ini dijawab 409. Kirim `pimpinan_email` bernilai `null` untuk melepas akun pimpinan\n(sekaligus mematikan tanda tangan pimpinan). Pemilik token harus admin atau notulis rapat itu; selain itu 403."
+                    },
+                    "response": [
+                        {
+                            "header": [],
+                            "code": 200,
+                            "body": "{\"meeting_id\":\"01jb2v9k3m4n5p6q7r8s9t0vwx\",\"referensi_eksternal\":\"SIGAP-UND-2026-0142\",\"status\":\"scheduled\",\"status_label\":\"Dijadwalkan\",\"rapat\":{\"nama_acara\":\"Rapat Koordinasi Inovasi Daerah\",\"tanggal\":\"2026-12-16\",\"hari_tanggal\":\"Rabu, 16 Desember 2026\",\"waktu_mulai\":\"13:30\",\"waktu_pelaksanaan\":\"13.30 WITA s.d. selesai\",\"tempat\":\"Aula Brida\",\"pimpinan_rapat\":\"Kepala Bidang Inovasi\",\"nama_notulis\":\"Notulis Demo\",\"keterangan_ringkas_peserta\":\"Perwakilan bidang dan sekretariat\",\"peserta\":[\"Kepala Bidang Inovasi\",\"Sekretaris Brida\",\"Kepala Bidang Riset\"],\"agenda\":\"Penyusunan laporan inovasi daerah\"},\"notula\":{\"tersedia\":false,\"versi\":null,\"terbit_terakhir\":null,\"riwayat_terbit\":[]},\"dibuat_pada\":\"2026-12-10T09:30:00+08:00\",\"diperbarui_pada\":\"2026-12-11T08:00:00+08:00\",\"tautan\":{\"detail\":\"https:\/\/sinora.example.go.id\/api\/v1\/meetings\/01jb2v9k3m4n5p6q7r8s9t0vwx\",\"notula\":null,\"dokumen\":null}}",
+                            "name": "Rapat diubah"
+                        },
+                        {
+                            "header": [],
+                            "code": 401,
+                            "body": "{\"message\":\"Unauthenticated.\"}",
+                            "name": "Tanpa token atau token tidak dikenal"
+                        },
+                        {
+                            "header": [],
+                            "code": 403,
+                            "body": "{\"message\":\"Token ini tidak punya kemampuan meetings:write. Minta admin SINORA membuat token dengan kemampuan itu.\"}",
+                            "name": "Token tanpa kemampuan meetings:write"
+                        },
+                        {
+                            "header": [],
+                            "code": 404,
+                            "body": "{\"message\":\"Rapat tidak ditemukan.\"}",
+                            "name": "Rapat tidak ditemukan"
+                        },
+                        {
+                            "header": [],
+                            "code": 409,
+                            "body": "{\"message\":\"Rapat sudah direkam atau diproses; ubah data rapat di SINORA.\"}",
+                            "name": "Rapat sudah direkam atau diproses"
+                        },
+                        {
+                            "header": [],
+                            "code": 422,
+                            "body": "{\"message\":\"Referensi eksternal ini sudah dipakai rapat lain.\",\"errors\":{\"referensi_eksternal\":[\"Referensi eksternal ini sudah dipakai rapat lain.\"]}}",
+                            "name": "Isian tidak valid"
+                        },
+                        {
+                            "header": [],
+                            "code": 429,
+                            "body": "{\"message\":\"Too Many Attempts.\"}",
+                            "name": "Melebihi 60 permintaan per menit"
+                        }
+                    ]
+                },
+                {
+                    "name": "Hapus rapat",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/meetings\/:id",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/meetings\/:id",
+                            "variable": [
+                                {
+                                    "id": "id",
+                                    "key": "id",
+                                    "value": "01jb2v9k3m4n5p6q7r8s9t0vwx",
+                                    "description": "ID rapat (ULID)."
+                                }
+                            ]
+                        },
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": "Menghapus rapat berstatus `scheduled` yang belum punya rekaman maupun notula, misalnya karena undangan\ndibatalkan. Rapat yang sudah mulai direkam dijawab 409 dan tetap tersimpan. Penghapusan tercatat di log\naktivitas beserta nama acara, tanggal, dan referensi eksternalnya. Menghapus rapat yang sudah tidak ada\ndijawab 404. Pemilik token harus admin atau notulis rapat itu; selain itu 403."
+                    },
+                    "response": [
+                        {
+                            "header": [],
+                            "code": 204,
+                            "body": "{}",
+                            "name": "Rapat dihapus"
+                        },
+                        {
+                            "header": [],
+                            "code": 401,
+                            "body": "{\"message\":\"Unauthenticated.\"}",
+                            "name": "Tanpa token atau token tidak dikenal"
+                        },
+                        {
+                            "header": [],
+                            "code": 403,
+                            "body": "{\"message\":\"Token ini tidak punya kemampuan meetings:write. Minta admin SINORA membuat token dengan kemampuan itu.\"}",
+                            "name": "Token tanpa kemampuan meetings:write"
+                        },
+                        {
+                            "header": [],
+                            "code": 404,
+                            "body": "{\"message\":\"Rapat tidak ditemukan.\"}",
+                            "name": "Rapat tidak ditemukan"
+                        },
+                        {
+                            "header": [],
+                            "code": 409,
+                            "body": "{\"message\":\"Rapat sudah direkam atau diproses sehingga tidak bisa dihapus.\"}",
+                            "name": "Rapat sudah direkam atau diproses"
                         },
                         {
                             "header": [],

@@ -63,7 +63,10 @@ Persiapan agar opsi ini tetap mungkin ("kode siap pindah", ROLE_A_WEB.md A6.9): 
 | `GET /api/v1/meetings/{id}` | Detail rapat: peserta, agenda, riwayat versi terbit | Tersedia |
 | `GET /api/v1/meetings/{id}/minutes` (KF-17) | Metadata rapat dengan nama field SIGAP + `jalannya_rapat` (teks bernomor dan larik) + `rincian` + `verifikasi`; `?versi=n` untuk versi terbit lama | Tersedia |
 | `GET /api/v1/meetings/{id}/document` | PDF notula bertanda tangan; SHA-256 dan kode verifikasi di header | Tersedia |
-| `POST /api/v1/meetings` (kemampuan `meetings:write`) | Membuat rapat dari undangan SIGAP; `referensi_eksternal` mencegah rapat ganda | Tersedia, menunggu persetujuan mitra |
+| `POST /api/v1/meetings` (kemampuan `meetings:write`) | Membuat rapat dari undangan SIGAP; `referensi_eksternal` mencegah rapat ganda | Tersedia |
+| `PATCH /api/v1/meetings/{id}` (kemampuan `meetings:write`) | Mengubah data undangan (jadwal ulang, tempat, peserta, notulis) selama rapat masih Dijadwalkan dan belum direkam | Tersedia |
+| `DELETE /api/v1/meetings/{id}` (kemampuan `meetings:write`) | Menghapus rapat yang undangannya dibatalkan, selama belum direkam | Tersedia |
+| `GET /api/v1/token` | Cek token: nama, kemampuan, dan pemilik, untuk menguji koneksi saat memasang integrasi | Tersedia |
 | Kontrak layanan AI 2.0 | `/v1/uploads`, `/v1/jobs`, `AiResult` 2.0 dengan `narrative[]` | Tersedia (`contracts/`) |
 | Webhook ke SIGAP (KF-18) | Notifikasi saat notula final | Ditunda; sementara pakai `diperbarui_sejak` di daftar rapat |
 

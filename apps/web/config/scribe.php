@@ -56,7 +56,7 @@ return [
     'example_languages' => ['bash', 'php', 'javascript'],
     'postman' => ['enabled' => true, 'overrides' => []],
     'openapi' => ['enabled' => true, 'version' => '3.0.3', 'overrides' => [], 'generators' => []],
-    'groups' => ['default' => 'Notula', 'order' => ['Rapat', 'Notula']],
+    'groups' => ['default' => 'Notula', 'order' => ['Token', 'Rapat', 'Notula']],
     'logo' => false,
     // Tanpa tanggal agar pembuatan ulang tidak mengubah berkas bila isi API sama.
     'last_updated' => 'Versi API: v1',

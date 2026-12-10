@@ -2,11 +2,14 @@
 
 namespace App\Livewire\Admin;
 
+use App\Http\Controllers\Api\MeetingDestroyController;
 use App\Http\Controllers\Api\MeetingIndexController;
 use App\Http\Controllers\Api\MeetingMinutesController;
 use App\Http\Controllers\Api\MeetingPdfController;
 use App\Http\Controllers\Api\MeetingShowController;
 use App\Http\Controllers\Api\MeetingStoreController;
+use App\Http\Controllers\Api\MeetingUpdateController;
+use App\Http\Controllers\Api\TokenShowController;
 use App\Models\Meeting;
 use App\Support\ApiDocumentation;
 use App\Support\ApiEndpointDoc;
@@ -53,6 +56,8 @@ class ApiDocs extends Component
             $url .= '?'.implode('&', array_map(fn (string $k, string $v): string => $k.'='.$v, array_keys($query), $query));
         }
 
+        // Contoh ubah: hanya kolom yang berubah (jadwal ulang).
+        $patch = array_intersect_key($endpoint->exampleBody(), array_flip(['tanggal', 'waktu_mulai', 'tempat']));
         $auth = "curl -H \"Authorization: Bearer TOKEN_ANDA\" \\\n";
         $client = "Http::withToken(env('SINORA_TOKEN'))";
 
@@ -62,6 +67,17 @@ class ApiDocs extends Component
                     .str_replace("'", "'\\''", ApiDocumentation::prettyJson($endpoint->exampleBody()))."'",
                 'php' => "\$respons = {$client}\n    ->acceptJson()\n    ->post('{$url}', ".ApiDocumentation::phpArray($endpoint->exampleBody(), 2).");\n\n"
                     ."\$meetingId = \$respons->json('meeting_id'); // simpan untuk mengambil notula nanti",
+            ],
+            MeetingUpdateController::class => [
+                'curl' => $auth."     -H \"Accept: application/json\" \\\n     -H \"Content-Type: application/json\" \\\n     -X PATCH {$url} \\\n     -d '"
+                    .str_replace("'", "'\\''", ApiDocumentation::prettyJson($patch))."'",
+                'php' => "\$respons = {$client}\n    ->acceptJson()\n    ->patch('{$url}', ".ApiDocumentation::phpArray($patch, 2).");\n\n"
+                    ."if (\$respons->status() === 409) {\n    // Rapat sudah direkam: ubah datanya di SINORA.\n}",
+            ],
+            MeetingDestroyController::class => [
+                'curl' => $auth."     -X DELETE {$url}",
+                'php' => "\$respons = {$client}\n    ->acceptJson()\n    ->delete('{$url}');\n\n"
+                    .'$terhapus = $respons->status() === 204 || $respons->status() === 404;',
             ],
             MeetingPdfController::class => [
                 'curl' => $auth."     -o notula.pdf -D - \\\n     {$url}",
@@ -74,6 +90,7 @@ class ApiDocs extends Component
                 'php' => "\$respons = {$client}\n    ->acceptJson()\n    ->get('{$url}');\n\n".match ($endpoint->controller) {
                     MeetingIndexController::class => "foreach (\$respons->json('data') as \$rapat) {\n    // \$rapat['meeting_id'], \$rapat['notula']['tersedia'], ...\n}",
                     MeetingShowController::class => "\$siap = \$respons->json('notula.tersedia');",
+                    TokenShowController::class => "\$kemampuan = \$respons->json('kemampuan'); // ['minutes:read', ...]",
                     default => "\$teks = \$respons->json('jalannya_rapat.teks');",
                 },
             ],
