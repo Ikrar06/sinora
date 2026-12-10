@@ -13,7 +13,8 @@ Daftar cek untuk demo SINORA di Expo (M6). Langkah teknis sisi AI ada di `servic
 ## H-7
 
 - [ ] Uji demo tanpa internet sesuai `services/ai/docs/demo.md` bagian "Demo tanpa internet": Wi-Fi dimatikan, layanan dinyalakan ulang, `doctor`, satu job sampel, satu sesi live. Log worker tidak boleh berisi percobaan unduh.
-- [ ] Rekam video cadangan alur lengkap (masuk, rekam, proses, editor, Salin Teks, tanda tangan, PDF, pindai QR), 3 sampai 5 menit, tanpa data rapat Brida asli.
+- [x] Rekam video cadangan alur lengkap (masuk, rekam, proses, editor, Salin Teks, tanda tangan, PDF, pindai QR), 3 sampai 5 menit, tanpa data rapat Brida asli. *(10 Des 2026: 2 menit 55 detik, rekaman contoh fixture kontrak, di PC GPU `~/sinora-lab/presentasi/video/`. Di sana ada juga skrip rekam ulang Playwright dan sunting ffmpeg untuk dipakai bila UI berubah. Video tidak masuk Git.)*
+- [ ] Salin video cadangan ke dua perangkat dan satu flashdisk.
 - [ ] Laptop cadangan: repo di versi yang sama, `vendor` dan `public/build` sudah dibangun, data demo sudah dimuat, dan dapat menjalankan web dengan AI dari PC GPU maupun dengan AI mock bila PC GPU tidak ada.
 - [ ] Poster atau kartu QR menuju dokumentasi (`docs/`) dan halaman verifikasi contoh.
 
