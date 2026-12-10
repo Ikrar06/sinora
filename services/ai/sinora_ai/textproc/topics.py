@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import math
 import statistics
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 
@@ -69,16 +69,60 @@ def agenda_assignments(windows: Sequence[Vector], agenda: Sequence[Vector]) -> l
     return [max(range(len(agenda)), key=lambda k: (cosine(w, agenda[k]), -k)) for w in windows]
 
 
+def agenda_path(
+    windows: Sequence[Vector],
+    agenda: Sequence[Vector],
+    switch_penalty: float = 0.0,
+    backward_penalty: float = 0.0,
+) -> list[int]:
+    """Butir agenda per jendela untuk seluruh rapat sekaligus (Viterbi): jumlah kemiripan
+    dikurangi `switch_penalty` setiap pindah butir dan tambahan `backward_penalty` bila pindah ke
+    butir yang lebih awal (rapat umumnya mengikuti urutan agenda). Kemenangan tipis yang singkat,
+    misalnya salam pembuka setiap penanya yang mirip butir "Pembukaan", tidak memindahkan butir;
+    pembahasan ulang yang nyata (kemiripan unggul cukup lama) tetap terdeteksi. Dengan kedua
+    penalti 0 hasilnya sama dengan `agenda_assignments`."""
+    if not agenda:
+        raise ValueError("agenda kosong")
+    if not windows:
+        return []
+    k_items = range(len(agenda))
+
+    def cost(prev: int, cur: int) -> float:
+        if prev == cur:
+            return 0.0
+        return switch_penalty + (backward_penalty if cur < prev else 0.0)
+
+    score = [cosine(windows[0], a) for a in agenda]
+    back: list[list[int]] = []
+    for w in windows[1:]:
+        sims = [cosine(w, a) for a in agenda]
+        prev_best = [_best_previous(score, k, cost) for k in k_items]
+        score = [score[prev_best[k]] - cost(prev_best[k], k) + sims[k] for k in k_items]
+        back.append(prev_best)
+    last = max(k_items, key=lambda k: (score[k], -k))
+    path = [last]
+    for pointers in reversed(back):
+        path.append(pointers[path[-1]])
+    return path[::-1]
+
+
+def _best_previous(score: Sequence[float], cur: int, cost: Callable[[int, int], float]) -> int:
+    """Butir sebelumnya terbaik untuk butir `cur`; seri: tetap di butir sama, lalu lebih awal."""
+    return max(range(len(score)), key=lambda j: (score[j] - cost(j, cur), j == cur, -j))
+
+
 def agenda_boundaries(
     windows: Sequence[Vector],
     agenda: Sequence[Vector],
     window_starts_ms: Sequence[int],
     min_run: int = 2,
+    switch_penalty: float = 0.0,
+    backward_penalty: float = 0.0,
 ) -> list[Boundary]:
-    """Batas saat butir agenda dominan berganti. Pergantian yang bertahan kurang dari `min_run`
-    jendela dianggap derau dan ditempelkan ke butir sebelumnya."""
+    """Batas saat butir agenda dominan berganti (`agenda_path`). Pergantian yang bertahan kurang
+    dari `min_run` jendela dianggap derau dan ditempelkan ke butir sebelumnya."""
     _check_windows(windows, window_starts_ms)
-    labels = agenda_assignments(windows, agenda)
+    labels = agenda_path(windows, agenda, switch_penalty, backward_penalty)
     smoothed = _smooth(labels, min_run)
     return [
         Boundary(window_starts_ms[i], 1.0)

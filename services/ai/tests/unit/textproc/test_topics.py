@@ -10,6 +10,7 @@ from sinora_ai.textproc.topics import (
     LengthConfig,
     agenda_assignments,
     agenda_boundaries,
+    agenda_path,
     cosine,
     depth_scores,
     enforce_lengths,
@@ -167,3 +168,46 @@ def test_topic_spans() -> None:
         TopicSpan("T3", 10 * MIN, 20 * MIN),
     ]
     assert topic_spans([], 0, 0) == []
+
+
+def unit(x: float, y: float) -> list[float]:
+    n = math.hypot(x, y)
+    return [x / n, y / n, 0.0]
+
+
+# Butir 1 "Pembukaan" (A) dan butir 2 "Pembahasan" (B). Salam penanya di tengah pembahasan sedikit
+# lebih mirip A (unggul tipis); pembahasan ulang butir 1 yang nyata unggul jauh.
+TIPIS = unit(0.55, 0.50)
+
+
+def test_agenda_path_tanpa_penalti_sama_dengan_per_jendela() -> None:
+    windows = [A, A, B, TIPIS, B, TIPIS, TIPIS, B]
+    assert agenda_path(windows, [A, B]) == agenda_assignments(windows, [A, B])
+
+
+def test_agenda_path_mengabaikan_unggul_tipis_yang_singkat() -> None:
+    windows = [A, A, B, B, TIPIS, B, TIPIS, TIPIS, TIPIS, B, B]
+    assert agenda_assignments(windows, [A, B])[4] == 0  # per jendela: pindah ke "Pembukaan"
+    assert agenda_path(windows, [A, B], 0.15, 0.10) == [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    bs = agenda_boundaries(windows, [A, B], starts(11), 2, 0.15, 0.10)
+    assert [b.time_ms for b in bs] == [2 * 60_000]
+
+
+def test_agenda_path_tetap_mengenali_pembahasan_ulang_yang_nyata() -> None:
+    windows = [A, A, B, B, B, A, A, A, B, B]
+    assert agenda_path(windows, [A, B], 0.15, 0.10) == [0, 0, 1, 1, 1, 0, 0, 0, 1, 1]
+
+
+def test_agenda_path_penalti_mundur_hanya_untuk_butir_lebih_awal() -> None:
+    # Unggul 0,2 selama satu jendela: cukup untuk maju ke C (biaya 0,15), tidak untuk mundur ke A
+    # (biaya 0,25).
+    lemah_c = [0.0, 0.6, 0.8]
+    lemah_a = [0.8, 0.6, 0.0]
+    assert agenda_path([B, lemah_c], [A, B, C], 0.15, 0.10) == [1, 2]
+    assert agenda_path([B, lemah_a], [A, B, C], 0.15, 0.10) == [1, 1]
+
+
+def test_agenda_path_kosong() -> None:
+    assert agenda_path([], [A]) == []
+    with pytest.raises(ValueError):
+        agenda_path([A], [])

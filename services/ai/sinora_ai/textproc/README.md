@@ -16,7 +16,7 @@ dipanggil dari mana pun.
 | `glossary.py` | `correct_terms` | `clean` | R5.4 |
 | `windows.py` | `build_windows`, `format_segments`, `clip_quote` | `extract` | R5.6 |
 | `dates.py` | `find_spoken_dates`, `guard_item_fields` | `extract`, `validate` | R5.6, B6.4 |
-| `topics.py` | `agenda_boundaries`, `texttiling_boundaries`, `enforce_lengths`, `group_revisited`, `topic_spans` | `segment` | R5.5, KF-22 |
+| `topics.py` | `agenda_path`, `agenda_boundaries`, `texttiling_boundaries`, `enforce_lengths`, `group_revisited`, `topic_spans` | `segment` | R5.5, KF-22 |
 | `merge.py` | `dedup_items`, `assign_topics`, `number_items` | `merge` | R5.7 |
 | `narrative.py` | `assemble_narrative`, `find_opening`, `find_closing`, `check_narrative` | `compose`, `validate` | R5.7, R5.8 |
 | `facts.py` | `extract_facts`, `find_new_facts` | `compose` (cek fakta baru), `clean` opsional LLM | R5.7, R5.4 |
@@ -196,8 +196,14 @@ mengosongkan nilai yang tidak diucapkan (B6.4) dan mengembalikan peringatan untu
 Masukan berupa vektor embedding per jendela 60 detik (dihitung pipeline); modul ini hanya
 berhitung dengan pustaka standar.
 
-- `agenda_boundaries(windows, agenda, window_starts_ms, min_run=2)`: tiap jendela diberi butir
-  agenda paling mirip (kosinus); batas di tempat butir dominan berganti. Pergantian yang bertahan
+- `agenda_path(windows, agenda, switch_penalty=0, backward_penalty=0)`: butir agenda per jendela
+  untuk seluruh rapat sekaligus (Viterbi): jumlah kemiripan kosinus dikurangi `switch_penalty` tiap
+  pindah butir dan `backward_penalty` tambahan bila kembali ke butir lebih awal. Unggul tipis yang
+  singkat (salam setiap penanya mirip butir "Pembukaan") tidak memindahkan butir; tanpa penalti
+  sama dengan `agenda_assignments` (paling mirip per jendela). Pipeline memakai
+  `segment.agenda_switch_penalty` 0,15 dan `segment.agenda_backward_penalty` 0,10.
+- `agenda_boundaries(windows, agenda, window_starts_ms, min_run=2, switch_penalty=0,
+  backward_penalty=0)`: batas di tempat butir `agenda_path` berganti. Pergantian yang bertahan
   kurang dari `min_run` jendela dianggap derau.
 - `texttiling_boundaries(windows, window_starts_ms, block=2, min_depth=0.1)`: kemiripan rata-rata
   `block` jendela kiri vs kanan di setiap celah, skor kedalaman lembah, batas di lembah dengan
