@@ -6,7 +6,7 @@ Dokumen ini merangkum apa saja yang diserahkan tim SINORA kepada Badan Riset dan
 
 | Bagian | Bentuk | Lokasi |
 |---|---|---|
-| Kode sumber lengkap | Repositori Git (web, layanan AI, kontrak, infrastruktur, evaluasi, dokumen) | Repositori SINORA. Bila Brida memakai server Git sendiri, repositori disalin bersama riwayatnya |
+| Kode sumber lengkap | Repositori Git (web, layanan AI, kontrak, infrastruktur, evaluasi, dokumen), lisensi MIT | Repositori SINORA. Bila Brida memakai server Git sendiri, repositori disalin bersama riwayatnya |
 | Paket rilis web | Arsip `apps/web` beserta `vendor/` dan `public/build`, siap diunggah ke shared hosting | Dibangun dari commit rilis dengan langkah di [instalasi bagian 4](instalasi.md#4-membangun-paket-rilis-web) |
 | Panduan pengguna | Per peran: notulis, pimpinan, administrator, bergambar | [`panduan-pengguna.md`](panduan-pengguna.md) |
 | Panduan instalasi | Shared hosting dan mesin GPU, HTTPS, uji setelah instalasi | [`instalasi.md`](instalasi.md) |
@@ -58,7 +58,7 @@ Semua model berjalan lokal di mesin GPU. Pilihan model dan alasannya ada di [ADR
 | Penyusun notula | Qwen3.5 9B (Q4) | Ollama |
 | Pemeriksa konsistensi | Gemma 4 12B | Ollama |
 
-Sebelum dipakai di produksi, administrator memeriksa ulang lisensi tiap model di kartu modelnya, karena syarat lisensi dapat berubah. Model diganti lewat berkas konfigurasi tanpa mengubah kode ([runbook bagian 4](../../services/ai/README.md#4-mengganti-model-atau-konfigurasi-knf-27)).
+Lisensi tiap model dan pustaka, beserta atribusi yang wajib dicantumkan, ada di [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md). Kode SINORA sendiri berlisensi MIT ([`LICENSE`](../../LICENSE)), jadi Brida bebas memakai, mengubah, dan memasangnya. Periksa ulang lisensi model setiap kali mengganti atau memperbarui model, karena syaratnya dapat berubah. Model diganti lewat berkas konfigurasi tanpa mengubah kode ([runbook bagian 4](../../services/ai/README.md#4-mengganti-model-atau-konfigurasi-knf-27)).
 
 ## 5. Langkah pemasangan ringkas
 
