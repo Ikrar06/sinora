@@ -406,7 +406,7 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 - [x] Integrasikan dokumentasi API dari A (T11). *(#125: OpenAPI dan halaman Scribe di `docs/api/`, dijaga `ApiDocsTest`)*
 
 ### M6 · Pekan 14 (18 s.d. 24 Des)
-- [ ] Panduan pengguna, video tutorial, paket serah terima (repo, dokumen, kredensial awal, cara instal). *(Sebagian: panduan pengguna per peran di `docs/manual/panduan-pengguna.md` (tangkapan layar menyusul) dan cara instal di `docs/manual/instalasi.md`; video tutorial dan paket serah terima belum)*
+- [ ] Panduan pengguna, video tutorial, paket serah terima (repo, dokumen, kredensial awal, cara instal). *(Sebagian: panduan pengguna per peran bergambar di `docs/manual/panduan-pengguna.md` (tangkapan layar 10 Des dari data contoh), cara instal di `docs/manual/instalasi.md`, paket serah terima dan daftar ceknya di `docs/manual/serah-terima.md`, README publik, video alur lengkap (cadangan Expo, di luar Git). Belum: video tutorial bernarasi, pelaksanaan serah terima bersama Brida)*
 - [ ] Daftar cek Expo: demo tanpa internet, laptop cadangan, rekaman yang sudah diproses, video cadangan, poster/QR ke dokumentasi. *(Sebagian: daftar cek di `docs/manual/demo-expo.md` (#126), termasuk temuan gladi 9 Des; video cadangan, hasil tersimpan, dan poster/QR belum disiapkan)*
 
 ## C13. Titik tunggu khusus kamu

@@ -43,7 +43,7 @@ Lupa kata sandi? Klik **Lupa kata sandi?** di halaman Masuk dan ikuti tautan di 
 
 Sesi berakhir otomatis setelah **30 menit** tanpa aktivitas. Akun yang dinonaktifkan administrator tidak dapat masuk.
 
-*(tangkapan layar menyusul: halaman Masuk)*
+![Halaman Masuk](gambar/masuk.webp)
 
 ### Pengaturan akun
 
@@ -80,7 +80,7 @@ Status rapat:
 
 Lencana **Revisi** di samping status berarti rapat itu sedang dibuat versi revisinya dari notula yang sudah terbit.
 
-*(tangkapan layar menyusul: Dasbor)*
+![Dasbor notulis dengan kartu ringkasan dan daftar rapat](gambar/dasbor.webp)
 
 ### Pemberitahuan
 
@@ -110,7 +110,7 @@ Klik **Buat Notula Baru**, lalu isi formulir. Isian bertanda **Wajib** mengikuti
 
 Klik **Simpan**. Data rapat dapat diubah lewat **Ubah Data Rapat** selama notula belum final.
 
-*(tangkapan layar menyusul: formulir Buat Notula Baru)*
+![Formulir Buat Notula Baru](gambar/buat-rapat.webp)
 
 ### Rekam Sekarang (rapat mendadak)
 
@@ -158,7 +158,7 @@ Kotak status juga menampilkan persentase dan perkiraan sisa waktu. Rapat 60 meni
 
 Bila pemrosesan gagal, kotak status menyebut tahap dan kode galat. Pilih **Lanjutkan pemrosesan** untuk mengulang mulai dari tahap yang gagal, atau **Proses dari awal** untuk mengulang semua tahap. Bila galat berasal dari berkas audio, unggah rekaman lain lalu proses dari awal.
 
-*(tangkapan layar menyusul: kotak status pemrosesan AI)*
+![Kotak status pemrosesan AI dengan tahap, progres, dan perkiraan sisa waktu](gambar/status-proses.webp)
 
 ### Menghapus rekaman
 
@@ -168,7 +168,7 @@ Tombol **Hapus** di samping rekaman menghapus audionya dari layanan AI. Transkri
 
 Buka **Buka Editor Notula** dari halaman rapat.
 
-*(tangkapan layar menyusul: editor notula dengan panel transkrip)*
+![Editor notula: paragraf bernomor di kiri, pemutar audio dan transkrip di kanan](gambar/editor.webp)
 
 ### Tata letak
 
@@ -202,6 +202,8 @@ Tombol **Pembicara** membuka **Pemetaan Pembicara**. Dengarkan cuplikan setiap l
 ### Topik
 
 Di tab **Rincian**, klik **Kelola topik** untuk **Ubah nama**, **Gabungkan**, atau **Pisahkan** topik hasil deteksi AI. Perubahan berlaku di versi kerja; versi yang sudah disimpan tidak berubah.
+
+![Tab Rincian: topik, pokok pembahasan, keputusan, dan tindak lanjut](gambar/editor-rincian.webp)
 
 ### Versi, bandingkan, dan pulihkan
 
@@ -239,6 +241,8 @@ Buka **Tanda Tangan** dari halaman rapat. Halaman **Tanda Tangan Notula** menamp
 
 **Tarik pengajuan** (notulis) mengembalikan notula ke penyuntingan; tanda tangan yang sudah dibubuhkan pada versi itu dibatalkan.
 
+![Halaman Tanda Tangan Notula dengan kanvas tanda tangan](gambar/tanda-tangan.webp)
+
 ### PDF terbit
 
 Setelah semua penanda tangan selesai, tampil **Tanda tangan lengkap** dan PDF diterbitkan otomatis, biasanya kurang dari 1 menit. Halaman diperbarui sendiri. Setelah terbit, status rapat menjadi **Final** dan tombol **Unduh PDF** tersedia di halaman rapat dan halaman tanda tangan. Tautan unduhan berlaku 15 menit; bila kedaluwarsa, muat ulang halaman rapat.
@@ -247,13 +251,17 @@ PDF memuat kop instansi, isi notula, tanda tangan, nomor dokumen, dan kode QR ve
 
 Bila penerbitan gagal, tampil **Penerbitan PDF gagal** beserta alasannya, dan notulis atau administrator dapat klik **Terbitkan ulang**.
 
-*(tangkapan layar menyusul: halaman Tanda Tangan Notula)*
+![Halaman rapat berstatus Final dengan tombol Unduh PDF](gambar/rapat-final.webp)
+
+![Contoh PDF notula: kop instansi, kegiatan rapat, dan jalannya rapat bernomor](gambar/pdf.webp)
 
 ### Verifikasi keaslian
 
 Siapa pun yang memindai QR pada PDF membuka halaman verifikasi `/v/{kode}` tanpa perlu masuk. Halaman ini menampilkan **Dokumen terdaftar** beserta acara, tanggal rapat, nomor dokumen, waktu terbit, dan penanda tangan. Bila dokumen sudah digantikan revisi, halaman menyebut nomor dokumen penggantinya.
 
 Untuk memeriksa apakah sebuah berkas PDF asli, unggah berkas itu di bagian **Periksa keaslian PDF** (maksimal 8 MB), lalu **Periksa**. Hasilnya **Asli dan belum diubah** atau **Tidak cocok dengan dokumen terdaftar**. Berkas yang diunggah tidak disimpan. Kode yang tidak dikenal menampilkan **Dokumen tidak terdaftar**.
+
+![Halaman verifikasi publik setelah PDF diperiksa: Asli dan belum diubah](gambar/verifikasi.webp)
 
 ### Revisi notula final
 
@@ -294,6 +302,8 @@ Menu **Administrasi** di menu samping berisi empat halaman.
 
 Klik **Simpan pengaturan**. Penanda tangan bawaan dan masa simpan berlaku untuk rapat baru.
 
+![Pengaturan Aplikasi: identitas instansi dan kop PDF](gambar/admin-pengaturan.webp)
+
 ### Glosarium
 
 **Glosarium Istilah** berisi istilah, singkatan, dan nama yang dipakai layanan AI untuk mengoreksi penulisan transkrip, tanpa menambah informasi baru.
@@ -312,7 +322,9 @@ Klik **Simpan pengaturan**. Penanda tangan bawaan dan masa simpan berlaku untuk 
 
 Rapat yang dibuat lewat API berstatus **Dijadwalkan** dan muncul di dasbor notulis yang ditunjuk. Perekaman, tinjauan, dan tanda tangan tetap dilakukan di SINORA.
 
-Tombol **Dokumentasi API** di halaman itu membuka panduan pemakaian API dengan alamat SINORA yang sedang dipakai: daftar endpoint (daftar rapat, detail rapat, notula, unduh PDF, dan buat rapat), parameter, contoh perintah `curl` dan PHP yang bisa disalin, kolom respons, contoh respons, dan kode status. Dari halaman itu juga tersedia unduhan spesifikasi **OpenAPI** dan **Koleksi Postman** yang sudah berisi alamat SINORA tersebut. Versi lengkap untuk pengembang ada di [`docs/api/`](../api/).
+Tombol **Dokumentasi API** di halaman itu membuka panduan pemakaian API dengan alamat SINORA yang sedang dipakai: daftar endpoint (cek token, daftar rapat, detail rapat, notula, unduh PDF, serta buat, ubah, dan hapus rapat terjadwal), parameter, contoh perintah `curl` dan PHP yang bisa disalin, kolom respons, contoh respons, dan kode status. Dari halaman itu juga tersedia unduhan spesifikasi **OpenAPI** dan **Koleksi Postman** yang sudah berisi alamat SINORA tersebut. Versi lengkap untuk pengembang ada di [`docs/api/`](../api/).
+
+![Halaman Dokumentasi API untuk administrator](gambar/api.webp)
 
 ## 10. Pertanyaan umum
 
