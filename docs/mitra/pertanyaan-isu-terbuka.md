@@ -26,13 +26,13 @@ Aplikasi web SINORA akan dibuat "full Laravel" agar bisa dipasang di shared host
 ## 2. Rekaman contoh untuk pengujian (IS-12) · mendesak
 
 5. Rekaman contoh yang akan dipakai untuk menguji SINORA: berapa **durasinya**, dalam **format** apa (MP3, M4A, WAV, dan lain-lain), dan direkam dengan perangkat apa?
-6. Kapan rekaman tersebut dapat kami terima untuk gladi (target Pekan 8, 6 sampai 12 November 2026)?
+6. Kapan rekaman tersebut dapat kami terima untuk uji mitra (target Pekan 13, 11 sampai 17 Desember 2026)?
 
 > **Usulan tim:** SINORA menerima MP3, M4A, WAV, OGG, WEBM, dan MP4 hingga 4 jam. Rekaman hanya diproses di perangkat tim, tidak diunggah ke layanan cloud, dan dihapus setelah pengujian.
 
 ## 3. Uji tempel ke SIGAP (IS-14) · mendesak
 
-7. Saat gladi (Pekan 8), bersediakah Bapak/Ibu menempelkan contoh teks hasil **Salin Teks** SINORA ke kolom "Catatan Notulensi / Jalannya Rapat" di SIGAP, lalu mengirimkan kembali PDF ekspornya kepada kami?
+7. Saat uji mitra (Pekan 13), bersediakah Bapak/Ibu menempelkan contoh teks hasil **Salin Teks** SINORA ke kolom "Catatan Notulensi / Jalannya Rapat" di SIGAP, lalu mengirimkan kembali PDF ekspornya kepada kami?
 8. Format mana yang paling pas untuk kolom tersebut: **bernomor** ("1.", "2.", ... dengan baris baru) atau **paragraf tanpa nomor**?
 
 > **Usulan tim:** teks bernomor "1.", "2.", ... dengan satu baris baru antarbutir, sesuai contoh isian pada kolom SIGAP.
@@ -52,7 +52,7 @@ Layanan AI SINORA membutuhkan komputer dengan kartu grafis NVIDIA (minimal 12 GB
 
 11. Setelah proyek selesai, di mana layanan AI sebaiknya berjalan: server GPU milik Brida, server sewaan dengan pusat data di Indonesia, atau belum ditentukan?
 
-> **Usulan tim:** selama pengembangan, gladi, dan Expo, layanan AI berjalan di PC tim (RTX 3060 12 GB) yang dapat diakses lewat HTTPS. Panduan pemasangan di server lain kami sertakan dalam paket serah terima.
+> **Usulan tim:** selama pengembangan, uji mitra, dan Expo, layanan AI berjalan di PC tim (RTX 3060 12 GB) yang dapat diakses lewat HTTPS. Panduan pemasangan di server lain kami sertakan dalam paket serah terima.
 
 ## 6. Teknologi SIGAP (IS-13, IS-03)
 
@@ -69,7 +69,7 @@ Layanan AI SINORA membutuhkan komputer dengan kartu grafis NVIDIA (minimal 12 GB
 
 ## 8. Izin perekaman rapat Brida (IS-06)
 
-15. Selain rekaman contoh, apakah tim diizinkan merekam 2 sampai 3 rapat terbuka Brida (mulai Pekan 10) untuk mengukur ketepatan sistem? Bila ya, siapa yang perlu dimintai persetujuan?
+15. Selain rekaman contoh, apakah tim diizinkan merekam 2 sampai 3 rapat terbuka Brida (Pekan 13, sebelum 17 Desember 2026) untuk mengukur ketepatan sistem? Bila ya, siapa yang perlu dimintai persetujuan?
 
 > **Komitmen tim:** rekaman hanya diproses di komputer lokal tim, tidak diunggah ke cloud atau repositori, peserta diberi tahu sebelum perekaman, dan rekaman dihapus setelah evaluasi. Bila izin tidak dapat diberikan, kami memakai rekaman simulasi dan rapat terbuka DPR RI.
 
@@ -80,7 +80,7 @@ Layanan AI SINORA membutuhkan komputer dengan kartu grafis NVIDIA (minimal 12 GB
 | Isu | Jawaban | Rujukan |
 |---|---|---|
 | IS-04 Penanda tangan | Default notulis; pimpinan opsional | Keputusan f |
-| IS-07 Integrasi SIGAP | Tidak ada integrasi langsung sekarang; keluaran berupa Salin Teks dan PDF. Mitra akan mengintegrasikan sendiri kemudian | Keputusan c, g |
+| IS-07 Integrasi SIGAP | Tidak ada integrasi langsung sekarang; keluaran berupa Salin Teks dan PDF. Mitra akan mengintegrasikan sendiri kemudian. Untuk itu SINORA sudah menyediakan API bertoken (buat, ubah, hapus rapat terjadwal; baca narasi dan PDF), lihat `docs/integrasi-sigap.md` | Keputusan c, g; KF-17, ADR-005 |
 | IS-02 (sebagian) | Tata letak mengikuti halaman notula SIGAP | Bagian 5 catatan rapat |
 
 ## Catatan jawaban (diisi tim)
@@ -96,4 +96,4 @@ Layanan AI SINORA membutuhkan komputer dengan kartu grafis NVIDIA (minimal 12 GB
 | IS-05, IS-08 | | | | |
 | IS-06 | | | | |
 
-Keputusan yang mengubah kebutuhan dicatat di SRS dan, bila menyangkut arsitektur, di `docs/adr/`. Usulan yang dipakai karena belum ada jawaban ditandai "asumsi" dan dikonfirmasi ulang saat gladi (Pekan 8).
+Keputusan yang mengubah kebutuhan dicatat di SRS dan, bila menyangkut arsitektur, di `docs/adr/`. Usulan yang dipakai karena belum ada jawaban ditandai "asumsi" dan dikonfirmasi ulang saat uji mitra (Pekan 13).
