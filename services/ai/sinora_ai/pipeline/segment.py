@@ -18,8 +18,9 @@
    dengan akhiran "(lanjutan)"; judul dipendekkan dulu agar akhiran tidak terpotong batas 8 kata.
 7. Potongan **bersebelahan** berjudul sama (satu pembahasan panjang yang dipecah karena melewati
    `max_topic_min`) diberi judul sendiri-sendiri oleh LLM sesuai fokus tiap potongan (prompt
-   `topic_subtitles_v1`), agar notula tidak berisi deretan "... (lanjutan)". Bila LLM tidak ada,
-   gagal, atau memberi judul kembar, judul "(lanjutan)" dari langkah 6 dipakai.
+   `topic_subtitles_v2`), agar notula tidak berisi deretan judul kembar atau "... (lanjutan)".
+   Dengan agenda, judulnya "<butir agenda>: <fokus ≤ 5 kata>". Bila LLM tidak ada, gagal, atau
+   memberi judul kembar, potongan setelah yang pertama diberi "(lanjutan)".
 
 Galat LLM tidak menggagalkan job: tahap memakai jalur tanpa LLM dan mencatat peringatan.
 """
@@ -57,7 +58,17 @@ PSEUDO_AGENDA_PROMPT = "topics_v1"
 TITLES_PROMPT = "topic_titles_v1"
 MAX_TITLE_WORDS = 8
 TITLE_EXCERPT_CHARS = 2000
-SUBTITLES_PROMPT = "topic_subtitles_v1"
+SUBTITLES_PROMPT = "topic_subtitles_v2"
+FOCUS_WORDS = 5
+_STYLE_TITLE = (
+    "Sebut fokus khusus potongan itu (misalnya bagian laporan, persoalan, atau tanggapan yang"
+    " dibahas), bukan hanya pokok umumnya."
+)
+_STYLE_FOCUS = (
+    "Tulis hanya fokus khusus potongan itu (misalnya bagian laporan, persoalan, atau tanggapan"
+    " yang dibahas), tanpa mengulang pokoknya, karena judul akhir ditulis"
+    ' "<pokok>: <judulmu>".'
+)
 SUBTITLE_EXCERPT_CHARS = 2400
 _BULLET_RE = re.compile(r"^\s*(?:\(?\d+[.)]|\(?[a-zA-Z][.)]|[-*•])\s*")
 
@@ -209,18 +220,30 @@ def split_runs(titles: Sequence[str]) -> list[range]:
 
 
 async def llm_subtitles(
-    llm: LlmClient, texts: Sequence[str], topic: str, meeting_title: str
+    llm: LlmClient,
+    texts: Sequence[str],
+    topic: str,
+    meeting_title: str,
+    focus_only: bool = False,
 ) -> list[str]:
-    """Judul per potongan berurutan dari satu pembahasan; kosong untuk id yang tidak dijawab."""
+    """Judul per potongan berurutan dari satu pembahasan; kosong untuk id yang tidak dijawab.
+    `focus_only`: hanya fokusnya (≤ `FOCUS_WORDS` kata), untuk ditulis "<pokok>: <fokus>"."""
+    limit = FOCUS_WORDS if focus_only else MAX_TITLE_WORDS
     payload = [
         {"id": i + 1, "text": excerpt(t, SUBTITLE_EXCERPT_CHARS)} for i, t in enumerate(texts)
     ]
     result = await llm.generate(
-        system=prompts.render(SUBTITLES_PROMPT, title=meeting_title, topic=topic),
+        system=prompts.render(
+            SUBTITLES_PROMPT,
+            title=meeting_title,
+            topic=topic,
+            max_words=limit,
+            style=_STYLE_FOCUS if focus_only else _STYLE_TITLE,
+        ),
         prompt=json.dumps({"parts": payload}, ensure_ascii=False),
         schema=TitlesOutput,
     )
-    by_id = {e.id: short_title(e.title, "") for e in result.titles}
+    by_id = {e.id: " ".join(cut_words(e.title.rstrip(".").split(), limit)) for e in result.titles}
     return [by_id.get(i + 1, "") for i in range(len(texts))]
 
 
@@ -228,15 +251,26 @@ async def _distinct_split_titles(
     titles: list[str],
     texts: Sequence[str],
     meeting_title: str,
-    llm: LlmClient,
+    llm: LlmClient | None,
     outcome: SegmentOutcome,
+    agenda: bool = False,
 ) -> list[str]:
-    """Ganti judul tiap potongan pembahasan panjang dengan judul fokusnya (langkah 7)."""
+    """Ganti judul tiap potongan pembahasan panjang dengan judul fokusnya (langkah 7).
+
+    Dengan agenda (`agenda=True`) judulnya "<butir agenda>: <fokus>" agar butir agenda tetap
+    terbaca; bila LLM tidak ada atau gagal, potongan setelah yang pertama diberi "(lanjutan)"."""
     out = list(titles)
     for run in split_runs(titles):
         topic = titles[run.start].replace("(lanjutan)", " ").strip()
+        if agenda:
+            for k in run[1:]:
+                out[k] = continued(topic)
+        if llm is None:
+            continue
         try:
-            found = await llm_subtitles(llm, [texts[k] for k in run], topic, meeting_title)
+            found = await llm_subtitles(
+                llm, [texts[k] for k in run], topic, meeting_title, focus_only=agenda
+            )
         except LlmError as exc:
             outcome.warnings.append(
                 f'Judul potongan topik panjang dari LLM gagal; memakai "(lanjutan)" ({exc.message})'
@@ -246,8 +280,10 @@ async def _distinct_split_titles(
         others = {title_key(t) for k, t in enumerate(out) if k not in run}
         if "" in keys or len(set(keys)) < len(keys) or others & set(keys):
             continue
+        if agenda and title_key(topic) in keys:
+            continue
         for k, title in zip(run, found, strict=True):
-            out[k] = title
+            out[k] = f"{topic}: {title}" if agenda else title
     return out
 
 
@@ -367,6 +403,7 @@ async def run_segment(
             spans, [title_key(t) for t in titles], titles, lengths.max_ms
         )
         members = _members(spans, windows)
+        texts = [" ".join(windows[i].text for i in m) for m in members]
         groups = group_revisited([_summary(vectors, m) for m in members], cfg.merge_threshold)
         first_of: dict[tuple[str, object], int] = {}
         for k, (group, title) in enumerate(zip(groups, titles, strict=True)):
@@ -375,9 +412,10 @@ async def run_segment(
                 titles[k] = continued(titles[earlier])
             else:
                 first_of[("grup", group)] = first_of[("judul", title_key(title))] = k
-        if llm is not None:
-            texts = [" ".join(windows[i].text for i in m) for m in members]
-            titles = await _distinct_split_titles(titles, texts, meeting_title, llm, outcome)
+    # Langkah 7, untuk kedua jalur (dengan agenda, butir yang sama bersebelahan = satu pembahasan).
+    titles = await _distinct_split_titles(
+        titles, texts, meeting_title, llm, outcome, agenda=not detected
+    )
     outcome.topics = [
         _topic(k + 1, titles[k], s.start_ms, s.end_ms, source) for k, s in enumerate(spans)
     ]

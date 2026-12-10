@@ -394,3 +394,53 @@ def test_judul_terpotong_tidak_menyisakan_kurung_atau_kata_sambung() -> None:
     )
     assert continued(agenda) == "Pembahasan DIM RUU tentang Satu Data Indonesia (lanjutan)"
     assert title_key(continued(short_title(agenda, "x"))) == title_key(short_title(agenda, "x"))
+
+
+AGENDA2 = "1. Verifikasi berkas inovasi\n2. Pembagian tim verifikator per OPD"
+
+
+def agenda_focus_responder(focus: list[str] | LlmUnavailable) -> Any:
+    def respond(system: str, prompt: str, schema: Any) -> Any:
+        assert schema is TitlesOutput and "potongan-potongan berurutan" in system
+        assert "Verifikasi berkas inovasi" in system and "Paling banyak 5 kata" in system
+        if isinstance(focus, LlmUnavailable):
+            return focus
+        parts = json.loads(prompt)["parts"]
+        return {"titles": [{"id": p["id"], "title": f} for p, f in zip(parts, focus, strict=True)]}
+
+    return respond
+
+
+def test_butir_agenda_panjang_diberi_judul_butir_dan_fokus() -> None:
+    llm = FakeLlm(
+        agenda_focus_responder(
+            ["Kelengkapan dokumen OPD", "Berkas yang ditolak", "Jadwal verifikasi lapangan."]
+        )
+    )
+    out = run(transcript([(VERIF, 40), (TIM, 6)]), AGENDA2, llm=llm)
+    assert [(t["title"], t["source"]) for t in out.topics] == [
+        ("Verifikasi berkas inovasi: Kelengkapan dokumen OPD", "agenda"),
+        ("Verifikasi berkas inovasi: Berkas yang ditolak", "agenda"),
+        ("Verifikasi berkas inovasi: Jadwal verifikasi lapangan", "agenda"),
+        ("Pembagian tim verifikator per OPD", "agenda"),
+    ]
+    assert len(llm.calls) == 1  # hanya butir yang dipecah; butir lain tidak memanggil LLM
+
+
+def test_butir_agenda_panjang_tanpa_llm_atau_gagal_diberi_lanjutan() -> None:
+    expected = [
+        "Verifikasi berkas inovasi",
+        "Verifikasi berkas inovasi (lanjutan)",
+        "Verifikasi berkas inovasi (lanjutan)",
+        "Pembagian tim verifikator per OPD",
+    ]
+    out = run(transcript([(VERIF, 40), (TIM, 6)]), AGENDA2)
+    assert [t["title"] for t in out.topics] == expected
+    llm = FakeLlm(agenda_focus_responder(LlmUnavailable("model tidak siap")))
+    out = run(transcript([(VERIF, 40), (TIM, 6)]), AGENDA2, llm=llm)
+    assert [t["title"] for t in out.topics] == expected
+    assert any("potongan topik panjang" in w for w in out.warnings)
+    # Fokus yang hanya mengulang butir agenda ditolak.
+    llm = FakeLlm(agenda_focus_responder(["Verifikasi berkas inovasi", "Berkas ditolak", "Jadwal"]))
+    out = run(transcript([(VERIF, 40), (TIM, 6)]), AGENDA2, llm=llm)
+    assert [t["title"] for t in out.topics] == expected
