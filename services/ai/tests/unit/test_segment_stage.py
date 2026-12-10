@@ -12,13 +12,17 @@ from sinora_ai.pipeline.config import SegmentConfig
 from sinora_ai.pipeline.segment import (
     MAX_TITLE_WORDS,
     PseudoAgenda,
+    SegmentOutcome,
     TitlesOutput,
+    _distinct_split_titles,
     _merge_adjacent,
     _similar_keys,
     continued,
+    excerpt,
     parse_agenda,
     run_segment,
     short_title,
+    split_runs,
     text_windows,
 )
 from sinora_ai.textproc.merge import TopicSpan
@@ -296,3 +300,76 @@ def test_tahap_segment_embedding_nyata_llm_tetap_termuat(tmp_path: Any) -> None:
     assert TaggedEmbedder.calls >= 1
     assert llm.unloads == 0  # model dibiarkan termuat untuk extract/compose
     assert not any("kata kunci" in w for w in out["warnings"])
+
+
+def subtitle_responder(
+    subtitles: list[str] | LlmUnavailable, title: str = "Verifikasi berkas"
+) -> Any:
+    """Judul awal sama untuk semua bagian; panggilan judul potongan dijawab `subtitles`."""
+
+    def respond(system: str, prompt: str, schema: Any) -> Any:
+        if schema is PseudoAgenda:
+            return {"topics": []}
+        parts = json.loads(prompt)["parts"]
+        if "potongan-potongan berurutan" not in system:
+            return {"titles": [{"id": p["id"], "title": title} for p in parts]}
+        assert title in system  # pokok pembahasan ikut dikirim
+        if isinstance(subtitles, LlmUnavailable):
+            return subtitles
+        return {
+            "titles": [{"id": p["id"], "title": s} for p, s in zip(parts, subtitles, strict=True)]
+        }
+
+    return respond
+
+
+def test_pembahasan_panjang_yang_dipecah_diberi_judul_fokus_tiap_potongan() -> None:
+    llm = FakeLlm(
+        subtitle_responder(["Kelengkapan berkas inovasi OPD", "Jadwal verifikasi lapangan"])
+    )
+    out = run(noisy_transcript([(VERIF, 20)]), llm=llm)
+    assert [t["title"] for t in out.topics] == [
+        "Kelengkapan berkas inovasi OPD",
+        "Jadwal verifikasi lapangan",
+    ]
+    assert out.warnings == []
+    # Satu panggilan untuk satu pembahasan; teks potongan berupa cuplikan, bukan teks penuh.
+    (sent,) = [p for s, sys, p in llm.calls if "potongan-potongan berurutan" in sys]
+    assert len(json.loads(sent)["parts"]) == 2
+
+
+def test_judul_potongan_kembar_atau_bentrok_kembali_ke_lanjutan() -> None:
+    for subtitles in (["Jadwal verifikasi", "jadwal verifikasi."], ["Jadwal verifikasi", ""]):
+        out = run(noisy_transcript([(VERIF, 20)]), llm=FakeLlm(subtitle_responder(subtitles)))
+        assert [t["title"] for t in out.topics] == [
+            "Verifikasi berkas",
+            "Verifikasi berkas (lanjutan)",
+        ]
+
+
+def test_judul_potongan_gagal_dicatat_dan_memakai_lanjutan() -> None:
+    llm = FakeLlm(subtitle_responder(LlmUnavailable("model tidak siap")))
+    out = run(noisy_transcript([(VERIF, 20)]), llm=llm)
+    assert out.topics[1]["title"] == "Verifikasi berkas (lanjutan)"
+    assert any("potongan topik panjang" in w for w in out.warnings)
+
+
+def test_judul_potongan_tidak_boleh_sama_dengan_topik_lain() -> None:
+    spans_titles = ["Anggaran", "Verifikasi", "Verifikasi (lanjutan)"]
+    llm = FakeLlm(
+        lambda system, prompt, schema: {
+            "titles": [{"id": 1, "title": "Anggaran"}, {"id": 2, "title": "Jadwal"}]
+        }
+    )
+    outcome = SegmentOutcome([])
+    out = asyncio.run(_distinct_split_titles(spans_titles, ["a", "b", "c"], "R", llm, outcome))
+    assert out == spans_titles
+
+
+def test_cuplikan_dan_rentang_potongan() -> None:
+    text = "a" * 100 + "b" * 100 + "c" * 100
+    cut = excerpt(text, 90)
+    assert cut.startswith("a" * 30) and "b" * 30 in cut and cut.endswith("c" * 30)
+    assert excerpt("pendek", 90) == "pendek"
+    titles = ["A", "B", "B (lanjutan)", "b.", "C", "A (lanjutan)"]
+    assert split_runs(titles) == [range(1, 4)]
