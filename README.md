@@ -105,6 +105,10 @@ Untuk instalasi sungguhan dengan layanan AI asli di mesin GPU, ikuti [panduan in
 
 Mitra: Badan Riset dan Inovasi Daerah (Brida) Kota Makassar.
 
+## Lisensi
+
+Kode SINORA dirilis di bawah [lisensi MIT](LICENSE). Pustaka dan model AI yang dipakai tunduk pada lisensinya masing-masing, termasuk atribusi CC-BY-4.0 untuk model pengenal pembicara pyannote; lihat [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Cara berkontribusi ada di [`CONTRIBUTING.md`](CONTRIBUTING.md), dan cara melaporkan celah keamanan di [`SECURITY.md`](SECURITY.md).
+
 ## Untuk tim pengembang
 
 1. Aktifkan hook Git sekali per clone: `git config core.hooksPath .githooks`. Hook `commit-msg` membuang atribusi Claude dari pesan commit.
