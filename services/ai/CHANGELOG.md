@@ -4,6 +4,7 @@ Mencatat versi prompt, konfigurasi bawaan, dan model per rilis layanan AI. Perub
 
 ## Belum dirilis
 
+- `segment` tanpa agenda: potongan **bersebelahan** dari satu pembahasan panjang (dipecah karena melewati `max_topic_min`) kini diberi judul fokus masing-masing oleh LLM (prompt baru `topic_subtitles_v1`, satu panggilan per pembahasan, teks berupa cuplikan awal, tengah, dan akhir potongan). Sebelumnya semua potongan berjudul sama dengan akhiran "(lanjutan)": rekaman DPR 60 menit menghasilkan lima "Penjelasan Kinerja Keuangan Kementerian BUMN (lanjutan)", dua rekaman 105 menit sepuluh dan tujuh. Diuji ulang dengan qwen3.5:9b pada ketiganya: semua potongan mendapat judul berbeda yang sesuai isi (misalnya "Kerjasama Bio Farma dan Sinovac untuk vaksin"), tanpa peringatan, tambahan waktu tahap ±10 detik per pembahasan. Bila LLM tidak ada, gagal (dicatat sebagai peringatan), memberi judul kosong atau kembar, atau judulnya sama dengan topik lain, judul "(lanjutan)" tetap dipakai. Topik yang dibahas ulang di tempat lain tetap diberi "(lanjutan)".
 - Glosarium: varian salah dengar kini **hanya cocok persis**; kemiripan dihitung terhadap istilah baku saja. Sebelumnya kata yang sekadar mirip sebuah varian ikut diganti, sehingga "dokter Hadi sudah datang" (nama orang) menjadi "daftar hadir sudah datang" karena mirip varian "dokter hadir". Diuji ulang pada transkrip rapat mitra 2 dan dua rapat DPR (±15,6 ribu kata): 17 koreksi yang ada tidak berubah.
 - Glosarium dasar: varian `notulah` dan `matulah` untuk `notula` (salah dengar di rapat mitra 2: "notulahnya", "matulah rapat"). Ditolak setelah diuji: `terhadir` (merusak "menurut laporan terhadir sekitar 41 anggota") dan `dr hadir` (bisa menimpa nama orang).
 - Prompt `extract_v3` sebagai **kandidat uji** (`configs/candidates/extract_logat.yaml`), bawaan tetap `extract_v2`: aturan makna logat Makassar ("kita"/"ki" kepada lawan bicara = Anda, `ji` = hanya, `mi` = sudah, `pi` = nanti/setelah, "sebentar sore" = nanti sore, "nabilang X" = menurut X, "bede" = katanya) dan larangan menjadikan partikel atau kata berpartikel ("adami") sebagai nama. Uji lab qwen3.5:9b tiga ulangan: kalimat berlogat baru 17/33 → 23/33, dua kalimat kontrol "kita" = bersama tetap benar, rapat mitra 2 setara (18 vs 17 butir, 70 detik). Belum bawaan karena pada satu kalimat uji tenggat hilang dari butir, dan kalimat ujinya buatan (rekaman berlogat yang tersedia baru 12,6 menit).
@@ -51,7 +52,7 @@ Kontrak: 2.1.0 (`AiResult` `schema_version` 2.0).
 | Tahap | Prompt | Catatan |
 |---|---|---|
 | clean | `clean_v1` | perapian LLM **mati** bawaan (`clean.llm: false`) |
-| segment | `topics_v1`, `topic_titles_v1` | pseudo-agenda dan judul topik |
+| segment | `topics_v1`, `topic_titles_v1`, `topic_subtitles_v1` | pseudo-agenda, judul topik, dan judul potongan pembahasan panjang |
 | extract | `extract_v2` | arahan tanpa "sepakat" menjadi tindak lanjut, peragaan bukan tugas, arah saran dipertahankan (`extract_v1` disimpan untuk perbandingan) |
 | compose | `narrative_v2`, `items_v1`, `rewrite_v1`, `consistency_v1` | narasi tanpa kalimat lisan tersalin; pemeriksa konsistensi per topik |
 
