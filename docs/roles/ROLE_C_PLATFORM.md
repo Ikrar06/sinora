@@ -184,7 +184,7 @@ Variabel B6.1 + variabel Laravel + variabel AI, masing-masing berkomentar:
 | `ci-ai.yml` | perubahan `services/ai/**`, `contracts/**` | setup uv, `ruff check`, `mypy`, `pytest -m "not gpu"` |
 | `ci-contracts.yml` | perubahan `contracts/**` | **`contracts/validate.sh`** (semua fixture 2.0, live per baris, OpenAPI) menggantikan daftar perintah lama |
 | `ci-infra.yml` | perubahan `infra/**` | shellcheck, validasi compose (`dev`, `shared-hosting-like`, GPU), uji `gen-secrets` |
-| `ci-e2e.yml` | nightly + manual + PR `e2e/**` | compose profil `shared-hosting-like` (web, cron, AI mock), jalankan Playwright |
+| `ci-e2e.yml` | nightly + manual + PR `e2e/**` dan `apps/web/resources/**` | compose profil `shared-hosting-like` (web, cron, AI mock), jalankan Playwright |
 
 Jadikan `ci-web`, `ci-ai`, dan `ci-contracts` sebagai status check wajib di proteksi `main`.
 

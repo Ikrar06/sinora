@@ -1,12 +1,14 @@
 name: ci-e2e
 # Alur utama end-to-end (C9): web profil shared-hosting-like + AI mock, Playwright Chromium.
-# Lama (sekitar 5 menit dengan build), jadi tiap malam dan manual, serta pada PR yang mengubah e2e/.
+# Lama (sekitar 5 menit dengan build), jadi tiap malam dan manual, serta pada PR yang mengubah e2e/
+# atau tampilan web (resources/: Blade, JS, CSS). Perubahan tampilan bisa memutus alur tanpa
+# menggagalkan ci-web, misalnya dialog konfirmasi SINORA yang menggantikan confirm() bawaan.
 on:
   schedule:
     - cron: "0 18 * * *" # 02.00 WITA
   workflow_dispatch:
   pull_request:
-    paths: ["e2e/**", ".github/workflows/ci-e2e.yml"]
+    paths: ["e2e/**", ".github/workflows/ci-e2e.yml", "apps/web/resources/**"]
 concurrency:
   group: ci-e2e-${{ github.ref }}
   cancel-in-progress: true
