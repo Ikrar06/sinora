@@ -12,8 +12,9 @@ use Livewire\WithPagination;
 
 /**
  * Kelola token API (KF-17, KNF-09, ROLE_C_PLATFORM.md C6): buat token Sanctum dengan
- * kemampuan `minutes:read` (baca) dan opsional `meetings:write` (buat rapat), tampilkan
- * nilainya sekali, dan cabut token.
+ * kemampuan `minutes:read` (baca) dan opsional `meetings:write` (buat, ubah, dan hapus rapat
+ * yang belum direkam), tampilkan nilainya sekali, dan cabut token. Token milik akun yang
+ * dinonaktifkan dicabut saat penonaktifan (UserIndex); yang tersisa dari sebelumnya ditandai.
  */
 class ApiTokenIndex extends Component
 {
@@ -22,7 +23,7 @@ class ApiTokenIndex extends Component
     /** Kemampuan dasar setiap token: membaca rapat dan notula. */
     public const ABILITY = 'minutes:read';
 
-    /** Kemampuan tambahan opsional: membuat rapat lewat API (`POST /api/v1/meetings`). */
+    /** Kemampuan tambahan opsional: membuat, mengubah, dan menghapus rapat lewat API (`POST`, `PATCH`, `DELETE /api/v1/meetings`). */
     public const WRITE_ABILITY = MeetingStoreController::ABILITY;
 
     /** Pilihan masa berlaku dalam hari; '' = tanpa batas. */
@@ -32,7 +33,7 @@ class ApiTokenIndex extends Component
 
     public string $expiresInDays = '365';
 
-    /** Token juga boleh membuat rapat (misalnya dari undangan SIGAP). */
+    /** Token juga boleh membuat, mengubah, dan menghapus rapat (misalnya dari undangan SIGAP). */
     public bool $canCreateMeetings = false;
 
     /** Nilai token yang baru dibuat; hanya ditampilkan sekali lalu dibuang. */

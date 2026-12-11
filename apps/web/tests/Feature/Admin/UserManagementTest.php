@@ -10,6 +10,7 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
+use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
 /**
@@ -157,6 +158,35 @@ class UserManagementTest extends TestCase
         Livewire::test(UserIndex::class)->call('toggleActive', $user->id);
         $this->assertTrue($user->refresh()->is_active);
         $this->assertDatabaseCount('users', 2);
+    }
+
+    public function test_deactivating_user_revokes_their_api_tokens(): void
+    {
+        $this->actingAs($this->admin());
+        $owner = User::factory()->role(UserRole::Admin)->create();
+        $plain = $owner->createToken('SIGAP Brida', ['minutes:read'])->plainTextToken;
+        $owner->createToken('Cadangan', ['minutes:read', 'meetings:write']);
+        $other = User::factory()->role(UserRole::Admin)->create();
+        $other->createToken('Sistem lain', ['minutes:read']);
+
+        Livewire::test(UserIndex::class)->call('toggleActive', $owner->id);
+
+        $this->assertFalse($owner->refresh()->is_active);
+        $this->assertSame(0, $owner->tokens()->count());
+        $this->assertSame(1, $other->tokens()->count(), 'token akun lain tidak ikut dicabut');
+        $log = Activity::query()->where('event', 'user_deactivated')->latest('id')->firstOrFail();
+        $this->assertSame(2, $log->properties['tokens_revoked']);
+
+        // Tanpa sesi admin, token lama ditolak API.
+        $this->app['auth']->forgetGuards();
+        $this->withToken($plain)->getJson('/api/v1/token')->assertUnauthorized();
+
+        // Mengaktifkan kembali tidak memulihkan token yang sudah dicabut.
+        $this->actingAs($this->admin());
+        Livewire::test(UserIndex::class)->call('toggleActive', $owner->id);
+        $this->assertTrue($owner->refresh()->is_active);
+        $this->assertSame(0, $owner->tokens()->count());
+        $this->assertArrayNotHasKey('tokens_revoked', Activity::query()->where('event', 'user_activated')->firstOrFail()->properties->all());
     }
 
     public function test_admin_cannot_deactivate_own_account(): void

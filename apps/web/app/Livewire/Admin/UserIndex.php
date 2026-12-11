@@ -14,7 +14,8 @@ use Livewire\WithPagination;
 
 /**
  * Daftar pengguna untuk Administrator (UC-12, KF-19, ROLE_C_PLATFORM.md C6).
- * Akun tidak pernah dihapus, hanya dinonaktifkan agar riwayat tetap utuh.
+ * Akun tidak pernah dihapus, hanya dinonaktifkan agar riwayat tetap utuh. Menonaktifkan akun
+ * mengakhiri sesinya (EnsureUserIsActive) dan mencabut token API miliknya.
  */
 class UserIndex extends Component
 {
@@ -54,16 +55,31 @@ class UserIndex extends Component
 
         $user->update(['is_active' => ! $user->is_active]);
 
+        // Token API milik akun yang dinonaktifkan ikut dicabut, supaya sistem yang memakainya
+        // (misalnya integrasi SIGAP) tidak tetap berjalan atas nama akun itu. Mengaktifkan
+        // kembali tidak memulihkan token; buat token baru bila masih diperlukan.
+        $revokedTokens = 0;
+        if (! $user->is_active) {
+            $revokedTokens = $user->tokens()->delete();
+        }
+
+        $properties = ['email' => $user->email, 'role' => $user->role->value];
+        if (! $user->is_active) {
+            $properties['tokens_revoked'] = $revokedTokens;
+        }
+
         activity()
             ->performedOn($user)
             ->event($user->is_active ? 'user_activated' : 'user_deactivated')
-            ->withProperties(['email' => $user->email, 'role' => $user->role->value])
+            ->withProperties($properties)
             ->log($user->is_active ? 'Akun pengguna diaktifkan kembali' : 'Akun pengguna dinonaktifkan');
 
-        Flux::toast(
-            variant: 'success',
-            text: $user->is_active ? "Akun {$user->name} diaktifkan kembali." : "Akun {$user->name} dinonaktifkan.",
-        );
+        $text = match (true) {
+            $user->is_active => "Akun {$user->name} diaktifkan kembali.",
+            $revokedTokens > 0 => "Akun {$user->name} dinonaktifkan; {$revokedTokens} token API miliknya ikut dicabut.",
+            default => "Akun {$user->name} dinonaktifkan.",
+        };
+        Flux::toast(variant: 'success', text: $text);
     }
 
     public static function activeAdminCount(): int

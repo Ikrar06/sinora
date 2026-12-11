@@ -17,6 +17,8 @@ Setiap cadangan adalah satu folder `sinora-YYYYMMDD-HHMMSS` di `backups/daily/`.
 
 ## Menjadwalkan cadangan harian (02.00)
 
+Jam cron mengikuti zona waktu server. Periksa dengan `date` di server. Bila server memakai UTC (umum di WSL dan sebagian hosting), `0 2 * * *` berjalan pukul 10.00 WITA, di tengah jam kerja; untuk 02.00 WITA tulis `0 18 * * *`. Nama folder cadangan juga memakai jam server.
+
 ### Shared hosting (produksi)
 
 Butuh akses SSH atau menu Cron Jobs cPanel dengan `mysqldump` (atau `mariadb-dump`), `tar`, `gzip`, dan `sha256sum`. Jika hosting tidak menyediakan `mysqldump` atau `exec`, pakai fitur cadangan bawaan hosting dan catat di IS-09.

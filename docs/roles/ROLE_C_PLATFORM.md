@@ -401,13 +401,13 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 
 ### M5 · Pekan 12 s.d. 13 (4 s.d. 17 Des)
 - [ ] Uji mitra dengan rekaman contoh; demo berakhir dengan mitra menempelkan hasil ke SIGAP di perangkatnya sendiri.
-- [ ] Uji kegunaan, UAT mitra, uji pemulihan cadangan, uji offline. *(Sebagian: uji pulang-pergi cadangan otomatis di ci-infra (#72); uji pemulihan manual 9 Des lulus, 25 detik, dicatat di `docs/manual/pemulihan.md` (#137); web tidak memuat font, CSS, atau JS dari internet (cek statis 9 Des); uji kegunaan, UAT, dan uji offline di PC GPU belum)*
+- [ ] Uji kegunaan, UAT mitra, uji pemulihan cadangan, uji offline. *(Sebagian: uji pulang-pergi cadangan otomatis di ci-infra (#72); uji pemulihan manual 9 Des lulus, 25 detik, dicatat di `docs/manual/pemulihan.md` (#137); uji offline di PC GPU lulus 9 Des malam (Ikrar, #96; model lokal dengan `HF_HUB_OFFLINE=1`, web tanpa aset dari internet; angka waktu proses tanpa internet diambil saat gladi H-1); uji kegunaan dan UAT belum)*
 - [ ] Evaluasi akhir pada split test + laporan evaluasi.
 - [x] Integrasikan dokumentasi API dari A (T11). *(#125: OpenAPI dan halaman Scribe di `docs/api/`, dijaga `ApiDocsTest`)*
 
 ### M6 · Pekan 14 (18 s.d. 24 Des)
 - [ ] Panduan pengguna, video tutorial, paket serah terima (repo, dokumen, kredensial awal, cara instal). *(Sebagian: panduan pengguna per peran bergambar di `docs/manual/panduan-pengguna.md` (tangkapan layar 10 Des dari data contoh), cara instal di `docs/manual/instalasi.md`, paket serah terima dan daftar ceknya di `docs/manual/serah-terima.md`, README publik, video alur lengkap (cadangan Expo, di luar Git). Belum: video tutorial bernarasi, pelaksanaan serah terima bersama Brida)*
-- [ ] Daftar cek Expo: demo tanpa internet, laptop cadangan, rekaman yang sudah diproses, video cadangan, poster/QR ke dokumentasi. *(Sebagian: daftar cek di `docs/manual/demo-expo.md` (#126), termasuk temuan gladi 9 Des; video cadangan, hasil tersimpan, dan poster/QR belum disiapkan)*
+- [ ] Daftar cek Expo: demo tanpa internet, laptop cadangan, rekaman yang sudah diproses, video cadangan, poster/QR ke dokumentasi. *(Sebagian: daftar cek di `docs/manual/demo-expo.md` (#126), termasuk temuan gladi 9 Des; video cadangan alur lengkap selesai 10 Des (#151, di PC GPU, di luar Git); belum: salinan video ke dua perangkat dan flashdisk, laptop cadangan, hasil tersimpan, dan poster/QR)*
 
 ## C13. Titik tunggu khusus kamu
 

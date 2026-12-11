@@ -23,6 +23,11 @@ class GlossaryIndex extends Component
     use WithFileUploads;
     use WithPagination;
 
+    /** Batas panjang istilah dan keterangan; berlaku untuk form dan impor CSV. */
+    public const TERM_MAX = 255;
+
+    public const NOTE_MAX = 1000;
+
     #[Url]
     public string $search = '';
 
@@ -46,8 +51,8 @@ class GlossaryIndex extends Component
     protected function rules(): array
     {
         return [
-            'term' => ['required', 'string', 'max:255', Rule::unique('glossary_terms', 'term')->ignore($this->editingId)],
-            'note' => ['nullable', 'string', 'max:1000'],
+            'term' => ['required', 'string', 'max:'.self::TERM_MAX, Rule::unique('glossary_terms', 'term')->ignore($this->editingId)],
+            'note' => ['nullable', 'string', 'max:'.self::NOTE_MAX],
         ];
     }
 
@@ -142,26 +147,38 @@ class GlossaryIndex extends Component
     }
 
     /**
-     * Baris `istilah,keterangan`; baris judul dan baris kosong dilewati.
+     * Baris `istilah,keterangan`; baris judul dan baris kosong dilewati. Dibaca per rekaman CSV,
+     * bukan per baris teks, supaya keterangan berkutip yang memuat baris baru (sel Excel dengan
+     * Alt+Enter, atau hasil ekspor) tetap utuh. Panjang mengikuti batas form.
      *
      * @return array<int, array{0: string, 1: string|null}>
      */
     public static function parseCsv(string $content): array
     {
-        $content = preg_replace('/^\xEF\xBB\xBF/', '', $content) ?? $content;
-        $lines = preg_split('/\R/', trim($content)) ?: [];
-        $delimiter = substr_count($lines[0] ?? '', ';') > substr_count($lines[0] ?? '', ',') ? ';' : ',';
+        $content = trim(preg_replace('/^\xEF\xBB\xBF/', '', $content) ?? $content);
+        $firstLine = (preg_split('/\R/', $content, 2) ?: [''])[0];
+        $delimiter = substr_count($firstLine, ';') > substr_count($firstLine, ',') ? ';' : ',';
+
+        $stream = fopen('php://temp', 'r+');
+        if ($stream === false) {
+            return [];
+        }
+        fwrite($stream, $content);
+        rewind($stream);
 
         $rows = [];
-        foreach ($lines as $i => $line) {
-            $cols = str_getcsv($line, $delimiter, '"', '');
+        $isFirst = true;
+        while (($cols = fgetcsv($stream, null, $delimiter, '"', '')) !== false) {
             $term = trim((string) ($cols[0] ?? ''));
-            if ($term === '' || ($i === 0 && in_array(strtolower($term), ['istilah', 'term'], true))) {
+            $header = $isFirst && in_array(mb_strtolower($term), ['istilah', 'term'], true);
+            $isFirst = false;
+            if ($term === '' || $header) {
                 continue;
             }
             $note = trim((string) ($cols[1] ?? ''));
-            $rows[$term] = [mb_substr($term, 0, 255), $note !== '' ? $note : null];
+            $rows[$term] = [mb_substr($term, 0, self::TERM_MAX), $note !== '' ? mb_substr($note, 0, self::NOTE_MAX) : null];
         }
+        fclose($stream);
 
         return array_values($rows);
     }
