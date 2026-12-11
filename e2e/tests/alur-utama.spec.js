@@ -5,12 +5,13 @@
 const path = require('node:path');
 const fs = require('node:fs');
 const { test, expect } = require('@playwright/test');
-const { masuk, kodeVerifikasi } = require('./bantu');
+const { masuk, kodeVerifikasi, setujui } = require('./bantu');
 
 const AUDIO = path.resolve(__dirname, '../../contracts/fixtures/sample_meeting_30s.wav');
 
 test('notulis membuat notula dari rekaman sampai PDF terverifikasi', async ({ page }, info) => {
     const judul = `Rapat Uji E2E ${Date.now()}`;
+    // Cadangan untuk confirm() bawaan (halaman tanpa dialog SINORA); dialog SINORA lewat setujui().
     page.on('dialog', (d) => d.accept());
 
     await test.step('masuk sebagai notulis dan membuat rapat', async () => {
@@ -45,6 +46,7 @@ test('notulis membuat notula dari rekaman sampai PDF terverifikasi', async ({ pa
 
         await expect(page.getByText(/bagian belum dikonfirmasi/)).toBeVisible();
         await page.getByRole('button', { name: 'Konfirmasi Semua' }).click();
+        await setujui(page, /^Konfirmasi semua \d+ bagian bertanda\?/);
         await expect(page.getByText(/bagian belum dikonfirmasi/)).toHaveCount(0);
 
         await page.getByRole('button', { name: 'Salin Teks' }).click();
@@ -56,6 +58,7 @@ test('notulis membuat notula dari rekaman sampai PDF terverifikasi', async ({ pa
 
     await test.step('ajukan dan tanda tangani sebagai notulis', async () => {
         await page.getByRole('button', { name: 'Ajukan Tanda Tangan' }).click();
+        await setujui(page, /^Ajukan versi kerja ini/);
         await page.waitForURL(`**/meetings/${meetingId}/sign`);
         await page.getByRole('button', { name: 'Tanda tangani' }).click();
         const kanvas = page.locator('canvas[aria-label="Kanvas tanda tangan"]');
