@@ -86,6 +86,47 @@ class GlossaryTest extends TestCase
         $this->assertSame([['Brida', 'duplikat terakhir menang'], ['SIGAP', null]], $rows);
     }
 
+    public function test_csv_parser_keeps_quoted_multiline_notes(): void
+    {
+        // Sel Excel dengan Alt+Enter: keterangan berkutip berisi baris baru (LF dan CRLF).
+        $rows = GlossaryIndex::parseCsv("istilah;keterangan\r\nIGA;\"Innovative Government Award\r\npenilaian inovasi\"\r\nOPD;\"baris satu\nbaris dua\"\r\nRKPD;\r\n");
+
+        $this->assertSame([
+            ['IGA', "Innovative Government Award\r\npenilaian inovasi"],
+            ['OPD', "baris satu\nbaris dua"],
+            ['RKPD', null],
+        ], $rows);
+    }
+
+    public function test_exported_csv_imports_back_unchanged(): void
+    {
+        $terms = [['Brida', "Badan Riset dan Inovasi Daerah\nKota Makassar"], ['SIGAP', ''], ['"Sapa"', 'kutip, koma; titik koma']];
+
+        // Format sama dengan export(): BOM, fputcsv dengan koma.
+        $out = fopen('php://temp', 'r+');
+        $this->assertNotFalse($out);
+        fwrite($out, "\xEF\xBB\xBF");
+        fputcsv($out, ['istilah', 'keterangan'], ',', '"', '');
+        foreach ($terms as $row) {
+            fputcsv($out, $row, ',', '"', '');
+        }
+        rewind($out);
+
+        $this->assertSame([
+            ['Brida', "Badan Riset dan Inovasi Daerah\nKota Makassar"],
+            ['SIGAP', null],
+            ['"Sapa"', 'kutip, koma; titik koma'],
+        ], GlossaryIndex::parseCsv((string) stream_get_contents($out)));
+    }
+
+    public function test_csv_import_applies_form_length_limits(): void
+    {
+        $rows = GlossaryIndex::parseCsv('Brida,'.str_repeat('é', GlossaryIndex::NOTE_MAX + 50)."\n".str_repeat('x', GlossaryIndex::TERM_MAX + 5).",panjang\n");
+
+        $this->assertSame(GlossaryIndex::NOTE_MAX, mb_strlen((string) $rows[0][1]));
+        $this->assertSame(GlossaryIndex::TERM_MAX, mb_strlen($rows[1][0]));
+    }
+
     public function test_export_returns_csv_with_header(): void
     {
         GlossaryTerm::query()->create(['term' => 'Brida', 'note' => 'Badan Riset, Makassar']);

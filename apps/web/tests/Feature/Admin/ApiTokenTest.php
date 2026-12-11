@@ -80,7 +80,21 @@ class ApiTokenTest extends TestCase
         $this->assertSame(['minutes:read', 'meetings:write'], Activity::query()->where('event', 'api_token_created')->sole()->properties['abilities']);
 
         // Tabel token menampilkan kemampuan tambahan.
-        $this->get('/admin/api-tokens')->assertSee('Boleh membuat dan mengubah rapat')->assertSee('Buat rapat');
+        $this->get('/admin/api-tokens')->assertSee('Boleh membuat dan mengubah rapat')->assertSee('Buat dan ubah rapat');
+    }
+
+    public function test_token_list_marks_tokens_of_inactive_owners(): void
+    {
+        // Token yang dibuat sebelum penonaktifan mencabut token (data lama) tetap terlihat bertanda.
+        $inactive = User::factory()->role(UserRole::Admin)->create(['name' => 'Admin Lama', 'is_active' => false]);
+        $inactive->createToken('Integrasi lama', ['minutes:read']);
+        $this->admin->createToken('Integrasi aktif', ['minutes:read']);
+
+        $this->get('/admin/api-tokens')
+            ->assertOk()
+            ->assertSeeInOrder(['Integrasi lama', 'Admin Lama', 'Akun nonaktif'])
+            ->assertSee('Integrasi aktif');
+        $this->assertSame(1, substr_count((string) $this->get('/admin/api-tokens')->getContent(), 'Akun nonaktif'));
     }
 
     public function test_token_without_expiry_and_validation(): void

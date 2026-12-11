@@ -51,11 +51,16 @@
                             <div class="flex flex-wrap gap-1">
                                 <flux:badge size="sm" color="zinc">Baca</flux:badge>
                                 @if ($token->can(\App\Livewire\Admin\ApiTokenIndex::WRITE_ABILITY))
-                                    <flux:badge size="sm" color="amber">Buat rapat</flux:badge>
+                                    <flux:badge size="sm" color="amber">Buat dan ubah rapat</flux:badge>
                                 @endif
                             </div>
                         </td>
-                        <td class="px-4 py-3">{{ $token->tokenable?->name ?? '-' }}</td>
+                        <td class="px-4 py-3">
+                            {{ $token->tokenable?->name ?? '-' }}
+                            @if ($token->tokenable instanceof \App\Models\User && ! $token->tokenable->is_active)
+                                <flux:badge size="sm" color="red" class="ms-1">Akun nonaktif</flux:badge>
+                            @endif
+                        </td>
                         <td class="px-4 py-3">{{ $token->created_at?->translatedFormat('j M Y H:i') }}</td>
                         <td class="px-4 py-3">{{ $token->last_used_at?->translatedFormat('j M Y H:i') ?? 'Belum pernah' }}</td>
                         <td class="px-4 py-3">
