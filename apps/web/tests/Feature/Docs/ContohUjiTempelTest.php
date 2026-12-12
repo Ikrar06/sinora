@@ -10,7 +10,8 @@ use App\Domain\Notulensi\Formatters\SpeakerNames;
 
 function contohUjiTempel(string $judul): string
 {
-    $doc = (string) file_get_contents(base_path('../../docs/mitra/contoh-uji-tempel-is14.md'));
+    // Checkout Windows (core.autocrlf=true) memberi CRLF; formatter selalu menghasilkan LF.
+    $doc = str_replace("\r\n", "\n", (string) file_get_contents(base_path('../../docs/mitra/contoh-uji-tempel-is14.md')));
     $bagian = (string) str($doc)->after("## {$judul}")->before('## ');
     preg_match('/```text\n(.*?)\n```/s', $bagian, $cocok);
 
