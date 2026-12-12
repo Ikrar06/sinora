@@ -85,13 +85,15 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
+        // Tanpa ->uncompromised(): aturan itu memanggil api.pwnedpasswords.com (batas waktu 30 detik)
+        // setiap kali kata sandi disimpan. SINORA berjalan tanpa layanan pihak ketiga dan harus tetap
+        // cepat saat offline atau di hosting yang memblokir koneksi keluar.
         Password::defaults(fn (): ?Password => app()->isProduction()
             ? Password::min(12)
                 ->mixedCase()
                 ->letters()
                 ->numbers()
                 ->symbols()
-                ->uncompromised()
             : null,
         );
     }
