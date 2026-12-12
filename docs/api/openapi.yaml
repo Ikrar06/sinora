@@ -98,6 +98,18 @@ paths:
                   message:
                     type: string
                     example: Unauthenticated.
+        403:
+          description: 'Akun pemilik token dinonaktifkan'
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  message: 'Akun pemilik token dinonaktifkan.'
+                properties:
+                  message:
+                    type: string
+                    example: 'Akun pemilik token dinonaktifkan.'
         429:
           description: 'Melebihi 60 permintaan per menit'
           content:
@@ -415,6 +427,18 @@ paths:
                   message:
                     type: string
                     example: Unauthenticated.
+        403:
+          description: 'Akun pemilik token dinonaktifkan'
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  message: 'Akun pemilik token dinonaktifkan.'
+                properties:
+                  message:
+                    type: string
+                    example: 'Akun pemilik token dinonaktifkan.'
         422:
           description: 'Parameter tidak valid'
           content:
@@ -468,12 +492,12 @@ paths:
                 dari:
                   type: string
                   description: 'Must be a valid date in the format <code>Y-m-d</code>.'
-                  example: '2026-12-10'
+                  example: '2026-12-12'
                   nullable: true
                 sampai:
                   type: string
                   description: 'Must be a valid date in the format <code>Y-m-d</code>. Kolom value wajib berupa tanggal setelah atau sama dengan <code>dari</code>.'
-                  example: '2053-01-02'
+                  example: '2053-01-04'
                   nullable: true
                 q:
                   type: string
@@ -488,7 +512,7 @@ paths:
                 diperbarui_sejak:
                   type: string
                   description: 'Kolom value wajib berupa tanggal yang sah.'
-                  example: '2026-12-10T06:41:51'
+                  example: '2026-12-12T05:09:37'
                   nullable: true
                 per_halaman:
                   type: integer
@@ -665,17 +689,29 @@ paths:
                     type: string
                     example: Unauthenticated.
         403:
-          description: 'Token tanpa kemampuan meetings:write'
+          description: ''
           content:
             application/json:
               schema:
-                type: object
-                example:
-                  message: 'Token ini tidak punya kemampuan meetings:write. Minta admin SINORA membuat token dengan kemampuan itu.'
-                properties:
-                  message:
-                    type: string
-                    example: 'Token ini tidak punya kemampuan meetings:write. Minta admin SINORA membuat token dengan kemampuan itu.'
+                oneOf:
+                  -
+                    description: 'Akun pemilik token dinonaktifkan'
+                    type: object
+                    example:
+                      message: 'Akun pemilik token dinonaktifkan.'
+                    properties:
+                      message:
+                        type: string
+                        example: 'Akun pemilik token dinonaktifkan.'
+                  -
+                    description: 'Token tanpa kemampuan meetings:write'
+                    type: object
+                    example:
+                      message: 'Token ini tidak punya kemampuan meetings:write. Minta admin SINORA membuat token dengan kemampuan itu.'
+                    properties:
+                      message:
+                        type: string
+                        example: 'Token ini tidak punya kemampuan meetings:write. Minta admin SINORA membuat token dengan kemampuan itu.'
         422:
           description: 'Isian tidak valid'
           content:
@@ -988,17 +1024,29 @@ paths:
                     type: string
                     example: Unauthenticated.
         403:
-          description: 'Token tidak berhak membaca rapat ini'
+          description: ''
           content:
             application/json:
               schema:
-                type: object
-                example:
-                  message: 'Token ini tidak berhak membaca rapat tersebut.'
-                properties:
-                  message:
-                    type: string
-                    example: 'Token ini tidak berhak membaca rapat tersebut.'
+                oneOf:
+                  -
+                    description: 'Akun pemilik token dinonaktifkan'
+                    type: object
+                    example:
+                      message: 'Akun pemilik token dinonaktifkan.'
+                    properties:
+                      message:
+                        type: string
+                        example: 'Akun pemilik token dinonaktifkan.'
+                  -
+                    description: 'Token tidak berhak membaca rapat ini'
+                    type: object
+                    example:
+                      message: 'Token ini tidak berhak membaca rapat tersebut.'
+                    properties:
+                      message:
+                        type: string
+                        example: 'Token ini tidak berhak membaca rapat tersebut.'
         404:
           description: 'Rapat tidak ditemukan'
           content:
@@ -1172,17 +1220,29 @@ paths:
                     type: string
                     example: Unauthenticated.
         403:
-          description: 'Token tanpa kemampuan meetings:write'
+          description: ''
           content:
             application/json:
               schema:
-                type: object
-                example:
-                  message: 'Token ini tidak punya kemampuan meetings:write. Minta admin SINORA membuat token dengan kemampuan itu.'
-                properties:
-                  message:
-                    type: string
-                    example: 'Token ini tidak punya kemampuan meetings:write. Minta admin SINORA membuat token dengan kemampuan itu.'
+                oneOf:
+                  -
+                    description: 'Akun pemilik token dinonaktifkan'
+                    type: object
+                    example:
+                      message: 'Akun pemilik token dinonaktifkan.'
+                    properties:
+                      message:
+                        type: string
+                        example: 'Akun pemilik token dinonaktifkan.'
+                  -
+                    description: 'Token tanpa kemampuan meetings:write'
+                    type: object
+                    example:
+                      message: 'Token ini tidak punya kemampuan meetings:write. Minta admin SINORA membuat token dengan kemampuan itu.'
+                    properties:
+                      message:
+                        type: string
+                        example: 'Token ini tidak punya kemampuan meetings:write. Minta admin SINORA membuat token dengan kemampuan itu.'
         404:
           description: 'Rapat tidak ditemukan'
           content:
@@ -1336,17 +1396,29 @@ paths:
                     type: string
                     example: Unauthenticated.
         403:
-          description: 'Token tanpa kemampuan meetings:write'
+          description: ''
           content:
             application/json:
               schema:
-                type: object
-                example:
-                  message: 'Token ini tidak punya kemampuan meetings:write. Minta admin SINORA membuat token dengan kemampuan itu.'
-                properties:
-                  message:
-                    type: string
-                    example: 'Token ini tidak punya kemampuan meetings:write. Minta admin SINORA membuat token dengan kemampuan itu.'
+                oneOf:
+                  -
+                    description: 'Akun pemilik token dinonaktifkan'
+                    type: object
+                    example:
+                      message: 'Akun pemilik token dinonaktifkan.'
+                    properties:
+                      message:
+                        type: string
+                        example: 'Akun pemilik token dinonaktifkan.'
+                  -
+                    description: 'Token tanpa kemampuan meetings:write'
+                    type: object
+                    example:
+                      message: 'Token ini tidak punya kemampuan meetings:write. Minta admin SINORA membuat token dengan kemampuan itu.'
+                    properties:
+                      message:
+                        type: string
+                        example: 'Token ini tidak punya kemampuan meetings:write. Minta admin SINORA membuat token dengan kemampuan itu.'
         404:
           description: 'Rapat tidak ditemukan'
           content:
@@ -1610,17 +1682,29 @@ paths:
                     type: string
                     example: Unauthenticated.
         403:
-          description: 'Token tidak berhak membaca rapat ini'
+          description: ''
           content:
             application/json:
               schema:
-                type: object
-                example:
-                  message: 'Token ini tidak berhak membaca rapat tersebut.'
-                properties:
-                  message:
-                    type: string
-                    example: 'Token ini tidak berhak membaca rapat tersebut.'
+                oneOf:
+                  -
+                    description: 'Akun pemilik token dinonaktifkan'
+                    type: object
+                    example:
+                      message: 'Akun pemilik token dinonaktifkan.'
+                    properties:
+                      message:
+                        type: string
+                        example: 'Akun pemilik token dinonaktifkan.'
+                  -
+                    description: 'Token tidak berhak membaca rapat ini'
+                    type: object
+                    example:
+                      message: 'Token ini tidak berhak membaca rapat tersebut.'
+                    properties:
+                      message:
+                        type: string
+                        example: 'Token ini tidak berhak membaca rapat tersebut.'
         404:
           description: 'Rapat belum punya notula, atau versi yang diminta belum pernah terbit'
           content:
@@ -1706,17 +1790,29 @@ paths:
                     type: string
                     example: Unauthenticated.
         403:
-          description: 'Token tidak berhak membaca rapat ini'
+          description: ''
           content:
             application/json:
               schema:
-                type: object
-                example:
-                  message: 'Token ini tidak berhak membaca rapat tersebut.'
-                properties:
-                  message:
-                    type: string
-                    example: 'Token ini tidak berhak membaca rapat tersebut.'
+                oneOf:
+                  -
+                    description: 'Akun pemilik token dinonaktifkan'
+                    type: object
+                    example:
+                      message: 'Akun pemilik token dinonaktifkan.'
+                    properties:
+                      message:
+                        type: string
+                        example: 'Akun pemilik token dinonaktifkan.'
+                  -
+                    description: 'Token tidak berhak membaca rapat ini'
+                    type: object
+                    example:
+                      message: 'Token ini tidak berhak membaca rapat tersebut.'
+                    properties:
+                      message:
+                        type: string
+                        example: 'Token ini tidak berhak membaca rapat tersebut.'
         404:
           description: 'Notula belum terbit atau versi tidak ada'
           content:
