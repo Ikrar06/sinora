@@ -46,6 +46,7 @@ class MeetingUpdateController extends Controller
      *
      * @response 200 scenario="Rapat diubah" {"meeting_id":"01jb2v9k3m4n5p6q7r8s9t0vwx","referensi_eksternal":"SIGAP-UND-2026-0142","status":"scheduled","status_label":"Dijadwalkan","rapat":{"nama_acara":"Rapat Koordinasi Inovasi Daerah","tanggal":"2026-12-16","hari_tanggal":"Rabu, 16 Desember 2026","waktu_mulai":"13:30","waktu_pelaksanaan":"13.30 WITA s.d. selesai","tempat":"Aula Brida","pimpinan_rapat":"Kepala Bidang Inovasi","nama_notulis":"Notulis Demo","keterangan_ringkas_peserta":"Perwakilan bidang dan sekretariat","peserta":["Kepala Bidang Inovasi","Sekretaris Brida","Kepala Bidang Riset"],"agenda":"Penyusunan laporan inovasi daerah"},"notula":{"tersedia":false,"versi":null,"terbit_terakhir":null,"riwayat_terbit":[]},"dibuat_pada":"2026-12-10T09:30:00+08:00","diperbarui_pada":"2026-12-11T08:00:00+08:00","tautan":{"detail":"https://sinora.example.go.id/api/v1/meetings/01jb2v9k3m4n5p6q7r8s9t0vwx","notula":null,"dokumen":null}}
      * @response 401 scenario="Tanpa token atau token tidak dikenal" {"message":"Unauthenticated."}
+     * @response 403 scenario="Akun pemilik token dinonaktifkan" {"message":"Akun pemilik token dinonaktifkan."}
      * @response 403 scenario="Token tanpa kemampuan meetings:write" {"message":"Token ini tidak punya kemampuan meetings:write. Minta admin SINORA membuat token dengan kemampuan itu."}
      * @response 404 scenario="Rapat tidak ditemukan" {"message":"Rapat tidak ditemukan."}
      * @response 409 scenario="Rapat sudah direkam atau diproses" {"message":"Rapat sudah direkam atau diproses; ubah data rapat di SINORA."}
@@ -56,7 +57,6 @@ class MeetingUpdateController extends Controller
     {
         $user = $request->user();
         abort_unless($user instanceof User, 401);
-        abort_unless($user->is_active, 403, 'Akun pemilik token dinonaktifkan.');
         abort_unless(Gate::forUser($user)->allows('view', $meeting), 403, 'Token ini tidak berhak membaca rapat tersebut.');
         abort_unless(Gate::forUser($user)->allows('update', $meeting), 403, 'Pemilik token tidak boleh mengubah rapat ini.');
         abort_unless(MeetingApiInput::stillScheduled($meeting), 409, 'Rapat sudah direkam atau diproses; ubah data rapat di SINORA.');

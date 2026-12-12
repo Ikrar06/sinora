@@ -34,6 +34,7 @@ class MeetingPdfController extends Controller
      *
      * @response 200 scenario="Berkas PDF (application/pdf)" {}
      * @response 401 scenario="Tanpa token atau token tidak dikenal" {"message":"Unauthenticated."}
+     * @response 403 scenario="Akun pemilik token dinonaktifkan" {"message":"Akun pemilik token dinonaktifkan."}
      * @response 403 scenario="Token tidak berhak membaca rapat ini" {"message":"Token ini tidak berhak membaca rapat tersebut."}
      * @response 404 scenario="Notula belum terbit atau versi tidak ada" {"message":"Notula rapat ini belum terbit."}
      * @response 429 scenario="Melebihi 60 permintaan per menit" {"message":"Too Many Attempts."}

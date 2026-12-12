@@ -10,7 +10,7 @@
     ],
     "info": {
         "name": "API SINORA",
-        "_postman_id": "1e97ad43-e811-4af7-8fc1-9308b36dff8a",
+        "_postman_id": "c14b1b38-ee05-440b-909c-6577cb9e52b8",
         "description": "API untuk sistem lain (misalnya SIGAP): mencari rapat, mengambil notula, mengunduh PDF bertanda tangan, dan membuat rapat.",
         "schema": "https:\/\/schema.getpostman.com\/json\/collection\/v2.1.0\/collection.json"
     },
@@ -50,6 +50,12 @@
                             "code": 401,
                             "body": "{\"message\":\"Unauthenticated.\"}",
                             "name": "Tanpa token, token dicabut, atau token tidak dikenal"
+                        },
+                        {
+                            "header": [],
+                            "code": 403,
+                            "body": "{\"message\":\"Akun pemilik token dinonaktifkan.\"}",
+                            "name": "Akun pemilik token dinonaktifkan"
                         },
                         {
                             "header": [],
@@ -136,7 +142,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"status\":\"b\",\"dari\":\"2026-12-10\",\"sampai\":\"2053-01-02\",\"q\":\"n\",\"referensi\":\"g\",\"diperbarui_sejak\":\"2026-12-10T06:41:51\",\"per_halaman\":16,\"halaman\":27}"
+                            "raw": "{\"status\":\"b\",\"dari\":\"2026-12-12\",\"sampai\":\"2053-01-04\",\"q\":\"n\",\"referensi\":\"g\",\"diperbarui_sejak\":\"2026-12-12T05:09:37\",\"per_halaman\":16,\"halaman\":27}"
                         },
                         "description": "Mengembalikan rapat yang boleh dilihat pemilik token, terbaru dulu (tanggal rapat), dengan status notula\ndan tautan ke endpoint lain. Untuk sinkronisasi berkala, simpan waktu permintaan terakhir lalu kirim\nsebagai `diperbarui_sejak`; hanya rapat yang rapatnya, notulanya, atau dokumen terbitnya berubah sejak\nwaktu itu yang dikembalikan."
                     },
@@ -152,6 +158,12 @@
                             "code": 401,
                             "body": "{\"message\":\"Unauthenticated.\"}",
                             "name": "Tanpa token atau token tidak dikenal"
+                        },
+                        {
+                            "header": [],
+                            "code": 403,
+                            "body": "{\"message\":\"Akun pemilik token dinonaktifkan.\"}",
+                            "name": "Akun pemilik token dinonaktifkan"
                         },
                         {
                             "header": [],
@@ -206,6 +218,12 @@
                             "code": 401,
                             "body": "{\"message\":\"Unauthenticated.\"}",
                             "name": "Tanpa token atau token tidak dikenal"
+                        },
+                        {
+                            "header": [],
+                            "code": 403,
+                            "body": "{\"message\":\"Akun pemilik token dinonaktifkan.\"}",
+                            "name": "Akun pemilik token dinonaktifkan"
                         },
                         {
                             "header": [],
@@ -275,6 +293,12 @@
                         {
                             "header": [],
                             "code": 403,
+                            "body": "{\"message\":\"Akun pemilik token dinonaktifkan.\"}",
+                            "name": "Akun pemilik token dinonaktifkan"
+                        },
+                        {
+                            "header": [],
+                            "code": 403,
                             "body": "{\"message\":\"Token ini tidak punya kemampuan meetings:write. Minta admin SINORA membuat token dengan kemampuan itu.\"}",
                             "name": "Token tanpa kemampuan meetings:write"
                         },
@@ -338,6 +362,12 @@
                             "code": 401,
                             "body": "{\"message\":\"Unauthenticated.\"}",
                             "name": "Tanpa token atau token tidak dikenal"
+                        },
+                        {
+                            "header": [],
+                            "code": 403,
+                            "body": "{\"message\":\"Akun pemilik token dinonaktifkan.\"}",
+                            "name": "Akun pemilik token dinonaktifkan"
                         },
                         {
                             "header": [],
@@ -410,6 +440,12 @@
                             "code": 401,
                             "body": "{\"message\":\"Unauthenticated.\"}",
                             "name": "Tanpa token atau token tidak dikenal"
+                        },
+                        {
+                            "header": [],
+                            "code": 403,
+                            "body": "{\"message\":\"Akun pemilik token dinonaktifkan.\"}",
+                            "name": "Akun pemilik token dinonaktifkan"
                         },
                         {
                             "header": [],
@@ -493,6 +529,12 @@
                         {
                             "header": [],
                             "code": 403,
+                            "body": "{\"message\":\"Akun pemilik token dinonaktifkan.\"}",
+                            "name": "Akun pemilik token dinonaktifkan"
+                        },
+                        {
+                            "header": [],
+                            "code": 403,
                             "body": "{\"message\":\"Token ini tidak berhak membaca rapat tersebut.\"}",
                             "name": "Token tidak berhak membaca rapat ini"
                         },
@@ -562,6 +604,12 @@
                             "code": 401,
                             "body": "{\"message\":\"Unauthenticated.\"}",
                             "name": "Tanpa token atau token tidak dikenal"
+                        },
+                        {
+                            "header": [],
+                            "code": 403,
+                            "body": "{\"message\":\"Akun pemilik token dinonaktifkan.\"}",
+                            "name": "Akun pemilik token dinonaktifkan"
                         },
                         {
                             "header": [],

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureTokenOwnerIsActive;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Support\TrustedHosts;
@@ -8,6 +9,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Exceptions\MissingAbilityException;
 use Laravel\Sanctum\Http\Middleware\CheckAbilities;
@@ -45,6 +47,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             EnsureUserIsActive::class,
         ]);
+
+        // API integrasi: pemilik token nonaktif ditolak sebelum rapat dicari, sehingga token itu
+        // tidak bisa membedakan ID rapat yang ada (403) dari yang tidak ada (404).
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: EnsureTokenOwnerIsActive::class);
 
         $middleware->alias([
             'role' => EnsureUserHasRole::class,

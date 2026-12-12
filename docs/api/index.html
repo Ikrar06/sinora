@@ -225,6 +225,15 @@ fetch(url, {
 }</code>
  </pre>
             <blockquote>
+            <p>Contoh respons (403, Akun pemilik token dinonaktifkan):</p>
+        </blockquote>
+                <pre>
+
+<code class="language-json" style="max-height: 300px;">{
+    &quot;message&quot;: &quot;Akun pemilik token dinonaktifkan.&quot;
+}</code>
+ </pre>
+            <blockquote>
             <p>Contoh respons (429, Melebihi 60 permintaan per menit):</p>
         </blockquote>
                 <pre>
@@ -385,11 +394,11 @@ waktu itu yang dikembalikan.</p>
     --header "Content-Type: application/json" \
     --data "{
     \"status\": \"b\",
-    \"dari\": \"2026-12-10\",
-    \"sampai\": \"2053-01-02\",
+    \"dari\": \"2026-12-12\",
+    \"sampai\": \"2053-01-04\",
     \"q\": \"n\",
     \"referensi\": \"g\",
-    \"diperbarui_sejak\": \"2026-12-10T06:41:51\",
+    \"diperbarui_sejak\": \"2026-12-12T05:09:37\",
     \"per_halaman\": 16,
     \"halaman\": 27
 }"
@@ -419,11 +428,11 @@ $response = $client-&gt;get(
         ],
         'json' =&gt; [
             'status' =&gt; 'b',
-            'dari' =&gt; '2026-12-10',
-            'sampai' =&gt; '2053-01-02',
+            'dari' =&gt; '2026-12-12',
+            'sampai' =&gt; '2053-01-04',
             'q' =&gt; 'n',
             'referensi' =&gt; 'g',
-            'diperbarui_sejak' =&gt; '2026-12-10T06:41:51',
+            'diperbarui_sejak' =&gt; '2026-12-12T05:09:37',
             'per_halaman' =&gt; 16,
             'halaman' =&gt; 27,
         ],
@@ -459,11 +468,11 @@ const headers = {
 
 let body = {
     "status": "b",
-    "dari": "2026-12-10",
-    "sampai": "2053-01-02",
+    "dari": "2026-12-12",
+    "sampai": "2053-01-04",
     "q": "n",
     "referensi": "g",
-    "diperbarui_sejak": "2026-12-10T06:41:51",
+    "diperbarui_sejak": "2026-12-12T05:09:37",
     "per_halaman": 16,
     "halaman": 27
 };
@@ -540,6 +549,15 @@ fetch(url, {
 
 <code class="language-json" style="max-height: 300px;">{
     &quot;message&quot;: &quot;Unauthenticated.&quot;
+}</code>
+ </pre>
+            <blockquote>
+            <p>Contoh respons (403, Akun pemilik token dinonaktifkan):</p>
+        </blockquote>
+                <pre>
+
+<code class="language-json" style="max-height: 300px;">{
+    &quot;message&quot;: &quot;Akun pemilik token dinonaktifkan.&quot;
 }</code>
  </pre>
             <blockquote>
@@ -747,10 +765,10 @@ Periksa sambungan jaringan dan pastikan API berjalan serta mengizinkan CORS.</co
  &nbsp;
                 <input type="text" style="display: none"
                               name="dari"                data-endpoint="GETapi-v1-meetings"
-               value="2026-12-10"
+               value="2026-12-12"
                data-component="body">
     <br>
-<p>Must be a valid date in the format <code>Y-m-d</code>. Example: <code>2026-12-10</code></p>
+<p>Must be a valid date in the format <code>Y-m-d</code>. Example: <code>2026-12-12</code></p>
         </div>
                 <div style=" padding-left: 28px;  clear: unset;">
             <b style="line-height: 2;"><code>sampai</code></b>&nbsp;&nbsp;
@@ -759,10 +777,10 @@ Periksa sambungan jaringan dan pastikan API berjalan serta mengizinkan CORS.</co
  &nbsp;
                 <input type="text" style="display: none"
                               name="sampai"                data-endpoint="GETapi-v1-meetings"
-               value="2053-01-02"
+               value="2053-01-04"
                data-component="body">
     <br>
-<p>Must be a valid date in the format <code>Y-m-d</code>. Kolom value wajib berupa tanggal setelah atau sama dengan <code>dari</code>. Example: <code>2053-01-02</code></p>
+<p>Must be a valid date in the format <code>Y-m-d</code>. Kolom value wajib berupa tanggal setelah atau sama dengan <code>dari</code>. Example: <code>2053-01-04</code></p>
         </div>
                 <div style=" padding-left: 28px;  clear: unset;">
             <b style="line-height: 2;"><code>q</code></b>&nbsp;&nbsp;
@@ -795,10 +813,10 @@ Periksa sambungan jaringan dan pastikan API berjalan serta mengizinkan CORS.</co
  &nbsp;
                 <input type="text" style="display: none"
                               name="diperbarui_sejak"                data-endpoint="GETapi-v1-meetings"
-               value="2026-12-10T06:41:51"
+               value="2026-12-12T05:09:37"
                data-component="body">
     <br>
-<p>Kolom value wajib berupa tanggal yang sah. Example: <code>2026-12-10T06:41:51</code></p>
+<p>Kolom value wajib berupa tanggal yang sah. Example: <code>2026-12-12T05:09:37</code></p>
         </div>
                 <div style=" padding-left: 28px;  clear: unset;">
             <b style="line-height: 2;"><code>per_halaman</code></b>&nbsp;&nbsp;
@@ -1067,6 +1085,15 @@ fetch(url, {
 
 <code class="language-json" style="max-height: 300px;">{
     &quot;message&quot;: &quot;Unauthenticated.&quot;
+}</code>
+ </pre>
+            <blockquote>
+            <p>Contoh respons (403, Akun pemilik token dinonaktifkan):</p>
+        </blockquote>
+                <pre>
+
+<code class="language-json" style="max-height: 300px;">{
+    &quot;message&quot;: &quot;Akun pemilik token dinonaktifkan.&quot;
 }</code>
  </pre>
             <blockquote>
@@ -1389,6 +1416,15 @@ fetch(url, {
 
 <code class="language-json" style="max-height: 300px;">{
     &quot;message&quot;: &quot;Unauthenticated.&quot;
+}</code>
+ </pre>
+            <blockquote>
+            <p>Contoh respons (403, Akun pemilik token dinonaktifkan):</p>
+        </blockquote>
+                <pre>
+
+<code class="language-json" style="max-height: 300px;">{
+    &quot;message&quot;: &quot;Akun pemilik token dinonaktifkan.&quot;
 }</code>
  </pre>
             <blockquote>
@@ -1830,6 +1866,15 @@ fetch(url, {
 }</code>
  </pre>
             <blockquote>
+            <p>Contoh respons (403, Akun pemilik token dinonaktifkan):</p>
+        </blockquote>
+                <pre>
+
+<code class="language-json" style="max-height: 300px;">{
+    &quot;message&quot;: &quot;Akun pemilik token dinonaktifkan.&quot;
+}</code>
+ </pre>
+            <blockquote>
             <p>Contoh respons (403, Token tanpa kemampuan meetings:write):</p>
         </blockquote>
                 <pre>
@@ -2201,6 +2246,15 @@ fetch(url, {
 }</code>
  </pre>
             <blockquote>
+            <p>Contoh respons (403, Akun pemilik token dinonaktifkan):</p>
+        </blockquote>
+                <pre>
+
+<code class="language-json" style="max-height: 300px;">{
+    &quot;message&quot;: &quot;Akun pemilik token dinonaktifkan.&quot;
+}</code>
+ </pre>
+            <blockquote>
             <p>Contoh respons (403, Token tanpa kemampuan meetings:write):</p>
         </blockquote>
                 <pre>
@@ -2441,6 +2495,15 @@ fetch(url, {
 
 <code class="language-json" style="max-height: 300px;">{
     &quot;message&quot;: &quot;Unauthenticated.&quot;
+}</code>
+ </pre>
+            <blockquote>
+            <p>Contoh respons (403, Akun pemilik token dinonaktifkan):</p>
+        </blockquote>
+                <pre>
+
+<code class="language-json" style="max-height: 300px;">{
+    &quot;message&quot;: &quot;Akun pemilik token dinonaktifkan.&quot;
 }</code>
  </pre>
             <blockquote>
@@ -2821,6 +2884,15 @@ fetch(url, {
 
 <code class="language-json" style="max-height: 300px;">{
     &quot;message&quot;: &quot;Unauthenticated.&quot;
+}</code>
+ </pre>
+            <blockquote>
+            <p>Contoh respons (403, Akun pemilik token dinonaktifkan):</p>
+        </blockquote>
+                <pre>
+
+<code class="language-json" style="max-height: 300px;">{
+    &quot;message&quot;: &quot;Akun pemilik token dinonaktifkan.&quot;
 }</code>
  </pre>
             <blockquote>
