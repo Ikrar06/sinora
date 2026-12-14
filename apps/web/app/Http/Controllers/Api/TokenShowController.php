@@ -26,6 +26,7 @@ class TokenShowController extends Controller
      *
      * @response 200 scenario="Token aktif" {"nama_token":"SIGAP","kemampuan":["minutes:read","meetings:write"],"pemilik":{"nama":"Admin SINORA","peran":"admin","peran_label":"Administrator"},"dibuat_pada":"2026-12-10T09:00:00+08:00","berlaku_sampai":null}
      * @response 401 scenario="Tanpa token, token dicabut, atau token tidak dikenal" {"message":"Unauthenticated."}
+     * @response 403 scenario="Akun pemilik token dinonaktifkan" {"message":"Akun pemilik token dinonaktifkan."}
      * @response 429 scenario="Melebihi 60 permintaan per menit" {"message":"Too Many Attempts."}
      *
      * @responseField nama_token string Nama token yang diberikan admin saat membuatnya.

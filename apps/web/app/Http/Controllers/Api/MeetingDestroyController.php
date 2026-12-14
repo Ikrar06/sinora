@@ -32,6 +32,7 @@ class MeetingDestroyController extends Controller
      *
      * @response 204 scenario="Rapat dihapus" {}
      * @response 401 scenario="Tanpa token atau token tidak dikenal" {"message":"Unauthenticated."}
+     * @response 403 scenario="Akun pemilik token dinonaktifkan" {"message":"Akun pemilik token dinonaktifkan."}
      * @response 403 scenario="Token tanpa kemampuan meetings:write" {"message":"Token ini tidak punya kemampuan meetings:write. Minta admin SINORA membuat token dengan kemampuan itu."}
      * @response 404 scenario="Rapat tidak ditemukan" {"message":"Rapat tidak ditemukan."}
      * @response 409 scenario="Rapat sudah direkam atau diproses" {"message":"Rapat sudah direkam atau diproses sehingga tidak bisa dihapus."}
@@ -41,7 +42,6 @@ class MeetingDestroyController extends Controller
     {
         $user = $request->user();
         abort_unless($user instanceof User, 401);
-        abort_unless($user->is_active, 403, 'Akun pemilik token dinonaktifkan.');
         abort_unless(Gate::forUser($user)->allows('view', $meeting), 403, 'Token ini tidak berhak membaca rapat tersebut.');
         abort_unless(Gate::forUser($user)->allows('update', $meeting), 403, 'Pemilik token tidak boleh menghapus rapat ini.');
 
