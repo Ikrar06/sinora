@@ -37,4 +37,19 @@ function kodeVerifikasi(buffer) {
     return m ? m[1] : null;
 }
 
-module.exports = { masuk, teksPdf, kodeVerifikasi };
+/**
+ * Setujui dialog konfirmasi SINORA (`#dialog-konfirmasi`, resources/js/konfirmasi.js) yang
+ * menggantikan confirm() bawaan untuk wire:confirm. `page.on('dialog')` tidak menangkapnya
+ * karena dialog ini elemen HTML. Bila `pesan` diberikan, judul dialog diperiksa dulu.
+ */
+async function setujui(page, pesan) {
+    const dialog = page.locator('#dialog-konfirmasi');
+    await dialog.waitFor({ state: 'visible' });
+    if (pesan) {
+        await dialog.locator('#dialog-konfirmasi-judul').filter({ hasText: pesan }).waitFor();
+    }
+    await dialog.locator('[data-ya]').click();
+    await dialog.waitFor({ state: 'hidden' });
+}
+
+module.exports = { masuk, teksPdf, kodeVerifikasi, setujui };
