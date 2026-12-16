@@ -21,6 +21,17 @@ Semua model dipilih lewat konfigurasi (lihat [konfigurasi](konfigurasi.md)); kod
    - **LLM:** tes regresi `uv run pytest -m llm -s`, lalu bandingkan tanpa memproses ulang audio: `sinora-ai stage extract|compose --input <checkpoint> --config <kandidat>`.
 5. Bila kandidat menang, ubah `configs/default.yaml` lewat PR yang memuat angka pengukuran (tanpa kutipan isi rapat) dan catat versi model/tag di `CHANGELOG.md`.
 
+## LLM eksternal Gemini (ADR-006, hanya di luar Brida)
+
+`llm.provider: gemini` mengirim **teks** transkrip ke Gemini API untuk tahap `segment` (judul topik), `extract`, `compose`, dan pemeriksa konsistensi. Audio, ASR, diarisasi, dan embedding tetap lokal. Opsi ini mati secara bawaan dan **tidak boleh dipakai untuk rapat Brida**.
+
+1. Di `~/.config/sinora-ai/ai.env` instalasi di luar Brida, isi `SINORA_AI_IZINKAN_LLM_EKSTERNAL=ya` dan `GEMINI_API_KEY=<kunci>`.
+2. Pilih kandidat dengan `SINORA_AI_PIPELINE_CONFIG=configs/candidates/llm_gemini.yaml`. Sesuaikan `llm.model` dan `compose.consistency_model` dengan nama model Gemini yang tersedia. Pemeriksa harus model Gemini juga; tag Ollama ditolak.
+3. `sinora-ai doctor` menampilkan `llm_lokal` dengan peringatan "transkrip dikirim ke layanan di luar perangkat". Tanpa izin atau kunci, pemeriksaan ini GAGAL dan worker menolak start.
+4. Ukur dulu dengan T8 (`sinora-ai stage extract|compose --config configs/candidates/llm_gemini.yaml`) pada rekaman yang boleh dikirim keluar, misalnya rekaman publik.
+
+`AiResult.models.llm` menjadi `gemini/<model>`, sehingga setiap hasil menunjukkan penyedia yang dipakai.
+
 ## Aturan ganti ASR (ADR-002)
 
 Penantang menggantikan default hanya bila **WER ≥ 10% relatif lebih rendah** dan **waktu proses ≤ 1,5 kali** default, diukur pada split dev C (bukan satu rekaman). `scripts/bench/asr_bench.py report` menghitung dan menuliskan putusannya; keputusan final dibuat bersama C.

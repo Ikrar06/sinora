@@ -19,7 +19,7 @@ Terima kasih ingin membantu. Panduan ini berlaku untuk tim dan kontributor luar.
 ## Aturan penting
 
 - Teks antarmuka dan pesan galat untuk pengguna memakai bahasa Indonesia.
-- Semua model AI berjalan lokal. Jangan menambahkan panggilan ke layanan AI eksternal (OpenAI, Gemini, Web Speech API peramban, dan sejenisnya).
+- Semua model AI berjalan lokal. Jangan menambahkan panggilan ke layanan AI eksternal (OpenAI, Gemini, Web Speech API peramban, dan sejenisnya). Pengecualian satu-satunya adalah opsi LLM eksternal di layanan AI untuk instalasi di luar Brida, yang mati secara bawaan ([ADR-006](docs/adr/ADR-006-llm-eksternal-opsional.md)).
 - Jangan meng-commit `.env`, token, audio, model, atau data rapat. Data rapat asli Brida tidak boleh keluar dari perangkat tim.
 - Web harus tetap bisa berjalan di shared hosting: tanpa Redis, Node, Chromium, atau ffmpeg di server.
 - Tanyakan dulu lewat issue sebelum menambah dependensi besar atau mengubah arsitektur; keputusannya dicatat di [`docs/adr/`](docs/adr/).

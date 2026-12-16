@@ -220,6 +220,8 @@ Hanya `ai-api` yang membuka port, dan hanya ke `127.0.0.1:8100`. Redis dan Ollam
 
 ### Jalur native + systemd
 
+> **Instalasi Brida:** jangan mengisi `SINORA_AI_IZINKAN_LLM_EKSTERNAL` atau `GEMINI_API_KEY`. Data rapat Brida wajib diproses lokal. Opsi LLM eksternal hanya untuk instalasi di luar Brida ([ADR-006](../adr/ADR-006-llm-eksternal-opsional.md)). `sinora-ai doctor` harus menampilkan `llm_lokal` OK.
+
 Ikuti [runbook layanan AI](../../services/ai/README.md#runbook-operasional-pc-gpu-demo-dan-gladi) untuk persiapan model dan [`services/ai/deploy/README.md`](../../services/ai/deploy/README.md) untuk service systemd (`sinora-ai-redis`, `sinora-ai-api`, `sinora-ai-worker`) dan Tailscale Funnel. Variabel AI disimpan di `~/.config/sinora-ai/ai.env`, dengan nilai yang sama seperti tabel di atas.
 
 ## 7. HTTPS, tunnel, dan CORS

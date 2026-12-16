@@ -30,6 +30,9 @@ HF_HUB_OFFLINE=1
 REDIS_URL=redis://127.0.0.1:6390/0
 SINORA_AI_OLLAMA_URL=http://127.0.0.1:11434
 SINORA_AI_DATA_DIR=$HOME/.local/share/sinora-ai
+# LLM eksternal (ADR-006) mati. JANGAN diisi di instalasi Brida: transkrip akan dikirim ke luar.
+# SINORA_AI_IZINKAN_LLM_EKSTERNAL=ya
+# GEMINI_API_KEY=
 EOF
     echo "Dibuat: $CONF/ai.env (rahasia baru, izin 600). Ubah APP_URL sesuai web yang dipakai."
 else

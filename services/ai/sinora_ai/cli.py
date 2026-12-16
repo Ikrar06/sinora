@@ -114,7 +114,9 @@ def run_checks(settings: Settings) -> list[Check]:
         real_engines = parse_real_engines(settings.real_engines)
         detail = ", ".join(sorted(real_engines)) or "semua stub"
         checks.append(Check("engines", True, f"nyata: {detail}", required=False))
-        if "llm" in real_engines:
+        if cfg is not None:
+            checks.append(_external_llm_check(settings, cfg))
+        if "llm" in real_engines and (cfg is None or cfg.llm.provider == "ollama"):
             checks.append(_ollama_check(settings, pipeline, cfg.llm.model if cfg else None))
             checker = cfg.compose.consistency_model if cfg and cfg.compose.consistency else None
             if cfg and checker and checker != cfg.llm.model:
@@ -165,6 +167,21 @@ def run_checks(settings: Settings) -> list[Check]:
             detail = "libcublas.so.12 tidak ditemukan; atur LD_LIBRARY_PATH (scripts/env.sh)"
             checks.append(Check("cublas12", False, detail, required=False))
     return checks
+
+
+def _external_llm_check(settings: Settings, cfg: PipelineConfig) -> Check:
+    """`llm_lokal` (ADR-006): OK bila LLM lokal; peringatan bila LLM eksternal diizinkan.
+    Penyedia eksternal tanpa izin selalu GAGAL, apa pun modenya."""
+    from sinora_ai.llm.policy import ExternalLlmNotAllowed, check_llm_provider, external_warning
+
+    try:
+        check_llm_provider(settings, cfg)
+    except ExternalLlmNotAllowed as exc:
+        return Check("llm_lokal", False, str(exc), required=True)
+    warning = external_warning(cfg)
+    if warning:
+        return Check("llm_lokal", False, warning, required=False)
+    return Check("llm_lokal", True, f"{cfg.llm.provider}/{cfg.llm.model}; transkrip tetap lokal")
 
 
 def _ollama_check(settings: Settings, required: bool, model: str | None = None) -> Check:

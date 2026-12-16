@@ -115,6 +115,15 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = Field(
         default=600.0, gt=0, validation_alias=_env("SINORA_AI_LLM_TIMEOUT_SECONDS")
     )
+    external_llm_allowed: bool = Field(
+        default=False, validation_alias=_env("SINORA_AI_IZINKAN_LLM_EKSTERNAL")
+    )
+    """Izin LLM eksternal (ADR-006). `ya` hanya untuk instalasi di luar Brida; bawaan mati."""
+    gemini_api_key: str | None = Field(default=None, validation_alias=_env("GEMINI_API_KEY"))
+    gemini_url: str = Field(
+        default="https://generativelanguage.googleapis.com/v1beta",
+        validation_alias=_env("SINORA_AI_GEMINI_URL"),
+    )
 
     cors_origins: str = Field(default="", validation_alias=_env("AI_CORS_ORIGINS"))
     """Origin web tambahan selain `APP_URL`, dipisah koma, masing-masing `skema://host[:port]`
@@ -130,6 +139,19 @@ class Settings(BaseSettings):
                     "tanpa path dan tanpa '*')"
                 )
         return value
+
+    @field_validator("external_llm_allowed", mode="before")
+    @classmethod
+    def _izin_ya_tidak(cls, value: object) -> object:
+        """Terima `ya`/`tidak` selain nilai boolean biasa (`true`, `1`, ...)."""
+        if isinstance(value, str) and value.strip().lower() in {"ya", "tidak"}:
+            return value.strip().lower() == "ya"
+        return value
+
+    @field_validator("gemini_api_key", mode="before")
+    @classmethod
+    def _kunci_kosong_none(cls, value: object) -> object:
+        return None if isinstance(value, str) and not value.strip() else value
 
     @field_validator("ollama_url")
     @classmethod

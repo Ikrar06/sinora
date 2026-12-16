@@ -4,7 +4,7 @@
 
 SINORA mengubah rekaman rapat luring menjadi notula dinas. Notulis cukup merekam rapat dari peramban atau mengunggah berkas rekaman. SINORA mengenali pembicara, mentranskripsi, dan menyusun draf **Jalannya Rapat** yang setiap paragrafnya menunjuk kutipan bukti di transkrip. Setelah ditinjau, hasilnya siap ditempel ke kolom "Catatan Notulensi / Jalannya Rapat" di SIGAP dan diterbitkan sebagai **PDF notula bertanda tangan** dengan kode QR verifikasi.
 
-Semua model AI berjalan di perangkat instansi sendiri. Rekaman dan isi rapat tidak dikirim ke layanan AI eksternal.
+Semua model AI berjalan di perangkat instansi sendiri. Rekaman dan isi rapat tidak dikirim ke layanan AI eksternal. Untuk pemakaian di luar Brida, layanan AI punya opsi LLM eksternal yang mati secara bawaan dan harus dinyalakan eksplisit ([ADR-006](docs/adr/ADR-006-llm-eksternal-opsional.md)); audio dan transkripsi tetap lokal.
 
 ![Dasbor SINORA](docs/manual/gambar/dasbor.webp)
 

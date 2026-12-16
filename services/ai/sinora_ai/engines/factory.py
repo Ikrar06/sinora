@@ -38,6 +38,21 @@ def parse_real_engines(raw: str) -> frozenset[str]:
 
 
 def build_llm(settings: Settings, config: PipelineConfig, model: str | None = None) -> LlmClient:
+    """Klien LLM sesuai `llm.provider`. Penyedia eksternal melewati gerbang ADR-006 dulu."""
+    from sinora_ai.llm.policy import check_llm_provider
+
+    check_llm_provider(settings, config)
+    if config.llm.provider == "gemini":
+        from sinora_ai.llm.gemini_client import GeminiClient
+
+        return GeminiClient(
+            model or config.llm.model,
+            settings.gemini_api_key or "",
+            settings.gemini_url,
+            temperature=config.llm.temperature,
+            timeout_seconds=settings.llm_timeout_seconds,
+        )
+
     from sinora_ai.llm.ollama_client import OllamaClient
 
     return OllamaClient(

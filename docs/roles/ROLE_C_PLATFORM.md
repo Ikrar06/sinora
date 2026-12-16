@@ -128,7 +128,7 @@ Setiap anggota punya panduan di docs/roles/: ROLE_A_WEB.md (Laravel), ROLE_B_AI.
 4. Kerja di branch baru, bukan main. Nama branch: web/, ai/, plat/, eval/, contract/.
 5. Tulis tes untuk setiap perubahan. Jalankan linter dan tes sebelum commit.
 6. Commit memakai Conventional Commits dan menyebut ID kebutuhan (KF-xx/KNF-xx) bila relevan.
-7. Dilarang memakai layanan AI eksternal (OpenAI, Gemini, dan sejenisnya) di kode aplikasi, termasuk Web Speech API.
+7. Dilarang memakai layanan AI eksternal (OpenAI, Gemini, dan sejenisnya) di kode aplikasi, termasuk Web Speech API. Pengecualian: opsi LLM eksternal di layanan AI untuk instalasi di luar Brida (ADR-006), mati secara bawaan.
 8. Dilarang commit .env, token, audio, model, atau data rapat.
 9. Teks antarmuka memakai bahasa Indonesia.
 10. Keputusan arsitektur baru dicatat di docs/adr/ dan ditanyakan ke manusia sebelum dikerjakan.
@@ -895,5 +895,5 @@ Aturan yang harus dipatuhi Claude Code (juga tertulis di `CLAUDE.md`):
 3. Selalu kerja di branch; satu tugas satu branch.
 4. Menulis tes; menjalankan linter dan tes terkait sebelum commit.
 5. Tidak meng-commit `.env`, token, audio, model, atau data rapat.
-6. Tidak memanggil layanan AI eksternal dari kode aplikasi.
+6. Tidak memanggil layanan AI eksternal dari kode aplikasi, kecuali opsi LLM eksternal ADR-006 di layanan AI (mati secara bawaan, tidak untuk Brida).
 7. Menanyakan dulu sebelum menambah dependensi besar atau mengubah arsitektur; mencatat keputusan di `docs/adr/`.

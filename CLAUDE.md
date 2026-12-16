@@ -24,7 +24,7 @@ Kepemilikan juga dipaksakan oleh `.github/CODEOWNERS`.
 3. Kerja di branch baru, bukan `main`. Awalan: `web/`, `ai/`, `plat/`, `eval/`, `contract/`.
 4. Commit memakai Conventional Commits dan menyebut ID kebutuhan bila relevan, contoh `feat(web): autosave editor (KNF-17)`.
 5. Setiap perubahan disertai tes. Jalankan linter dan tes untuk bagian yang diubah sebelum commit.
-6. Dilarang memakai layanan AI eksternal (OpenAI, Gemini, Web Speech API browser, dan sejenisnya) di kode aplikasi. Semua model berjalan lokal.
+6. Dilarang memakai layanan AI eksternal (OpenAI, Gemini, Web Speech API browser, dan sejenisnya) di kode aplikasi; semua model berjalan lokal. Satu-satunya pengecualian adalah opsi LLM eksternal di layanan AI (ADR-006): mati secara bawaan, hanya untuk instalasi di luar Brida, dan wajib lolos gerbang `SINORA_AI_IZINKAN_LLM_EKSTERNAL`. Instalasi Brida selalu lokal. Web tidak pernah memanggil layanan AI eksternal.
 7. Dilarang meng-commit `.env`, token, audio, model, atau data rapat. Data rapat asli Brida tidak boleh keluar dari perangkat tim.
 8. Teks antarmuka dan pesan galat untuk pengguna memakai bahasa Indonesia.
 9. Tanyakan dulu sebelum menambah dependensi besar atau mengubah arsitektur. Catat keputusan di `docs/adr/`.
