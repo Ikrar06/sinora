@@ -185,7 +185,7 @@ Tidak ada pekerja antrean yang terus hidup (ADR-003). Cron menjalankan `schedule
 |---|---|---|
 | Tiap menit | `sinora:ai-sinkron` | Polling job `queued`/`running` dan job `succeeded` yang belum diimpor (cadangan callback) |
 | Tiap menit | `queue:work --stop-when-empty --max-time=50` | Mengosongkan antrean `database`: `ProcessRecording` (kirim job, coba ulang galat sementara) dan `PublishMinute` (penerbitan PDF, paling banyak tiga percobaan) |
-| 02.00 | `sinora:purge-recordings` [C] | Retensi audio (KNF-07) |
+| 02.00 WITA | `sinora:purge-recordings` [C] | Retensi audio (KNF-07); zona `Asia/Makassar` dipasang di jadwal, jadi tidak bergantung zona waktu server maupun `timezone` aplikasi (UTC di `config/app.php`) |
 
 Perintah operator lain: `sinora:ai-unggah`, `sinora:ai-proses`, `sinora:impor-hasil-ai`. Event `MinuteSignaturesCompleted` didengar `QueueMinutePublication` yang mengantrekan `PublishMinute`.
 
@@ -341,7 +341,7 @@ Prosedur lengkap ada di `docs/manual/pemulihan.md`; skrip `infra/scripts/backup.
 | Teks layanan AI (`jobs/*/`, `idempotency/`) | `ai-data.tar.gz` | Opsional (`--ai-data`); audio (`uploads/`, `*.wav`, `*.mp3`, dan format audio lain) tidak ikut karena dihapus retensi (KNF-07) |
 | Checksum | `SHA256SUMS` | Diperiksa `restore.sh` sebelum menimpa apa pun |
 
-- **Jadwal:** cron harian pukul 02.00 (cPanel atau crontab di hosting; Task Scheduler atau cron untuk PC demo dengan `--compose`). Tidak dicadangkan: `.env` dan rahasia, kode, model AI.
+- **Jadwal:** cron harian pukul 02.00 WITA; jam cron mengikuti zona waktu server, jadi di server UTC tulis `0 18 * * *` (cPanel atau crontab di hosting; Task Scheduler atau cron untuk PC demo dengan `--compose`). Tidak dicadangkan: `.env` dan rahasia, kode, model AI.
 - **Rotasi:** satu folder `sinora-YYYYMMDD-HHMMSS` per cadangan di `backups/daily/`, salinan hari Minggu di `backups/weekly/`; disimpan 7 harian dan 4 mingguan (`KEEP_DAILY`, `KEEP_WEEKLY`, `WEEKLY_DAY`). Salinan mingguan diunduh ke penyimpanan kantor Brida, bukan layanan cloud publik.
 - **Pemulihan:** `php artisan down`, `restore.sh` (periksa checksum, konfirmasi `PULIHKAN` atau `--yes`, menimpa basis data dan storage), `php artisan migrate --force`, `php artisan optimize:clear`, `php artisan up`, lalu periksa satu notula final dan PDF-nya.
 - **Uji:** `infra/tests/backup-restore.sh` dijalankan `ci-infra` (cadangkan, ubah, pulihkan, periksa kembali; cadangan rusak ditolak; rotasi; mode hosting; audio tidak ikut). Uji pemulihan manual dijadwalkan Pekan 12 (M5) dan dicatat di tabel `docs/manual/pemulihan.md`, yang saat ini masih kosong.

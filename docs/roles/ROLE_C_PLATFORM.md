@@ -190,7 +190,7 @@ Jadikan `ci-web`, `ci-ai`, dan `ci-contracts` sebagai status check wajib di prot
 
 ### C5.5 Cadangan dan pemulihan (KNF-18)
 
-- Web: setiap hari 02.00 `mysqldump` + arsip `storage/app/private` (tanda tangan, PDF) ke `backups`, simpan 7 harian + 4 mingguan. Di shared hosting, gunakan fitur cadangan hosting atau cron `mysqldump` sesuai IS-09.
+- Web: setiap hari 02.00 WITA `mysqldump` + arsip `storage/app/private` (tanda tangan, PDF) ke `backups`, simpan 7 harian + 4 mingguan. Di shared hosting, gunakan fitur cadangan hosting atau cron `mysqldump` sesuai IS-09.
 - AI: checkpoint teks di `ai_data` ikut dicadangkan; audio tidak dicadangkan (dihapus oleh retensi).
 - `infra/scripts/restore.sh` + dokumen `docs/manual/pemulihan.md`. **Uji pemulihan** di Pekan 12 dan catat hasilnya.
 
@@ -354,7 +354,7 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 - [x] **Compose (C5.1):** *(PR #13)* profil `dev` tanpa Redis untuk web dan tanpa volume bersama (mysql + ai-mock); profil baru `shared-hosting-like` (web PHP tanpa Redis/Node/Chromium/ffmpeg, mysql, cron `schedule:run`, batas unggah PHP kecil).
 - [x] **CI sesuai kontrak 2.0 (C5.4):** *(PR #13, #36, #38)* `ci-contracts.yml` menjalankan `contracts/validate.sh`; `ci-web.yml` tanpa ekstensi redis dan dengan driver `database`; `ci-infra.yml` memvalidasi profil baru.
 - [x] **Perbarui `.claude/rules/`:** *(PR #12, #13, #26)* `web.md` (hapus helper `DataPath`/`SINORA_DATA_DIR`/`/data`; klien AI di `app/Domain/Notulensi/Ai/`; kompatibel shared hosting: tanpa Redis, Node, Chromium, ffmpeg di server; PDF dengan DomPDF), `ai.md` (checkpoint di `SINORA_AI_DATA_DIR`, tanpa konteks antar-potongan, glosarium di tahap `clean`, narasi dengan bukti), dan `platform.md` (profil `shared-hosting-like`, tunnel HTTPS untuk AI).
-- [ ] Tambah label `kf:KF-24`. *(skrip `setup-github.sh` sudah memuat KF-24 di PR #13; label dibuat pemilik repo dengan menjalankan skrip itu)*
+- [x] Tambah label `kf:KF-24`. *(skrip `setup-github.sh` sudah memuat KF-24 di PR #13; label dibuat pemilik repo, ada di repo per 10 Des, dicentang di #96)*
 - [ ] Kirim daftar pertanyaan IS-01 s.d. IS-14 ke mitra (prioritas IS-09, IS-12, IS-14); minta izin rekaman. *(dokumen siap di `docs/mitra/pertanyaan-isu-terbuka.md`, PR #15; tinggal dikirim)*
 - **Selesai jika:** A dan B bisa clone, menjalankan compose `dev` dengan mock AI 2.0, profil `shared-hosting-like` bisa dinyalakan, dan CI kontrak memakai `validate.sh`.
 
@@ -368,7 +368,7 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 
 ### M1 · Pekan 4 (9 s.d. 15 Okt)
 - [ ] Rekam simulasi skenario 1 sampai 3; anotasi transkrip 10 menit, RTTM, topik, notula dan narasi acuan. *(Belum: kerangka skenario dan formulir persetujuan #14; rekaman dan anotasi belum, `eval/manifest.yaml` sim01 belum direkam)*
-- [ ] Benchmark ASR (whisper turbo vs Qwen3-ASR-1.7B: WER, CER, RTF, VRAM) dan diarisasi community-1. *(skrip `services/ai/scripts/bench/asr_bench.py` dari B tersedia; menunggu rekaman dan anotasi)*
+- [ ] Benchmark ASR (whisper turbo vs Qwen3-ASR-1.7B: WER, CER, RTF, VRAM) dan diarisasi community-1. *(Sebagian: benchmark ASR 4 Des di PC GPU dengan `services/ai/scripts/bench/asr_bench.py`, dirangkum di ADR-002 dan `eval/results/20261216_awal.md`; WER masih relatif terhadap transkrip mesin. WER terhadap acuan manusia dan DER diarisasi menunggu rekaman dan anotasi split dev)*
 - [x] `Settings` + `GlossaryTerm` + halaman pengaturan dan glosarium. *(PR #44)*
 - [x] SDD selesai (target jadwal SRS pekan 3 s.d. 4). *(Infrastruktur dan risiko di #16, #26, #35; bagian 3 s.d. 6 (data, web, layanan AI, antarmuka), 8.6 cadangan, dan 11 keterlacakan diisi dari kode per 8 Des 2026. Celah yang tersisa di matriks 11: uji jeda live oleh C (KNF-12), pengukuran KNF-19 s.d. KNF-22 dan KNF-24, dan video tutorial (KNF-29); log masuk (#127), beban, dan panduan pengguna (#128) sudah ditutup)*
 
@@ -401,7 +401,8 @@ Jalankan pipeline rilis pada **split test** + rekaman Brida (jika ada izin), dal
 
 ### M5 · Pekan 12 s.d. 13 (4 s.d. 17 Des)
 - [ ] Uji mitra dengan rekaman contoh; demo berakhir dengan mitra menempelkan hasil ke SIGAP di perangkatnya sendiri.
-- [ ] Uji kegunaan, UAT mitra, uji pemulihan cadangan, uji offline. *(Sebagian: uji pulang-pergi cadangan otomatis di ci-infra (#72); uji pemulihan manual 9 Des lulus, 25 detik, dicatat di `docs/manual/pemulihan.md` (#137); uji offline di PC GPU lulus 9 Des malam (Ikrar, #96; model lokal dengan `HF_HUB_OFFLINE=1`, web tanpa aset dari internet; angka waktu proses tanpa internet diambil saat gladi H-1); uji kegunaan dan UAT belum)*
+- [x] Uji pemulihan cadangan dan uji offline. *(uji pulang-pergi cadangan otomatis di ci-infra (#72); uji pemulihan manual 9 Des lulus, 25 detik, dicatat di `docs/manual/pemulihan.md` (#137); uji offline di PC GPU lulus 9 Des malam (Ikrar, #96; model lokal dengan `HF_HUB_OFFLINE=1`, web tanpa aset dari internet; angka waktu proses tanpa internet diambil saat gladi H-1))*
+- [ ] Uji kegunaan dan UAT mitra. *(Belum: protokol `docs/manual/uji-kegunaan.md` dan skenario `docs/manual/uat.md` siap (#126))*
 - [ ] Evaluasi akhir pada split test + laporan evaluasi.
 - [x] Integrasikan dokumentasi API dari A (T11). *(#125: OpenAPI dan halaman Scribe di `docs/api/`, dijaga `ApiDocsTest`)*
 
