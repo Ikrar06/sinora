@@ -150,7 +150,7 @@ Semua berkas berada di `SINORA_AI_DATA_DIR` (hanya di mesin AI): `uploads/{uploa
 - `vad.py`: gerbang Silero VAD + ambang energi membuang potongan hening atau derau sebelum ASR (kedua mesin berhalusinasi pada hening: "Terima kasih.", kalimat utuh).
 - `AsrEngine` default `faster_whisper_engine` (large-v3-turbo, `int8_float16`, batched, `language="id"`); penantang `qwen3_asr_engine` (Qwen3-ASR-1.7B, bahasa dipaksa Indonesian). Pilihan lewat konfigurasi (KNF-27).
 - **Tanpa konteks antar-potongan:** `condition_on_previous_text=false` dan tanpa `initial_prompt` berisi teks potongan sebelumnya. Uji asap: konteks membuat Whisper berhenti dini (WER 0,308 → 0,378) dan Qwen menyalin konteks (0,316 → 0,488).
-- **Glosarium tidak dipakai sebagai `initial_prompt`** (uji asap: istilah benar naik, tetapi kata hilang naik dan WER memburuk). Parameter `hotwords` faster-whisper dicatat sebagai kandidat uji (M4).
+- **Glosarium tidak dipakai sebagai `initial_prompt`** (uji asap: istilah benar naik, tetapi kata hilang naik dan WER memburuk). Istilah glosarium dikirim sebagai `hotwords` faster-whisper (bawaan sejak 0.3.0, ADR-002).
 - Beri `id` segmen 1..N berurutan waktu. **Lepas model** setelah selesai.
 
 ### R5.4 `clean` (KF-13)
@@ -250,7 +250,7 @@ asr:
   language: id
   condition_on_previous_text: false
   context: none                 # none (default); glosarium tidak dipakai sebagai prompt
-  hotwords: null                # kandidat uji
+  hotwords_from_glossary: true  # glosarium sebagai hotwords (bawaan sejak 0.3.0)
 clean:
   glossary_fuzzy_threshold: 90
   llm_polish: true
@@ -332,7 +332,7 @@ sinora-ai stage compose --input stage_merge.json --out stage_compose.json --conf
 ### M2 · Pekan 6 (23 s.d. 29 Okt)
 - [x] REST asli (non-mock) di balik antrean; Hari Integrasi bersama A (T7); tunnel HTTPS dari PC GPU ke web uji. *(REST asli di balik antrean #27; tunnel HTTPS (Tailscale Funnel) teruji dari luar #49 dan #51. Hari Integrasi terbukti dari data job di PC GPU per 6 Okt 2026: 11 dari 13 job dikirim dari web (status saat itu masuk lewat polling; rute callback web baru ada di #90), 10 sukses (4 sampel pendek, 1 rapat 12 menit, 2 rapat 15 menit, 3 rapat 106 menit yang selesai dalam 30 sampai 36 menit), 1 gagal pada 30 Sep karena konfigurasi di disk tidak cocok dengan kode worker saat deploy #58.)*
 - [x] Retry dari tahap terakhir (KF-21); kode galat B6.2. *(#27; diuji dengan mesin mati mendadak, Ollama tak terjangkau, dan API restart, #49)*
-- [ ] Terima laporan benchmark C (T9) dan finalkan ADR-002 bersama C. *(Menunggu dataset evaluasi C; angka awal ada di #40, #42, #49. Skrip benchmark ASR lokal dengan aturan ganti siap di #59.)*
+- [x] Terima laporan benchmark C (T9) dan finalkan ADR-002 bersama C. *(ADR-002 Diterima 16 Des berdasarkan benchmark ASR 4 Des dan evaluasi awal `eval/results/20261216_awal.md` (T8 LLM, rapat 60 menit); kalibrasi pada split dev C menyusul tanpa mengubah status kecuali aturan ganti terpenuhi)*
 
 ### M2 · Pekan 7 (30 Okt s.d. 5 Nov)
 - [x] `compose` bertahap per topik untuk rapat panjang + cek fakta baru; pembukaan dan penutupan hanya bila terekam. *(#31, #40; cek konsistensi dan pemetaan istilah #42)*
@@ -347,13 +347,13 @@ sinora-ai stage compose --input stage_merge.json --out stage_compose.json --conf
 ### M4 · Pekan 9 s.d. 11 (13 Nov s.d. 3 Des)
 - [x] Segmentasi tanpa agenda (KF-22) lengkap: pseudo-agenda dari pembukaan, TextTiling, judul topik. *(#22, #30; celah topik terpecah dan judul kembar diperbaiki di #56)*
 - [x] Server live WebSocket asli (KF-05, KNF-12): faster-whisper small + Silero VAD; uji penantang Qwen3-ASR-0.6B. *(server live asli #32, jeda final ≤ 1,2 detik lewat tunnel #49; penantang Qwen3-ASR-0.6B diuji 4 Des: jeda p95 1,9 s, mutu tampak lebih baik, tetapi butuh transformers 4.57, jadi default tetap faster-whisper small (ADR-002))*
-- [ ] Uji `hotwords` faster-whisper dan filter halusinasi untuk `short_segments: merge` bersama C. *(Sebagian: diukur B 4 Des, `fw_hot` WER setara dan istilah tepat 34 → 43/55; `fw_merge` WER naik 0,329 → 0,352 sehingga tidak dipakai (ADR-002). Kalibrasi pada split dev C belum)*
+- [x] Uji `hotwords` faster-whisper dan filter halusinasi untuk `short_segments: merge` bersama C. *(`fw_hot` istilah tepat 34 → 43/55 dengan WER setara (4 Des) dan butir bertanda 15,6% → 8% (16 Des), sehingga menjadi bawaan di 0.3.0; `fw_merge` WER naik 0,329 → 0,352 sehingga tidak dipakai (ADR-002). Kalibrasi ulang pada split dev C ikut evaluasi berkala)*
 - [x] Saran nama pembicara (R5.11). *(#32)*
 - [x] Optimasi menuju KNF-13 (≤ 20 menit untuk 60 menit rekaman). *(19,1 menit untuk 59,7 menit, #40, #49)*
 
 ### M5 · Pekan 12 s.d. 13 (4 s.d. 17 Des)
 - [ ] Perbaikan berbasis hasil evaluasi C (WER, DER, recall keputusan, kualitas narasi, halusinasi) dan uji mitra dengan rekaman contoh. *(Menunggu evaluasi C.)*
-- [ ] Bekukan prompt dan konfigurasi versi rilis; catat di `contracts/CHANGELOG.md` dan ADR. *(Sebagian: kandidat beku 0.2.0 dicatat di `services/ai/CHANGELOG.md` (#49); pencatatan di `contracts/CHANGELOG.md` dan ADR menunggu evaluasi C.)*
+- [x] Bekukan prompt dan konfigurasi versi rilis; catat di `contracts/CHANGELOG.md` dan ADR. *(Rilis beku 0.3.0 di `services/ai/CHANGELOG.md` dan bagian "Keputusan final" ADR-002 (16 Des). Kontrak tetap 2.2.0, jadi `contracts/CHANGELOG.md` tidak berubah)*
 
 ### M6 · Pekan 14 (18 s.d. 24 Des)
 - [x] Dokumentasi teknis layanan AI (arsitektur, konfigurasi, cara ganti model, setup WSL2, tunnel) untuk `docs/` lewat PR ke C. *(#60, di `services/ai/docs/`; runbook #49. Salinan ke `docs/` bila C menghendaki.)*
