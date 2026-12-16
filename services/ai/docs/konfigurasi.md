@@ -39,7 +39,7 @@ Kunci yang salah ketik ditolak saat start (`extra="forbid"`). Ubah kandidat atau
 | `chunks` | `short_segments`, `short_standalone` | `drop`, `drop` | Kandidat uji: `merge` + `transcribe` (`candidates/chunks_merge.yaml`) |
 | `vad` | `min_speech_ratio`, `min_rms_dbfs` | 0,2 / -45 | Gerbang sebelum ASR |
 | `asr` | `engine`, `model`, `compute_type`, `batch_size` | `faster_whisper`, `large-v3-turbo`, `int8_float16`, 8 | Penantang: `candidates/asr_qwen3.yaml` |
-| `asr` | `hotwords`, `hotwords_from_glossary` | `null`, `false` | Kandidat uji: `candidates/asr_hotwords_glosarium.yaml` |
+| `asr` | `hotwords`, `hotwords_from_glossary` | `null`, `true` | Istilah glosarium (dasar + permintaan job) dikirim sebagai `hotwords` faster-whisper, maksimal 400 karakter (bawaan sejak 0.3.0, ADR-002). Kembali ke perilaku lama: `candidates/asr_tanpa_hotwords.yaml` |
 | `asr` | `low_confidence_threshold` | `null` (mati) | Kontrak 2.2 (PR #55): kata di bawah ambang masuk `segments[].low_confidence` |
 | `clean` | `glossary_fuzzy_threshold`, `llm` | 90, `false` | Perapian LLM mati karena memperburuk WER |
 | `llm` | `model`, `think`, `num_ctx`, `temperature` | `qwen3.5:9b`, `false`, 16384, 0 | Tag Ollama persis |
@@ -56,5 +56,5 @@ Kunci yang salah ketik ditolak saat start (`extra="forbid"`). Ubah kandidat atau
 | `asr_qwen3.yaml` | Qwen3-ASR-1.7B bf16 | Benchmark penantang ASR |
 | `live_qwen3.yaml` | Qwen3-ASR-0.6B untuk live | Uji jeda live penantang |
 | `llm_gemma4_12b.yaml` | LLM utama `gemma4:12b` | Perbandingan LLM (`sinora-ai stage extract/compose --config`) |
-| `asr_hotwords_glosarium.yaml` | Glosarium sebagai hotwords | Kandidat uji M4 |
+| `asr_tanpa_hotwords.yaml` | Glosarium tidak dikirim sebagai hotwords | Kembali ke perilaku sebelum 0.3.0 |
 | `chunks_merge.yaml` | `short_segments: merge` + potongan pendek berdiri sendiri | Kandidat uji M4 |

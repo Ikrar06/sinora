@@ -1,5 +1,0 @@
-# Kandidat uji M4 (ADR-002): istilah glosarium (dasar + permintaan job) sebagai `hotwords`
-# faster-whisper. Bukan `initial_prompt` (uji asap: prompt glosarium menambah kata hilang).
-# Pakai bila WER tidak memburuk dan istilah tepat naik pada benchmark (scripts/bench).
-asr:
-  hotwords_from_glossary: true

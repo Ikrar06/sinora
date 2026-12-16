@@ -1,6 +1,6 @@
 # ADR-002: Pemilihan model dan pola pipeline AI
 
-- **Status:** Diusulkan (uji asap B); difinalkan C setelah benchmark T9
+- **Status:** Diterima (16 Desember 2026, rilis layanan AI 0.3.0). Kalibrasi ulang pada split dev C menyusul tanpa mengubah status, kecuali aturan ganti terpenuhi
 - **Tanggal:** 26 September 2026
 - **Pengambil keputusan:** B (usulan), C (benchmark dan finalisasi), A (dampak ke web)
 - **Kebutuhan terkait:** KF-05, KF-07, KF-08, KF-10, KF-11, KF-13, KNF-01, KNF-12, KNF-13, KNF-19 s.d. KNF-22, KNF-27
@@ -25,7 +25,7 @@ Uji asap B pada 25 sampai 26 September 2026 memakai satu rekaman 12,6 menit (rek
 | ASR batch | faster-whisper + Whisper large-v3-turbo, `int8_float16`, batched, `language="id"` | Qwen3-ASR-1.7B | Antarmuka `AsrEngine`: `faster_whisper_engine`, `qwen3_asr_engine` |
 | Aturan ganti ASR | - | Penantang menggantikan default jika WER **≥ 10% relatif lebih rendah** dan waktu proses **≤ 1,5 kali** default pada benchmark C | Diukur pada split dev C, bukan satu rekaman |
 | Konteks antar-potongan | **Tidak dipakai** (`condition_on_previous_text=false`, tanpa `initial_prompt` teks sebelumnya) | - | Konteks membuat Whisper berhenti dini dan Qwen menyalin konteks |
-| Glosarium | Tidak dipakai sebagai `initial_prompt` | Parameter `hotwords` faster-whisper sebagai kandidat uji | Koreksi istilah di tahap `clean`: pencocokan fuzzy terhadap glosarium lalu dirapikan LLM, tanpa menambah fakta |
+| Glosarium | Tidak dipakai sebagai `initial_prompt`; dikirim sebagai `hotwords` faster-whisper (`asr.hotwords_from_glossary: true`, sejak 0.3.0) | - | Koreksi istilah di tahap `clean`: pencocokan fuzzy terhadap glosarium lalu dirapikan LLM, tanpa menambah fakta |
 | Gerbang hening/derau | Silero VAD + ambang energi sebelum ASR | - | Kedua mesin berhalusinasi pada hening atau derau |
 | Diarisasi | pyannote `speaker-diarization-community-1` | - | Token HF hanya untuk unduhan pertama, lalu `HF_HUB_OFFLINE=1` |
 | WhisperX | Tidak dipakai langsung | - | Tidak cocok dengan pola diarize-then-transcribe; komponen penyelarasnya boleh dirujuk bila perlu |
@@ -86,3 +86,20 @@ Hasil `services/ai/scripts/bench/asr_bench.py` (keluaran `~/sinora-lab/out/bench
 | Qwen3-ASR-0.6B bf16 | 1,08 / 1,88 / 2,22 s | 0,27 | ~1,9 GB |
 
 Keduanya jauh di bawah batas pratinjau 10 detik. Mutu Qwen 0.6B tampak lebih dekat ke ucapan (faster-whisper small mengarang frasa seperti "Selamat tinggal"), tetapi hampir tanpa tanda baca, dan belum ada WER live. Qwen butuh `transformers==4.57.6`, sedangkan venv layanan memakai 5.x, jadi pemakaian di server live perlu proses atau venv terpisah. **Default live tetap faster-whisper small.**
+
+# Keputusan final (16 Desember 2026)
+
+Evaluasi awal di `eval/results/20261216_awal.md` (rapat mitra 2 dan rapat DPR 59,7 menit, PC GPU tim). Belum ada split dev C berlabel manusia. Data yang tersedia sudah konsisten dan memenuhi target yang bisa diukur, jadi keputusan dibekukan untuk rilis 0.3.0 (Expo dan serah terima).
+
+| Komponen | Keputusan | Dasar |
+|---|---|---|
+| Pola pipeline | Diarize-then-transcribe, `short_segments: drop` | `merge` menaikkan WER 0,329 → 0,352 (benchmark 4 Des) |
+| ASR batch | faster-whisper large-v3-turbo `int8_float16` | Qwen3-ASR-1.7B gagal aturan ganti: WER turun < 2% relatif (syarat ≥ 10%) dengan waktu 4,8 kali (syarat ≤ 1,5 kali) |
+| Glosarium | `hotwords` faster-whisper **menjadi bawaan** | Istilah tepat 34 → 43 dari 55; WER 0,329 → 0,326 (4 Des) dan 0,306 → 0,300 (16 Des); butir bertanda 15,6% → 8%; tanpa tambahan waktu. Kembali ke perilaku lama: `candidates/asr_tanpa_hotwords.yaml` |
+| LLM utama | `qwen3.5:9b` Q4, `think=false`, suhu 0 | `gemma4:12b` 1,7 kali lebih lambat pada tahap LLM; narasinya lebih panjang tetapi memuat pertentangan dan pengulangan (T8, 16 Des). Skema selalu valid pada keduanya |
+| Pemeriksa konsistensi | `gemma4:12b` (tetap) | Salah tafsir 1 → 0 (0.2.0) |
+| ASR live | faster-whisper `small` | Jeda final p95 1,8 detik (≤ 10 detik KNF-12); Qwen3-ASR-0.6B butuh venv terpisah |
+| Kinerja | 59,7 menit selesai dalam 17,8 menit, puncak VRAM 9,7 GB | KNF-13 ≤ 20 menit |
+
+**Batas keputusan:** WER terhadap acuan manusia (KNF-19), recall keputusan (KNF-20), DER, dan rubrik narasi (KNF-22) belum terukur. Setelah split dev C tersedia, jalankan ulang `eval/scripts/report.py` dan `services/ai/scripts/bench/asr_bench.py`. Bawaan hanya diganti bila aturan ganti terpenuhi, dan perubahannya dicatat sebagai bagian baru di ADR ini.
+

@@ -53,7 +53,7 @@ Penantang menggantikan default hanya bila **WER ≥ 10% relatif lebih rendah** d
 
 | Opsi | Kunci | Kandidat | Yang dilihat di benchmark |
 |---|---|---|---|
-| Glosarium sebagai `hotwords` faster-whisper | `asr.hotwords_from_glossary: true` | `asr_hotwords_glosarium.yaml` | istilah tepat naik tanpa WER dan sisipan naik |
+| Glosarium sebagai `hotwords` faster-whisper (**bawaan sejak 0.3.0**) | `asr.hotwords_from_glossary` | `asr_tanpa_hotwords.yaml` (mematikan) | istilah tepat naik tanpa WER dan sisipan naik |
 | Potongan < 0,5 detik ditempel atau berdiri sendiri | `chunks.short_segments: merge`, `chunks.short_standalone: transcribe` | `chunks_merge.yaml` | kata hilang turun tanpa sisipan naik; jumlah teks dibuang filter |
 
 Glosarium **tidak** dipakai sebagai `initial_prompt`: uji asap menunjukkan kata hilang naik 105 → 153.

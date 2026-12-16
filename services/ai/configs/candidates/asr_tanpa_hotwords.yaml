@@ -1,0 +1,5 @@
+# Kembali ke perilaku sebelum 0.3.0 (ADR-002): glosarium tidak dikirim sebagai `hotwords`
+# faster-whisper. Pakai bila hotwords memunculkan istilah glosarium di bagian yang tidak
+# mengucapkannya (periksa dengan scripts/bench, varian `fw` vs `fw_hot`).
+asr:
+  hotwords_from_glossary: false
