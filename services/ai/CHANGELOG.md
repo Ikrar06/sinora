@@ -4,6 +4,29 @@ Mencatat versi prompt, konfigurasi bawaan, dan model per rilis layanan AI. Perub
 
 ## Belum dirilis
 
+- (belum ada)
+
+## 0.3.0 · rilis beku untuk Expo dan serah terima (16 Desember 2026)
+
+Kontrak: 2.2.0 (`AiResult` `schema_version` 2.0). ADR-002 berstatus **Diterima**. Model, versi paket, dan prompt sama dengan 0.2.0 kecuali yang disebut di bawah; versi paket `sinora-ai` kini mengikuti changelog (sebelumnya tertinggal di 0.1.0).
+
+### Konfigurasi bawaan yang berubah sejak 0.2.1
+
+| Kunci | Nilai | Alasan |
+|---|---|---|
+| `asr.hotwords_from_glossary` | `true` (sebelumnya `false`) | Benchmark B 4 Des: istilah tepat 34 → 43 dari 55, WER 0,329 → 0,326. Evaluasi 16 Des (rapat mitra 2, `eval/results/20261216_awal.md`): WER 0,306 → 0,300, butir bertanda 15,6% → 8%, pelanggaran bukti tetap 0; rapat 59,7 menit selesai 17,8 menit (KNF-13). Kembali ke perilaku lama: `configs/candidates/asr_tanpa_hotwords.yaml` |
+
+LLM utama tetap `qwen3.5:9b`. Penantang `gemma4:12b` (T8, 16 Des, checkpoint rapat mitra 2 yang sama): narasi lebih panjang (20 vs 9 paragraf, cakupan segmen 0,367 vs 0,265) tetapi tahap extract + compose 1,7 kali lebih lama (226 vs 132 detik) dan pada pembacaan manual ada paragraf yang saling bertentangan serta pengulangan. Dengan KNF-13 yang sudah dekat batas, penantang tidak dipakai.
+
+### Kinerja terukur (RTX 3060 12 GB, WSL2, `sinora-ai run`, 16 Des)
+
+| Rekaman | Durasi | Waktu proses | Puncak VRAM | Catatan |
+|---|---|---|---|---|
+| Rapat uji mitra | 12,6 menit | 3,9 menit | 9,5 GB | model sudah termuat; WER 0,300 terhadap transkrip mesin pembanding |
+| Rapat kerja DPR RI (publik) | 59,7 menit | 17,8 menit | 9,7 GB | KNF-13 ≤ 20 menit; tanpa OOM; 0 pelanggaran bukti |
+
+### Perubahan lain sejak 0.2.1
+
 - `segment` dengan agenda: butir per jendela kini dipilih untuk seluruh rapat sekaligus (`agenda_path`, Viterbi), bukan butir paling mirip per jendela. Konfigurasi bawaan baru: `segment.agenda_switch_penalty: 0.15` (biaya pindah butir) dan `segment.agenda_backward_penalty: 0.10` (tambahan bila kembali ke butir lebih awal); keduanya 0 = perilaku lama. Penyebab: pada sesi tanya jawab, salam setiap penanya ("Assalamualaikum, terima kasih pimpinan") membuat jendela unggul tipis (±0,03) ke butir "Pembukaan rapat", sehingga potongan di tengah dan akhir rapat tercocokkan ke pembukaan. Uji ulang BGE-M3 + qwen3.5:9b pada transkrip DPR 60 menit dengan agenda dua butir buatan: pembukaan kini hanya menit 0 sampai 7, menit 7 sampai 59 seluruhnya butir kedua (sebelumnya menit 42 sampai 52 menjadi "Pembukaan rapat"). Rapat tanpa agenda tidak terpengaruh.
 - `segment` **dengan agenda**: butir agenda yang dibahas lebih dari `max_topic_min` sebelumnya dipecah menjadi beberapa topik berjudul **persis sama** (tanpa penanda apa pun). Kini tiap potongan diberi judul "<butir agenda>: <fokus>" (fokus ≤ 5 kata dari LLM, prompt `topic_subtitles_v2` yang menggantikan v1 dengan batas kata dan gaya sebagai isian), sehingga butir agenda tetap terbaca. Tanpa LLM, bila gagal, atau bila fokusnya kembar atau hanya mengulang butir, potongan setelah yang pertama diberi "(lanjutan)". Diuji dengan qwen3.5:9b pada transkrip DPR 60 menit dengan agenda dua butir buatan: empat potongan butir kedua mendapat judul berbeda (misalnya "Penjelasan kinerja keuangan Kementerian BUMN: Kerjasama Bio Farma dan Sinovac"), tanpa peringatan. Temuan terpisah yang belum diubah: potongan penutupan rapat di menit 42 tercocokkan ke butir "Pembukaan rapat".
 - Judul topik yang dipotong batas 8 kata (juga judul "(lanjutan)", 7 kata) tidak lagi berakhir dengan kurung terbuka atau kata sambung menggantung. Agenda "Pembahasan DIM RUU tentang Satu Data Indonesia (Sesi Penuh 1 Jam 45 Menit)" sebelumnya menjadi "... Indonesia (Sesi"; kini "Pembahasan DIM RUU tentang Satu Data Indonesia". Kata sambung atau tanda baca di ujung judul ("dan", "untuk", koma) selalu dibuang. Akibatnya topik pertama rapat itu kini ikut dikenali sebagai bagian pembahasan panjang dan diberi judul fokus (diuji ulang dengan qwen3.5:9b).

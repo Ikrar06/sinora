@@ -47,14 +47,20 @@ SERVICE_ROOT = Path(__file__).resolve().parents[2]
 
 # Varian: mesin, kandidat konfigurasi (relatif ke configs/), dan timpaan kunci.
 VARIANTS: dict[str, dict[str, Any]] = {
-    "fw": {"desc": "faster-whisper large-v3-turbo (default)", "overrides": {}},
+    "fw": {
+        "desc": "faster-whisper large-v3-turbo tanpa hotwords (pembanding)",
+        "overrides": {"asr": {"hotwords_from_glossary": False}},
+    },
     "fw_hot": {
-        "desc": "faster-whisper + hotwords glosarium",
+        "desc": "faster-whisper + hotwords glosarium (default sejak 0.3.0)",
         "overrides": {"asr": {"hotwords_from_glossary": True}},
     },
     "fw_merge": {
         "desc": "faster-whisper + short_segments merge (potongan sendiri disaring)",
-        "overrides": {"chunks": {"short_segments": "merge", "short_standalone": "transcribe"}},
+        "overrides": {
+            "asr": {"hotwords_from_glossary": False},
+            "chunks": {"short_segments": "merge", "short_standalone": "transcribe"},
+        },
     },
     "fw_hot_merge": {
         "desc": "faster-whisper + hotwords + merge",
@@ -63,11 +69,18 @@ VARIANTS: dict[str, dict[str, Any]] = {
             "chunks": {"short_segments": "merge", "short_standalone": "transcribe"},
         },
     },
-    "qwen": {"desc": "Qwen3-ASR-1.7B", "candidate": "candidates/asr_qwen3.yaml", "overrides": {}},
+    "qwen": {
+        "desc": "Qwen3-ASR-1.7B",
+        "candidate": "candidates/asr_qwen3.yaml",
+        "overrides": {"asr": {"hotwords_from_glossary": False}},
+    },
     "qwen_merge": {
         "desc": "Qwen3-ASR-1.7B + short_segments merge",
         "candidate": "candidates/asr_qwen3.yaml",
-        "overrides": {"chunks": {"short_segments": "merge", "short_standalone": "transcribe"}},
+        "overrides": {
+            "asr": {"hotwords_from_glossary": False},
+            "chunks": {"short_segments": "merge", "short_standalone": "transcribe"},
+        },
     },
 }
 DEFAULT_VARIANTS = ("fw", "fw_hot", "fw_merge", "qwen")

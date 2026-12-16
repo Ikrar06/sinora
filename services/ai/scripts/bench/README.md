@@ -8,8 +8,8 @@ Membandingkan varian ASR pada audio yang kamu berikan, dengan jalur yang sama se
 
 | Nama | Isi |
 |---|---|
-| `fw` | faster-whisper `large-v3-turbo` `int8_float16` (default ADR-002) |
-| `fw_hot` | `fw` + istilah glosarium sebagai `hotwords` (`asr.hotwords_from_glossary`) |
+| `fw` | faster-whisper `large-v3-turbo` `int8_float16` tanpa `hotwords` (pembanding tetap; bawaan sebelum 0.3.0) |
+| `fw_hot` | `fw` + istilah glosarium sebagai `hotwords` (`asr.hotwords_from_glossary`, bawaan sejak 0.3.0) |
 | `fw_merge` | `fw` + `short_segments: merge` dan `short_standalone: transcribe` |
 | `fw_hot_merge` | gabungan dua opsi di atas |
 | `qwen` | Qwen3-ASR-1.7B bf16 (`configs/candidates/asr_qwen3.yaml`) |

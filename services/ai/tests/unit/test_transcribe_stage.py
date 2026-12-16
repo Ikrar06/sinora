@@ -447,18 +447,19 @@ def test_hotword_text_tanpa_duplikat_dan_dibatasi() -> None:
     assert long is not None and len(long) <= MAX_HOTWORDS_CHARS
 
 
-def test_hotwords_dari_glosarium_hanya_bila_diaktifkan(tmp_path: Path) -> None:
+def test_hotwords_dari_glosarium_bawaan_dan_bisa_dimatikan(tmp_path: Path) -> None:
     asr = FakeAsr()
     ctx = make_ctx(tmp_path, Engines(asr=lambda: asr), glossary=[{"term": "Kemendagri"}])
     ctx.outputs["diarize"] = {"turns": [{"start_ms": 0, "end_ms": 3000, "speaker": "SPK_1"}]}
-    asyncio.run(stages.transcribe(ctx))
-    assert asr.hotwords == [None]  # bawaan: glosarium tidak dikirim ke ASR (ADR-002)
-
-    asr.hotwords.clear()
-    on = ctx.config.asr.model_copy(update={"hotwords_from_glossary": True})
-    ctx.config = ctx.config.model_copy(update={"asr": on})
+    assert ctx.config.asr.hotwords_from_glossary  # bawaan sejak 0.3.0 (ADR-002)
     asyncio.run(stages.transcribe(ctx))
     sent = asr.hotwords[0]
     assert sent is not None
     assert sent.startswith("Brida SIGAP")  # glosarium dasar dulu, lalu glosarium job
     assert sent.split()[-1] == "Kemendagri"
+
+    asr.hotwords.clear()
+    off = ctx.config.asr.model_copy(update={"hotwords_from_glossary": False})
+    ctx.config = ctx.config.model_copy(update={"asr": off})  # candidates/asr_tanpa_hotwords.yaml
+    asyncio.run(stages.transcribe(ctx))
+    assert asr.hotwords == [None]

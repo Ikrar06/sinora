@@ -1,6 +1,6 @@
 [project]
 name = "sinora-ai"
-version = "0.1.0"
+version = "0.3.0"
 license = "MIT"
 description = "Layanan AI SINORA: unggahan, pemrosesan rapat, dan transkrip live (kontrak 2.0)"
 readme = "README.md"

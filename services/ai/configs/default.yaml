@@ -25,8 +25,8 @@ asr:
   language: id
   condition_on_previous_text: false
   context: none                 # tanpa konteks antar-potongan; glosarium tidak dipakai sebagai prompt
-  hotwords: null                # kandidat uji M4
-  hotwords_from_glossary: false # true: istilah glosarium dikirim sebagai hotwords faster-whisper (kandidat uji)
+  hotwords: null                # istilah tambahan tetap; glosarium sudah dikirim lewat hotwords_from_glossary
+  hotwords_from_glossary: true  # istilah glosarium sebagai hotwords faster-whisper (bawaan sejak 0.3.0, ADR-002)
   low_confidence_threshold: null  # 0..1; mis. 0.5 → kata < 0,5 disorot editor (kontrak 2.2). null = mati
 clean:
   glossary_fuzzy_threshold: 90
