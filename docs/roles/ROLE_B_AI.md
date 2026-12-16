@@ -409,7 +409,7 @@ transkrip di tests/data/. Pastikan hasil akhir lolos ai_result.schema.json 2.0.
 
 - Keluaran lolos validasi skema kontrak 2.0; aturan semantik B6.4 terpenuhi (kutipan persis, narasi kronologis, tanpa fakta baru, penandaan).
 - Tahap dapat dilanjutkan dari checkpoint; unggahan dapat dilanjutkan setelah token diperbarui; kode galat sesuai kontrak.
-- Tidak ada panggilan jaringan ke layanan AI eksternal (periksa dengan menjalankan tanpa internet).
+- Tidak ada panggilan jaringan ke layanan AI eksternal (periksa dengan menjalankan tanpa internet). Opsi `llm.provider: gemini` (ADR-006) hanya untuk instalasi di luar Brida dan ditolak tanpa `SINORA_AI_IZINKAN_LLM_EKSTERNAL=ya`.
 - VRAM dilepas setelah setiap tahap; tercatat di log.
 - Tes unit lulus; tes GPU lulus lokal; ruff dan mypy bersih.
 - Perubahan prompt atau model disertai hasil tes regresi (dan angka WER/waktu bila menyangkut ASR) di deskripsi PR.
@@ -860,5 +860,5 @@ Aturan yang harus dipatuhi Claude Code (juga tertulis di `CLAUDE.md`):
 3. Selalu kerja di branch; satu tugas satu branch.
 4. Menulis tes; menjalankan linter dan tes terkait sebelum commit.
 5. Tidak meng-commit `.env`, token, audio, model, atau data rapat.
-6. Tidak memanggil layanan AI eksternal dari kode aplikasi.
+6. Tidak memanggil layanan AI eksternal dari kode aplikasi, kecuali opsi LLM eksternal ADR-006 di layanan AI (mati secara bawaan, tidak untuk Brida).
 7. Menanyakan dulu sebelum menambah dependensi besar atau mengubah arsitektur; mencatat keputusan di `docs/adr/`.

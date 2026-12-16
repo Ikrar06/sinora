@@ -848,5 +848,5 @@ Aturan yang harus dipatuhi Claude Code (juga tertulis di `CLAUDE.md`):
 3. Selalu kerja di branch; satu tugas satu branch.
 4. Menulis tes; menjalankan linter dan tes terkait sebelum commit.
 5. Tidak meng-commit `.env`, token, audio, model, atau data rapat.
-6. Tidak memanggil layanan AI eksternal dari kode aplikasi.
+6. Tidak memanggil layanan AI eksternal dari kode aplikasi, kecuali opsi LLM eksternal ADR-006 di layanan AI (mati secara bawaan, tidak untuk Brida).
 7. Menanyakan dulu sebelum menambah dependensi besar atau mengubah arsitektur; mencatat keputusan di `docs/adr/`.

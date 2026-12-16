@@ -6,7 +6,7 @@ paths:
 # Konvensi layanan AI (Python)
 
 - Python 3.11+, dependensi dengan `uv`. Lint `ruff`, tipe `mypy` (strict untuk `schemas.py` dan `pipeline/`), tes `pytest`; tes yang butuh GPU diberi `@pytest.mark.gpu`.
-- Tidak ada panggilan jaringan ke layanan AI eksternal. LLM lewat Ollama lokal; model Whisper, pyannote, dan embedding dari cache lokal (`HF_HUB_OFFLINE=1`).
+- Tidak ada panggilan jaringan ke layanan AI eksternal. LLM lewat Ollama lokal. Pengecualian: `llm.provider: gemini` (ADR-006) hanya untuk instalasi di luar Brida, ditolak tanpa `SINORA_AI_IZINKAN_LLM_EKSTERNAL=ya`; bawaan dan semua kandidat lain wajib lokal (dijaga `tests/unit/test_llm_policy.py`). Audio, ASR, diarisasi, dan embedding selalu lokal; model Whisper, pyannote, dan embedding dari cache lokal (`HF_HUB_OFFLINE=1`).
 - Layanan berjalan di mesin GPU terpisah dari web (ADR-003), tanpa volume bersama. Audio, MP3 pemutar, checkpoint, dan hasil hanya di `SINORA_AI_DATA_DIR`. CORS dan `Origin` WebSocket hanya `APP_URL`.
 - Setiap tahap pipeline menulis checkpoint `<SINORA_AI_DATA_DIR>/jobs/{job_id}/stage_<nama>.json` (R5) dan bisa dilanjutkan dari checkpoint.
 - Pola diarize-then-transcribe (ADR-002). Tanpa konteks antar-potongan (`condition_on_previous_text=false`, tanpa `initial_prompt` teks sebelumnya); gerbang Silero VAD dan energi sebelum ASR.
