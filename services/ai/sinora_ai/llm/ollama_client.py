@@ -9,7 +9,8 @@
 - Selama tahap berjalan model dibiarkan termuat (`keep_alive` = `stage_keep_alive`);
   `unload()` dipanggil di akhir tahap dengan `keep_alive: 0` agar VRAM lepas (R5.9).
 
-Tidak ada panggilan ke layanan AI eksternal: `base_url` default `http://127.0.0.1:11434`.
+Tidak ada panggilan ke layanan AI eksternal: `base_url` default `http://127.0.0.1:11434`. Penyedia
+eksternal opsional ada di `gemini_client.py` (ADR-006, di luar Brida).
 """
 
 from __future__ import annotations

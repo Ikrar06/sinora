@@ -4,7 +4,7 @@ Mencatat versi prompt, konfigurasi bawaan, dan model per rilis layanan AI. Perub
 
 ## Belum dirilis
 
-- (belum ada)
+- LLM eksternal opsional untuk instalasi **di luar Brida** (ADR-006): `llm.provider: gemini` dengan klien REST `GeminiClient` (keluaran `responseJsonSchema`, kunci di header, salah skema diulang sekali, 429/5xx diulang) dan kandidat `configs/candidates/llm_gemini.yaml`. Gerbang `llm/policy.py` menolak penyedia eksternal tanpa `SINORA_AI_IZINKAN_LLM_EKSTERNAL=ya` dan `GEMINI_API_KEY` di worker start (kode keluar 4), `doctor` (pemeriksaan `llm_lokal`), dan pembuatan klien. Tag Ollama sebagai pemeriksa penyedia lain ditolak. Bawaan tetap `ollama`; tes menjaga bawaan dan semua kandidat lain tetap lokal. Audio, ASR, diarisasi, dan embedding selalu lokal. Mutu Gemini belum diukur.
 
 ## 0.3.0 · rilis beku untuk Expo dan serah terima (16 Desember 2026)
 

@@ -29,6 +29,8 @@ Kunci yang salah ketik ditolak saat start (`extra="forbid"`). Ubah kandidat atau
 | `SINORA_MODEL_DIR` | direktori cache faster-whisper | Model Hugging Face lain memakai `HF_HOME` |
 | `HF_HUB_OFFLINE` | `1` | Tidak mengunduh saat berjalan |
 | `SINORA_AI_PIPELINE_CONFIG` | kosong | Berkas kandidat |
+| `SINORA_AI_IZINKAN_LLM_EKSTERNAL` | **kosong (instalasi Brida: jangan pernah diisi)** | `ya` mengizinkan `llm.provider: gemini`. Hanya untuk instalasi di luar Brida (ADR-006) |
+| `GEMINI_API_KEY` | kosong | Kunci Gemini API, hanya bersama izin di atas |
 
 ## Kunci pipeline penting (`configs/default.yaml`)
 
@@ -42,7 +44,7 @@ Kunci yang salah ketik ditolak saat start (`extra="forbid"`). Ubah kandidat atau
 | `asr` | `hotwords`, `hotwords_from_glossary` | `null`, `true` | Istilah glosarium (dasar + permintaan job) dikirim sebagai `hotwords` faster-whisper, maksimal 400 karakter (bawaan sejak 0.3.0, ADR-002). Kembali ke perilaku lama: `candidates/asr_tanpa_hotwords.yaml` |
 | `asr` | `low_confidence_threshold` | `null` (mati) | Kontrak 2.2 (PR #55): kata di bawah ambang masuk `segments[].low_confidence` |
 | `clean` | `glossary_fuzzy_threshold`, `llm` | 90, `false` | Perapian LLM mati karena memperburuk WER |
-| `llm` | `model`, `think`, `num_ctx`, `temperature` | `qwen3.5:9b`, `false`, 16384, 0 | Tag Ollama persis |
+| `llm` | `provider`, `model`, `think`, `num_ctx`, `temperature` | `ollama`, `qwen3.5:9b`, `false`, 16384, 0 | Tag Ollama persis. `provider: gemini` mengirim transkrip ke Google; hanya di luar Brida (ADR-006) |
 | `segment` | `window_s`, `min_topic_min`, `max_topic_min`, `opening_minutes`, `merge_threshold` | 60 / 3 / 15 / 8 / 0,85 | Tanpa agenda: pseudo-agenda, lalu TextTiling |
 | `extract` | `prompt`, `window_min`, `overlap_min`, `quote_max_words` | `extract_v2`, 6, 1, 20 | Kandidat uji: `extract_v3` dengan aturan makna logat Makassar (`candidates/extract_logat.yaml`) |
 | `compose` | `prompt`, `mode`, `consistency`, `consistency_model`, `map_terms` | `narrative_v2`, `per_topic`, `true`, `gemma4:12b`, `true` | `consistency: false` lebih cepat |
@@ -56,5 +58,6 @@ Kunci yang salah ketik ditolak saat start (`extra="forbid"`). Ubah kandidat atau
 | `asr_qwen3.yaml` | Qwen3-ASR-1.7B bf16 | Benchmark penantang ASR |
 | `live_qwen3.yaml` | Qwen3-ASR-0.6B untuk live | Uji jeda live penantang |
 | `llm_gemma4_12b.yaml` | LLM utama `gemma4:12b` | Perbandingan LLM (`sinora-ai stage extract/compose --config`) |
+| `llm_gemini.yaml` | LLM eksternal Gemini API (utama dan pemeriksa) | **Hanya di luar Brida**, butuh `SINORA_AI_IZINKAN_LLM_EKSTERNAL=ya` dan `GEMINI_API_KEY` (ADR-006) |
 | `asr_tanpa_hotwords.yaml` | Glosarium tidak dikirim sebagai hotwords | Kembali ke perilaku sebelum 0.3.0 |
 | `chunks_merge.yaml` | `short_segments: merge` + potongan pendek berdiri sendiri | Kandidat uji M4 |

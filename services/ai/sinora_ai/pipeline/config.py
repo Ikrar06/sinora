@@ -84,7 +84,9 @@ class CleanConfig(_Section):
 
 
 class LlmConfig(_Section):
-    provider: Literal["ollama"]
+    provider: Literal["ollama", "gemini"]
+    """`ollama` (lokal, bawaan). `gemini` mengirim transkrip ke Google: hanya di luar Brida
+    dan hanya bila instalasi mengizinkan (ADR-006, `llm/policy.py`)."""
     model: str
     think: bool
     num_ctx: int = Field(ge=1024)
@@ -171,6 +173,20 @@ class PipelineConfig(_Section):
     """Glosarium dasar, digabung dengan glosarium permintaan job tanpa duplikat."""
 
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    @model_validator(mode="after")
+    def _pemeriksa_satu_penyedia(self) -> PipelineConfig:
+        """Pemeriksa konsistensi memakai penyedia yang sama dengan LLM utama (ADR-006):
+        tag Ollama (`nama:tag`) tidak boleh dikirim ke penyedia lain."""
+        checker = self.compose.consistency_model
+        external = self.llm.provider != "ollama" and self.compose.consistency
+        if external and checker and ":" in checker:
+            raise ValueError(
+                f"compose.consistency_model '{checker}' adalah tag Ollama, sedangkan "
+                f"llm.provider '{self.llm.provider}'. Isi model {self.llm.provider} "
+                "atau samakan dengan llm.model."
+            )
+        return self
 
     def models(self) -> dict[str, str]:
         """Nama model untuk `AiResult.models`."""

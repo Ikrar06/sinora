@@ -1,0 +1,10 @@
+# LLM eksternal Gemini (ADR-006). HANYA untuk instalasi di luar Brida: transkrip dikirim ke
+# Google. Audio, ASR, diarisasi, dan embedding tetap lokal.
+# Syarat di ai.env: SINORA_AI_IZINKAN_LLM_EKSTERNAL=ya dan GEMINI_API_KEY=...; tanpa keduanya
+# worker menolak start dan `doctor` gagal di pemeriksaan `llm_lokal`.
+# Isi nama model persis sesuai daftar model Gemini API sebelum dipakai.
+llm:
+  provider: gemini
+  model: gemini-2.5-flash
+compose:
+  consistency_model: gemini-2.5-flash  # pemeriksa ikut penyedia yang sama (tag Ollama ditolak)
