@@ -15,9 +15,9 @@ Tidak dicadangkan: `.env` dan rahasia (simpan terpisah di pengelola kata sandi t
 
 Setiap cadangan adalah satu folder `sinora-YYYYMMDD-HHMMSS` di `backups/daily/`. Pada hari Minggu salinannya juga masuk `backups/weekly/`. Skrip menyimpan **7 cadangan harian dan 4 mingguan** terbaru dan menghapus sisanya. Ubah dengan variabel `KEEP_DAILY`, `KEEP_WEEKLY`, dan `WEEKLY_DAY` (1 = Senin, 7 = Minggu). Folder tujuan dibuat dengan izin 700.
 
-## Menjadwalkan cadangan harian (02.00)
+## Menjadwalkan cadangan harian (02.00 WITA)
 
-Jam cron mengikuti zona waktu server. Periksa dengan `date` di server. Bila server memakai UTC (umum di WSL dan sebagian hosting), `0 2 * * *` berjalan pukul 10.00 WITA, di tengah jam kerja; untuk 02.00 WITA tulis `0 18 * * *`. Nama folder cadangan juga memakai jam server.
+Jam cron mengikuti zona waktu server. Periksa dengan `date` di server. Bila server memakai UTC (umum di WSL dan sebagian hosting), `0 2 * * *` berjalan pukul 10.00 WITA, di tengah jam kerja; untuk 02.00 WITA tulis `0 18 * * *`. Nama folder cadangan juga memakai jam server. Berbeda dengan cadangan, retensi audio `sinora:purge-recordings` dijadwalkan Laravel pada 02.00 WITA dan tidak terpengaruh zona waktu server.
 
 ### Shared hosting (produksi)
 

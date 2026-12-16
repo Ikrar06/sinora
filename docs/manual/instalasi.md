@@ -158,7 +158,7 @@ Contoh path di bawah mengikuti [`pemulihan.md`](pemulihan.md): aplikasi di `$HOM
    |---|---|---|
    | `sinora:ai-sinkron` | tiap menit | Menarik status dan hasil job AI (cadangan callback) |
    | `queue:work --stop-when-empty --max-time=50` | tiap menit | Mengosongkan antrean basis data, misalnya pengiriman job AI dan penerbitan PDF |
-   | `sinora:purge-recordings` | tiap hari 02.00 | Menghapus audio di layanan AI setelah masa simpan (Pengaturan Aplikasi) habis |
+   | `sinora:purge-recordings` | tiap hari 02.00 WITA (tetap, apa pun zona waktu server) | Menghapus audio di layanan AI setelah masa simpan (Pengaturan Aplikasi) habis |
 
 9. **Opsional, cache konfigurasi:** `php artisan config:cache` dan `php artisan route:cache` mempercepat aplikasi. Bila dipakai, ulangi `php artisan config:cache` setiap kali `.env` diubah; bila tidak, perubahan `.env` tidak terbaca.
 10. **Lengkapi data instansi** setelah masuk sebagai administrator: Pengaturan Aplikasi (nama instansi, baris kop, logo, penanda tangan bawaan, masa simpan audio), lalu tambah pengguna. Lihat [panduan pengguna](panduan-pengguna.md#9-administrator).
@@ -263,7 +263,7 @@ Lakukan berurutan dan catat hasilnya.
 
 ## 9. Cadangan
 
-Cadangan harian (MySQL dan `storage/app/private`), jadwal cron 02.00, retensi 7 harian dan 4 mingguan, serta langkah pemulihan ada di [`pemulihan.md`](pemulihan.md). `.env` dan rahasia tidak ikut dicadangkan; simpan terpisah di pengelola kata sandi tim. Model AI tidak dicadangkan karena dapat diunduh ulang.
+Cadangan harian (MySQL dan `storage/app/private`), jadwal cron 02.00 WITA (jam cron mengikuti zona waktu server), retensi 7 harian dan 4 mingguan, serta langkah pemulihan ada di [`pemulihan.md`](pemulihan.md). `.env` dan rahasia tidak ikut dicadangkan; simpan terpisah di pengelola kata sandi tim. Model AI tidak dicadangkan karena dapat diunduh ulang.
 
 ## 10. Pemecahan masalah
 
